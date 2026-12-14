@@ -16,7 +16,7 @@ export function AdminUserMenu() {
       <Avatar name={workspaceName} size="sm" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-medium text-ink">{workspaceName}</p>
-        <p className="truncate text-[11px] text-muted">Demo workspace</p>
+        <p className="truncate text-[11px] text-muted">Workspace</p>
       </div>
       <DropdownMenu
         ariaLabel="Workspace menu"

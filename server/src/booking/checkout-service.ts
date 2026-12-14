@@ -242,38 +242,6 @@ export async function releasePublicHold(holdId: string) {
   return { ok: true as const, hold: next };
 }
 
-/** Acceptance tests only — expires the latest active hold. */
-export async function expireNewestPublicHoldForTests() {
-  const data = await buildAppSnapshot();
-  const holds = asArray<JsonRecord>(data.bookingHolds).filter(
-    (item) => item.status === "active",
-  );
-  const newest = holds.toSorted((a, b) =>
-    String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")),
-  )[0];
-  if (!newest?.id) {
-    return { ok: false as const, message: "No active hold found." };
-  }
-  return expirePublicHoldForTests(String(newest.id));
-}
-
-/** Acceptance tests only — forces a hold to appear expired. */
-export async function expirePublicHoldForTests(holdId: string) {
-  const data = await buildAppSnapshot();
-  const hold = asArray<JsonRecord>(data.bookingHolds).find(
-    (item) => item.id === holdId,
-  );
-  if (!hold || hold.status !== "active") {
-    return { ok: false as const, message: "Hold not found." };
-  }
-  const next = {
-    ...hold,
-    expiresAt: new Date(Date.now() - 60_000).toISOString(),
-  };
-  await saveHold(next);
-  return { ok: true as const, hold: next };
-}
-
 export interface BookingConfirmPayload {
   guest: JsonRecord;
   reservation: JsonRecord;

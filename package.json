@@ -19,7 +19,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "concurrently": "^10.0.7",
     "oxlint": "^1.95.0"

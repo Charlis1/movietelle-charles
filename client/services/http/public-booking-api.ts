@@ -8,7 +8,7 @@ import type {
   Reservation,
   Room,
 } from "@/types/domain";
-import type { SimulatedPaymentOutcome } from "@/services/booking/payment";
+import type { SimulatedPaymentOutcome } from "@/services/booking/checkout-types";
 import type {
   BeginBookingInput,
   BookingConfirmPayload,

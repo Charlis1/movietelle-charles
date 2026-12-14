@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
-import { GuestLinkList } from "@/components/guest/guest-link-list";
 import { GuestContainer } from "@/components/layout/guest/guest-container";
 import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DEMO_CHECK_OUT_BOOKINGS } from "@/lib/demo-bookings";
 
 export const metadata: Metadata = {
   title: "Guest check-out",
@@ -37,24 +35,10 @@ export default function CheckOutStartPage() {
         </Card>
 
         <Card className="p-6">
-          <div className="flex items-center gap-2 text-primary">
-            <ShieldCheck className="size-4" aria-hidden />
-            <h2 className="text-sm font-semibold">Demo departures</h2>
-          </div>
+          <h2 className="text-sm font-semibold">Not checked in yet?</h2>
           <p className="mt-2 text-xs leading-5 text-muted">
-            These prototype links simulate a guest who has already checked in.
+            Complete check-in before using check-out.
           </p>
-          <div className="mt-4">
-            <GuestLinkList
-              items={DEMO_CHECK_OUT_BOOKINGS.map((item) => ({
-                id: item.token,
-                code: item.code,
-                name: item.guestName,
-                href: `/check-out/${item.token}`,
-              }))}
-              emptyMessage="No demo departures available right now."
-            />
-          </div>
           <Link
             href="/check-in"
             className={buttonStyles({ size: "sm", className: "mt-5 text-xs" })}

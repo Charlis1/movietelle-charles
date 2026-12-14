@@ -26,14 +26,12 @@ Browser (Next.js client)
 | ------------------------ | -------------------------------------------------------------------------- |
 | `client/app/`            | App Router pages (Server Components by default)                            |
 | `client/components/`     | Client UI: feature views, `ui/` primitives (no shadcn), layouts, providers |
-| `client/services/`       | `contracts.ts`, `app-data/`, `seed/`, `http/`, `booking/`, `selectors.ts`  |
+| `client/services/`       | `contracts.ts`, `app-data/`, `http/`, `booking/`, `selectors.ts`           |
 | `client/types/domain.ts` | Canonical domain types (`AppData`, reservations, registrations)            |
 | `server/src/routes/`     | Express routers (guest, snapshot, staff)                                   |
 | `server/src/db/`         | Pool, migrations runner, startup `prepare.ts`                              |
 | `server/migrations/`     | SQL schema (`001_*`, `002_*`)                                              |
 | `server/neon.ts`         | Neon IaC — deploy only from `server/`                                      |
-| `server/seed/data/`      | `app-snapshot.json` baseline for admin snapshot overlay                    |
-| `tests/acceptance/`      | Playwright production acceptance (API-backed)                              |
 
 ## Development Commands
 
@@ -60,15 +58,6 @@ cd server
 neon deploy              # refresh server/.env.local
 npm run build && npm run start
 curl http://localhost:3001/api/neon/smoke
-npm run export-snapshot  # regenerate app-snapshot.json from client seed data
-```
-
-**Acceptance tests** (not in `npm run check`):
-
-```sh
-npm run build
-npx playwright test -c playwright.acceptance.config.ts
-# starts server :3001 + client :3100; optional MOVIETELLE_BASE_URL=http://localhost:3100
 ```
 
 ## Code Conventions & Common Patterns
@@ -95,7 +84,6 @@ npx playwright test -c playwright.acceptance.config.ts
 | `server/src/env.ts`                                 | `parseEnv(neon.ts)` typed credentials            |
 | `server/src/middleware/admin-auth.ts`               | Optional JWT gate                                |
 | `package.json` (root)                               | Workspace scripts                                |
-| `playwright.acceptance.config.ts`                   | QA config (port **3100**)                        |
 | `client/.env.example` / `server/.env.example`       | Env templates                                    |
 
 ## Runtime / Tooling Preferences
@@ -108,20 +96,16 @@ npx playwright test -c playwright.acceptance.config.ts
 
 ## Testing & QA
 
-| Layer       | Tool                          | Notes                                                                                                                                     |
-| ----------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Acceptance  | Playwright `@playwright/test` | `tests/acceptance/*.spec.ts`; **98** tests (desktop 1440×900 + mobile 390×844); starts API + client via `playwright.acceptance.config.ts` |
-| Type safety | `tsc --noEmit`                | Both workspaces                                                                                                                           |
-| Lint        | oxlint                        | Both workspaces                                                                                                                           |
-| API smoke   | Manual / curl                 | `GET /api/neon/smoke`, guest/staff routes with server running                                                                             |
+| Layer       | Tool           | Notes                                                         |
+| ----------- | -------------- | ------------------------------------------------------------- |
+| Type safety | `tsc --noEmit` | Both workspaces                                               |
+| Lint        | oxlint         | Both workspaces                                               |
+| API smoke   | Manual / curl  | `GET /api/neon/smoke`, guest/staff routes with server running |
 
-- **No** Jest/Vitest unit suite. Playwright **`playwright.config.ts`** (chromium/firefox/webkit) is legacy; use **`playwright.acceptance.config.ts`** only.
-- Acceptance reads **`GET /api/snapshot`** and optional **`/api/test/acceptance/*`** hooks when `ACCEPTANCE_TEST_HOOKS=true` on the server.
-- **`npm run check`** is the fast CI-style gate; full browser QA is manual/local (no GitHub Actions in repo).
+- **No** Jest/Vitest/Playwright suite. **`npm run check`** is the fast gate; full browser QA is manual/local (no GitHub Actions in repo).
 
-### Demo data (HTTP / seeded Postgres)
-
-From `server/.env.example` after first boot: check-in lookup **`MTL-48293`** + **`sophia.reyes@example.com`**; token **`mv-3e95c7a24f10`**; check-out demo **`mv-checkout-demo01`** / **`MTL-DEMO-CO`**. Guest UI hints use `client/lib/demo-bookings.ts`.
+No demo/seed data is created on boot. `GET /api/snapshot` returns Postgres
+rows only, so create properties/rooms/reservations via the admin API first.
 
 ### Further reading
 

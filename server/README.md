@@ -10,19 +10,17 @@ the Next.js client uses **3000**.
 - `npm start` — run the compiled server (`node dist/src/index.js`)
 - `npm run typecheck` — type-check without emitting files
 - `npm run lint` / `npm run format` — lint with oxlint / format with Biome
-- `npm run export-snapshot` — bundle client seed data into `seed/data/app-snapshot.json`
 
 ## Configuration
 
 Copy `.env.example` to `.env.local`. After `neon deploy` from this directory,
 Neon writes branch credentials into `.env.local` (never commit it).
 
-| Variable                | Default | Description                                    |
-| ----------------------- | ------- | ---------------------------------------------- |
-| `PORT`                  | `3001`  | HTTP listen port                               |
-| `DATABASE_URL`          | —       | Neon Postgres (from `neon deploy`)             |
-| `ADMIN_AUTH_REQUIRED`   | `false` | Require Bearer JWT on admin routes when `true` |
-| `ACCEPTANCE_TEST_HOOKS` | `false` | Test-only seed hooks for Playwright acceptance |
+| Variable              | Default | Description                                    |
+| --------------------- | ------- | ---------------------------------------------- |
+| `PORT`                | `3001`  | HTTP listen port                               |
+| `DATABASE_URL`        | —       | Neon Postgres (from `neon deploy`)             |
+| `ADMIN_AUTH_REQUIRED` | `false` | Require Bearer JWT on admin routes when `true` |
 
 See root [`README.md`](../README.md) and [`docs/PRODUCTION_AUTH.md`](../docs/PRODUCTION_AUTH.md) for Neon Auth and production defaults.
 
@@ -32,11 +30,11 @@ See root [`README.md`](../README.md) and [`docs/PRODUCTION_AUTH.md`](../docs/PRO
 | --------------------------- | ------------------------------------------------------------------- |
 | `/api/guest/*`              | Check-in context, registration, booking verify, checkout, ID upload |
 | `/api/public/booking/*`     | Public booking begin, payment, confirmation                         |
-| `/api/snapshot`             | Admin read model (JSON seed + live Postgres overlay)                |
+| `/api/snapshot`             | Admin read model (Postgres rows only; no seed overlay)              |
 | `/api/admin/lists/*`        | Paginated reservations, guests, payments                            |
 | `/api/admin/*`              | CRUD + `PATCH` reservations (including stay edits)                  |
 | `/api/staff/reservations/*` | Desk lifecycle, ID download, approve/reject/release                 |
 | `/api/neon/*`               | Config and service smoke tests                                      |
-| `/health`                   | Liveness for Playwright webServer                                   |
+| `/health`                   | Liveness probe                                                      |
 
 Neon IaC lives in `neon.ts`; run `neon deploy` only from `server/`.

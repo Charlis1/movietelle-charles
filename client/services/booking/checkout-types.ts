@@ -9,6 +9,8 @@ import type {
   Reservation,
 } from "@/types/domain";
 
+export type SimulatedPaymentOutcome = "success" | "failure" | "cancelled";
+
 export interface BeginBookingInput {
   roomTypeId: string;
   checkIn: string;

@@ -81,7 +81,6 @@ export function PublicFooter() {
             Direct bookings sync with the Movietelle API. Payments remain
             simulated until a live processor is connected.
           </p>
-          <p>No real card is charged in this demo environment.</p>
         </div>
       </div>
     </footer>

@@ -1,12 +1,25 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { pool } from "../db.js";
 import { type AppData, type Identified, upsertById } from "./app-data.js";
 
-function loadBaseSnapshot(): AppData {
-  const path = join(process.cwd(), "seed/data/app-snapshot.json");
-  const raw = readFileSync(path, "utf8");
-  return JSON.parse(raw) as AppData;
+function emptySnapshot(): AppData {
+  return {
+    properties: [],
+    roomTypes: [],
+    rooms: [],
+    guests: [],
+    registrations: [],
+    reservations: [],
+    payments: [],
+    checkIns: [],
+    checkOuts: [],
+    activities: [],
+    tasks: [],
+    bookingHolds: [],
+    roomBlocks: [],
+    bookingAttempts: [],
+    paymentTransactions: [],
+    settings: {},
+  };
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -16,7 +29,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 export async function buildAppSnapshot(): Promise<AppData> {
-  const snapshot = loadBaseSnapshot();
+  const snapshot = emptySnapshot();
 
   const [
     properties,

@@ -14,14 +14,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { formatCurrency } from "@/lib/format";
-import { DEMO_BOOKING_REFERENCE } from "@/lib/demo-bookings";
 
 export function HeaderSearch() {
   const router = useRouter();
   const { data } = useAppData();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const demoReference = DEMO_BOOKING_REFERENCE;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -120,7 +118,7 @@ export function HeaderSearch() {
         <SearchInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={`Try demo booking: ${demoReference}`}
+          placeholder="Search by booking code, guest name, or property"
           aria-label="Search query"
         />
         <div className="mt-4">
@@ -158,7 +156,7 @@ export function HeaderSearch() {
             <EmptyState
               className="py-8"
               title="Start typing to search"
-              description="Search across reservations, guests, and properties in this demo workspace."
+              description="Search across reservations, guests, and properties."
             />
           )}
         </div>

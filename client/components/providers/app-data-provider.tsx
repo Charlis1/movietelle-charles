@@ -47,7 +47,7 @@ import {
   httpUpsertProperty,
   httpUpsertRoom,
 } from "@/services/http/admin-resources-api";
-import type { SimulatedPaymentOutcome } from "@/services/booking/payment";
+import type { SimulatedPaymentOutcome } from "@/services/booking/checkout-types";
 import { bookingId } from "@/services/booking/records";
 
 export type {

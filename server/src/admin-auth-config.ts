@@ -21,7 +21,7 @@ export function validateDeploymentAuth(): void {
 
   if (isProduction && !required && !allowOpenAdmin) {
     console.error(
-      "[movietelle] Production requires admin API protection. Set ADMIN_AUTH_REQUIRED=true with Neon Auth (see docs/PRODUCTION_AUTH.md), or set ALLOW_UNAUTHENTICATED_ADMIN_API=true only for isolated demos.",
+      "[movietelle] Production requires admin API protection. Set ADMIN_AUTH_REQUIRED=true with Neon Auth (see docs/PRODUCTION_AUTH.md), or set ALLOW_UNAUTHENTICATED_ADMIN_API=true only for isolated non-production environments.",
     );
     process.exit(1);
   }

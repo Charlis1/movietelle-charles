@@ -22,7 +22,7 @@ Templates: `client/.env.example`, `server/.env.example`.
 When `NODE_ENV=production`:
 
 - If `ADMIN_AUTH_REQUIRED` is unset, the API **requires** admin JWTs (same as `ADMIN_AUTH_REQUIRED=true`).
-- To run a public admin API in production (demos only), set `ALLOW_UNAUTHENTICATED_ADMIN_API=true` explicitly.
+- To run a public admin API in production (non-production only), set `ALLOW_UNAUTHENTICATED_ADMIN_API=true` explicitly.
 
 In development, admin routes stay open unless `ADMIN_AUTH_REQUIRED=true`.
 

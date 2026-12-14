@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Clock3, QrCode, ShieldCheck } from "lucide-react";
+import { ArrowRight, QrCode, ShieldCheck } from "lucide-react";
 import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
-import { GuestLinkList } from "@/components/guest/guest-link-list";
 import { GuestContainer } from "@/components/layout/guest/guest-container";
 import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
 import { Card } from "@/components/ui/card";
-import { DEMO_CHECK_IN_BOOKINGS } from "@/lib/demo-bookings";
 
 export const metadata: Metadata = {
   title: "Guest check-in",
@@ -55,27 +53,6 @@ export default function CheckInStartPage() {
               Preview a property QR page{" "}
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center gap-2 text-primary">
-              <Clock3 className="size-4" aria-hidden />
-              <h2 className="text-sm font-semibold">Demo bookings</h2>
-            </div>
-            <p className="mt-2 text-xs leading-5 text-muted">
-              Use these prototype links to explore the workflow. Real tokens are
-              unique, unguessable, and revocable by the server.
-            </p>
-            <div className="mt-4">
-              <GuestLinkList
-                items={DEMO_CHECK_IN_BOOKINGS.map((item) => ({
-                  id: item.token,
-                  code: item.code,
-                  name: item.guestName,
-                  href: `/check-in/${item.token}`,
-                }))}
-              />
-            </div>
           </Card>
         </div>
       </div>

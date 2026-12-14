@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Building2, MapPin, ShieldCheck } from "lucide-react";
+import { Building2, MapPin, ShieldCheck } from "lucide-react";
 import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ export function PropertyQrLanding({ propertyId }: { propertyId: string }) {
     return (
       <EmptyState
         title="Property not found"
-        description="This QR code does not match an active property in the prototype."
+        description="This QR code does not match an active property."
         action={
           <Link
             href="/check-in"
@@ -28,12 +28,6 @@ export function PropertyQrLanding({ propertyId }: { propertyId: string }) {
       />
     );
   }
-
-  const demoBookings = data.reservations.filter(
-    (reservation) =>
-      reservation.propertyId === property.id &&
-      !["cancelled", "expired"].includes(reservation.operationalStatus),
-  );
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
@@ -78,37 +72,6 @@ export function PropertyQrLanding({ propertyId }: { propertyId: string }) {
               {property.amenities.slice(0, 5).map((amenity) => (
                 <Badge key={amenity}>{amenity}</Badge>
               ))}
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <h2 className="text-sm font-semibold text-ink">
-              Demo bookings at this property
-            </h2>
-            <p className="mt-2 text-xs leading-5 text-muted">
-              These links simulate a booking-specific QR scan after lookup.
-            </p>
-            <div className="mt-4 divide-y divide-line">
-              {demoBookings.slice(0, 4).map((reservation) => {
-                const guest = data.guests.find(
-                  (item) => item.id === reservation.guestId,
-                );
-                return (
-                  <Link
-                    key={reservation.id}
-                    href={`/check-in/${reservation.token}`}
-                    className="flex items-center justify-between gap-3 py-2.5 text-xs transition-colors hover:text-primary"
-                  >
-                    <span className="font-mono text-muted">
-                      {reservation.code}
-                    </span>
-                    <span className="font-medium text-ink">
-                      {guest?.fullName ?? "Guest"}
-                    </span>
-                    <ArrowRight className="size-3.5 text-muted" aria-hidden />
-                  </Link>
-                );
-              })}
             </div>
           </Card>
         </div>

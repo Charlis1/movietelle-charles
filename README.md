@@ -90,7 +90,6 @@ client/
 │   ├── contracts.ts             # MovietelleApi contract (guest + staff + snapshot)
 │   ├── http/                    # HTTP client (`movietelle-api`, `admin-lists-api`, JWT, ID upload)
 │   ├── app-data/                # Client reducer (cache over API snapshot)
-│   └── seed/                    # Baseline dataset for Postgres export
 ├── lib/auth/                    # Neon Auth client/server helpers (staff sign-in)
 ├── app/api/auth/                # Neon Auth proxy; app/api/admin/access-token JWT bridge
 ├── proxy.ts                     # Protects staff routes when Neon Auth is configured
@@ -104,7 +103,6 @@ server/
 ├── src/routes/                  # Guest, snapshot, staff, admin lists, admin CRUD
 ├── src/admin/                   # Paginated list queries, stay patch merge
 ├── src/middleware/admin-auth.ts # Optional Bearer JWT verification (Neon Auth JWKS)
-├── seed/data/app-snapshot.json  # Baseline admin snapshot overlaid with Postgres rows
 └── src/neon-services.ts         # Service smoke helpers used by GET /api/neon/smoke
 ```
 
@@ -143,12 +141,12 @@ consistent 4px spacing rhythm.
 
 ## Prototype behavior
 
-- Baseline demo data lives in `client/services/seed/data.ts` (exported to
-  `server/seed/data/app-snapshot.json`), never inside components.
+- No seed/demo data ships with the app. `GET /api/snapshot` is built only
+  from Postgres rows, so a fresh database starts empty until staff create
+  properties, rooms, and reservations through the admin API.
 - `AppDataProvider` hydrates from `GET /api/snapshot` and persists guest
   registration, check-out, public booking checkout, staff desk actions, and
   admin CRUD through the Express API (`movietelleApi` → `httpMovietelleApi`).
-- Booking tokens, IDs, addresses, and emails are fictional examples.
 - Time-dependent values are read after mount through `TodayProvider` because
   Next.js 16 Cache Components rejects `new Date()` during prerendering.
 - Registration completion never marks a guest as checked in. Arrival
