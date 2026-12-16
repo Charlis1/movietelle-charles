@@ -13,5 +13,7 @@ export default auth
   : (_request: NextRequest) => NextResponse.next();
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|favicons/|svg/|social/|images/|.*\\.(?:svg|png|jpg|jpeg|webp|ico|webmanifest)$).*)",
+  ],
 };
