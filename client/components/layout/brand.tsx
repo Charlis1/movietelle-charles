@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
@@ -13,17 +14,30 @@ export function Brand({
   return (
     <Link
       href={href}
-      className={cn("inline-flex items-center gap-2.5", className)}
-      aria-label="Movietelle home"
+      className={cn("inline-flex items-center", className)}
+      aria-label="MOVIETELLE home"
     >
-      <span className="flex size-8 items-center justify-center rounded-[9px] bg-primary text-[13px] font-semibold tracking-tight text-white">
-        mt
-      </span>
-      {!compact ? (
-        <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
-          movietelle
-        </span>
-      ) : null}
+      {compact ? (
+        <Image
+          src="/svg/movietelle-s-mark.svg"
+          alt="MOVIETELLE"
+          width={16}
+          height={34}
+          priority
+          unoptimized
+          className="h-8 w-auto"
+        />
+      ) : (
+        <Image
+          src="/svg/movietelle-logo.svg"
+          alt="MOVIETELLE"
+          width={97}
+          height={40}
+          priority
+          unoptimized
+          className="h-9 w-auto"
+        />
+      )}
     </Link>
   );
 }

@@ -1,21 +1,42 @@
 @import "tailwindcss";
 
+/* =========================================================
+   MOVIETELLE — Blush Atelier · Modern Boutique Sans Theme
+   ========================================================= */
 :root {
-  --m-primary: #334b3b;
-  --m-primary-hover: #26392d;
-  --m-secondary: #687d68;
-  --m-canvas: #f6f5f0;
-  --m-surface: #ffffff;
-  --m-ink: #242b25;
-  --m-muted: #777d75;
-  --m-line: #e7e7df;
+  /* Brand Kit Tokens */
+  --mt-bg: #faf7f2;
+  --mt-surface: #ffffff;
+  --mt-ink: #1c1717;
+  --mt-ink-muted: #6e6260;
+  --mt-rose: #d2a09f;
+  --mt-rose-deep: #b88e8d;
+  --mt-border: #e8e0dc;
+
+  /* App Design System Tokens */
+  --m-primary: var(--mt-rose);
+  --m-primary-hover: var(--mt-rose-deep);
+  --m-secondary: var(--mt-rose-deep);
+  --m-canvas: var(--mt-bg);
+  --m-surface: var(--mt-surface);
+  --m-ink: var(--mt-ink);
+  --m-muted: var(--mt-ink-muted);
+  --m-line: var(--mt-border);
   --m-success: #38845b;
   --m-warning: #c28a3d;
   --m-danger: #c45d55;
   --m-info: #4a6b83;
   --m-shadow-subtle:
-    0 1px 2px rgb(36 43 37 / 0.04), 0 4px 16px rgb(36 43 37 / 0.03);
-  --m-shadow-raised: 0 12px 40px rgb(36 43 37 / 0.12);
+    0 1px 2px rgb(28 23 23 / 0.04), 0 4px 16px rgb(28 23 23 / 0.04);
+  --m-shadow-raised: 0 12px 40px rgb(28 23 23 / 0.12);
+
+  /* Typography */
+  --mt-font-brand: var(--font-montserrat), "Montserrat", ui-sans-serif, sans-serif;
+  --mt-font-heading:
+    var(--font-playfair), "Playfair Display", Georgia, ui-serif, serif;
+  --mt-font-body:
+    var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, ui-sans-serif,
+    sans-serif;
 }
 
 @theme inline {
@@ -32,15 +53,16 @@
   --color-danger: var(--m-danger);
   --color-info: var(--m-info);
 
-  --font-sans:
-    var(--font-geist-sans), Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--mt-font-body);
+  --font-heading: var(--mt-font-heading);
+  --font-brand: var(--mt-font-brand);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --shadow-subtle: var(--m-shadow-subtle);
   --shadow-raised: var(--m-shadow-raised);
 
-  --radius-card: 12px;
-  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-control: 6px;
 }
 
 @layer base {
@@ -57,12 +79,20 @@
     color: var(--m-ink);
     font-family: var(--font-sans);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
   }
 
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    color: var(--m-ink);
+    letter-spacing: -0.01em;
+  }
+
   ::selection {
-    background-color: rgb(51 75 59 / 0.16);
+    background-color: rgb(210 160 159 / 0.24);
   }
 
   :focus-visible {
@@ -84,9 +114,23 @@
 }
 
 @layer utilities {
+  .mt-nav-link,
+  .mt-btn,
+  .mt-label {
+    font-family: var(--font-brand);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .mt-dark {
+    background-color: var(--mt-ink);
+    color: var(--mt-bg);
+  }
+
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cfd2c9 transparent;
+    scrollbar-color: #d7cbc6 transparent;
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -96,7 +140,7 @@
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background-color: #cfd2c9;
+    background-color: #d7cbc6;
   }
 
   .text-balance {
