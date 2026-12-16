@@ -56,7 +56,7 @@ function searchHref(values: BookingSearchValues): string {
  * conflict.
  */
 const inlineRowClasses =
-  "flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-[#1C1717]/15 bg-white/15 px-3.5 text-[12.5px] font-medium text-[#1C1717] transition-colors hover:border-[#1C1717]/30 hover:bg-white/35 focus-within:border-[#1C1717]/35 focus-within:bg-white/45 focus-within:ring-2 focus-within:ring-[#1C1717]/10";
+  "flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-[#1C1717]/15 bg-white/10 px-3.5 text-[12.5px] font-medium text-[#1C1717] transition-colors hover:border-[#1C1717]/30 hover:bg-white/35 focus-within:border-[#1C1717]/35 focus-within:bg-white/45 focus-within:ring-2 focus-within:ring-[#1C1717]/10";
 
 const inlineFieldClasses =
   "min-w-0 flex-1 cursor-pointer bg-transparent text-[12.5px] font-medium text-[#1C1717] scheme-light [&::-webkit-calendar-picker-indicator]:opacity-50 focus:outline-none";
@@ -196,7 +196,7 @@ export function BookingSearchForm({
         variant === "card" &&
           "rounded-card border border-line bg-surface p-5 shadow-subtle",
         variant === "inline" &&
-          "rounded-[18px] border border-white/55 bg-white/25 p-5 text-[#1C1717] shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl sm:p-6",
+          "rounded-[18px] border border-white/55 bg-white/15 p-5 text-[#1C1717] shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl sm:p-6",
         className,
       )}
     >
