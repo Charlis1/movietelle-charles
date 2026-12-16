@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Baby,
   CalendarDays,
   ChevronRight,
-  MapPin,
+  Hotel,
   Search,
+  UserRound,
   Users,
 } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
@@ -210,7 +212,7 @@ export function BookingSearchForm({
           {isInline ? (
             <div className={inlineRowClasses}>
               <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
-                <MapPin
+                <Hotel
                   className="size-3.5 shrink-0 text-[#1C1717]/75"
                   aria-hidden
                 />
@@ -318,7 +320,7 @@ export function BookingSearchForm({
             {isInline ? (
               <div className={inlineRowClasses}>
                 <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
-                  <Users
+                  <UserRound
                     className="size-3.5 shrink-0 text-[#1C1717]/75"
                     aria-hidden
                   />
@@ -362,7 +364,7 @@ export function BookingSearchForm({
             {isInline ? (
               <div className={inlineRowClasses}>
                 <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
-                  <Users
+                  <Baby
                     className="size-3.5 shrink-0 text-[#1C1717]/75"
                     aria-hidden
                   />
