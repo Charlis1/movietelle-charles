@@ -54,13 +54,13 @@ function searchHref(values: BookingSearchValues): string {
  * conflict.
  */
 const inlineRowClasses =
-  "flex h-9 w-full items-center justify-between gap-2 px-3.5 text-[12.5px] font-medium text-[#1C1717]";
+  "flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-[#1C1717]/15 bg-white/15 px-3.5 text-[12.5px] font-medium text-[#1C1717] transition-colors hover:border-[#1C1717]/30 hover:bg-white/35 focus-within:border-[#1C1717]/35 focus-within:bg-white/45 focus-within:ring-2 focus-within:ring-[#1C1717]/10";
 
 const inlineFieldClasses =
-  "min-w-0 flex-1 bg-transparent text-[12.5px] font-medium text-[#1C1717] scheme-light [&::-webkit-calendar-picker-indicator]:opacity-50";
+  "min-w-0 flex-1 cursor-pointer bg-transparent text-[12.5px] font-medium text-[#1C1717] scheme-light [&::-webkit-calendar-picker-indicator]:opacity-50 focus:outline-none";
 
 const inlineSubmitClasses =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1C1717] px-3.5 text-[12.5px] font-semibold text-[#FAF7F2] shadow-none transition-colors hover:bg-[#2A2222] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1717]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white/60";
+  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#1C1717] px-3.5 text-[12.5px] font-semibold text-[#FAF7F2] shadow-sm transition-all hover:-translate-y-0.5 hover:border-white/35 hover:bg-[#2A2222] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1717]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white/60";
 
 export function BookingSearchForm({
   initial,
@@ -194,7 +194,7 @@ export function BookingSearchForm({
         variant === "card" &&
           "rounded-card border border-line bg-surface p-5 shadow-subtle",
         variant === "inline" &&
-          "rounded-[18px] border border-white/55 bg-white/32 p-5 text-[#1C1717] shadow-[0_4px_16px_rgba(28,23,23,0.06)] backdrop-blur-xl sm:p-6",
+          "rounded-[18px] border border-white/55 bg-white/25 p-5 text-[#1C1717] shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl sm:p-6",
         className,
       )}
     >
@@ -206,7 +206,7 @@ export function BookingSearchForm({
             : "sm:grid-cols-2 lg:grid-cols-4",
         )}
       >
-        <Field label={isInline ? undefined : "Where"} htmlFor="search-property">
+        <Field label="Where" htmlFor="search-property">
           {isInline ? (
             <div className={inlineRowClasses}>
               <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
@@ -245,7 +245,7 @@ export function BookingSearchForm({
           )}
         </Field>
         <Field
-          label={isInline ? undefined : "Check-in"}
+          label={isInline ? "From" : "Check-in"}
           htmlFor="search-check-in"
           hint={variant === "hero" ? "From 3:00 PM" : undefined}
         >
@@ -278,7 +278,7 @@ export function BookingSearchForm({
           )}
         </Field>
         <Field
-          label={isInline ? undefined : "Check-out"}
+          label={isInline ? "To" : "Check-out"}
           htmlFor="search-check-out"
           hint={variant === "hero" ? "By 11:00 AM" : undefined}
         >
@@ -312,7 +312,7 @@ export function BookingSearchForm({
         </Field>
         <div className={isInline ? "contents" : "grid grid-cols-2 gap-3"}>
           <Field
-            label={isInline ? undefined : "Adults"}
+            label="Adults"
             htmlFor="search-adults"
           >
             {isInline ? (
@@ -356,7 +356,7 @@ export function BookingSearchForm({
             )}
           </Field>
           <Field
-            label={isInline ? undefined : "Children"}
+            label="Children"
             htmlFor="search-children"
           >
             {isInline ? (
