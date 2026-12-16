@@ -1,62 +1,203 @@
+"use client";
+
+import Image from "next/image";
 import Link from "next/link";
-import { Brand } from "@/components/layout/brand";
-import { buttonStyles } from "@/components/ui/button";
+import { useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
+import { Menu, X } from "lucide-react";
 
 const links = [
+  { href: "/search", label: "Rooms" },
   { href: "/properties", label: "Properties" },
-  { href: "/search", label: "Find a room" },
-  { href: "/#why-book-direct", label: "Why book direct" },
-  { href: "/check-in", label: "Guest portal" },
+  { href: "/check-in", label: "Check-in" },
 ];
 
 export function PublicHeader() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const { scrollY } = useScroll();
+  const rawProgress = useTransform(scrollY, [0, 72], [0, 1]);
+  const smooth = useSpring(rawProgress, {
+    stiffness: 260,
+    damping: 30,
+    mass: 0.65,
+  });
+
+  // Continuous spring-driven values for fluid notch -> floating glass pill morph
+  const headerY = useTransform(smooth, [0, 1], [0, 6]);
+  const topRadius = useTransform(smooth, [0.12, 1], [0, 28]);
+  const bottomRadius = useTransform(smooth, [0, 1], [20, 28]);
+  // Keep bar 100% opaque while concave ears are visible so the 1px ear overlap never shows a seam
+  const bgColor = useTransform(
+    smooth,
+    [0, 0.24, 1],
+    ["rgba(28, 23, 23, 1)", "rgba(28, 23, 23, 1)", "rgba(28, 23, 23, 0.78)"],
+  );
+  // Use inset box-shadow instead of CSS border to avoid a 1px transparent gap at scrollY = 0
+  const boxShadow = useTransform(
+    smooth,
+    [0, 0.25, 1],
+    [
+      "inset 0 0 0 1px rgba(255, 255, 255, 0), 0 14px 36px rgba(28, 23, 23, 0)",
+      "inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 14px 36px rgba(28, 23, 23, 0.08)",
+      "inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 14px 36px rgba(28, 23, 23, 0.24)",
+    ],
+  );
+  const earOpacity = useTransform(smooth, [0, 0.22], [1, 0]);
+  const earScale = useTransform(smooth, [0, 0.28], [1, 0.65]);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-5 sm:px-8">
-        <Brand />
-        <nav
-          aria-label="Public site"
-          className="hidden items-center gap-6 text-[13px] font-medium text-muted md:flex"
+    <motion.header
+      style={{ y: headerY }}
+      className="pointer-events-none fixed inset-x-0 top-2.5 z-50 flex justify-center will-change-transform sm:top-3"
+    >
+      <div className="pointer-events-auto relative flex items-start">
+        {/* Left concave ear (overlapped by 1px to eliminate subpixel hairline seam) */}
+        <motion.svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          style={{
+            opacity: earOpacity,
+            scale: earScale,
+            transformOrigin: "top right",
+          }}
+          className="pointer-events-none absolute top-0 -left-[19px] z-0 hidden size-5 fill-[#1C1717] will-change-[transform,opacity] md:block"
         >
-          {links.map((link) => (
+          <path d="M0 0h20v20C20 8.954 11.046 0 0 0Z" />
+        </motion.svg>
+
+        {/* Center Notch -> Floating Glass Pill */}
+        <motion.div
+          style={{
+            borderTopLeftRadius: mobileOpen ? 20 : topRadius,
+            borderTopRightRadius: mobileOpen ? 20 : topRadius,
+            borderBottomLeftRadius: mobileOpen ? 20 : bottomRadius,
+            borderBottomRightRadius: mobileOpen ? 20 : bottomRadius,
+            backgroundColor: mobileOpen ? "rgba(28, 23, 23, 0.96)" : bgColor,
+            boxShadow: mobileOpen
+              ? "inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 36px rgba(28, 23, 23, 0.24)"
+              : boxShadow,
+          }}
+          className="relative z-10 w-[calc(100vw-24px)] max-w-[520px] px-4 py-2.5 text-[#FAF7F2] backdrop-blur-xl will-change-[border-radius,background-color,box-shadow] md:w-auto md:max-w-none md:px-5"
+        >
+          <div className="flex items-center justify-between gap-6">
             <Link
-              key={link.href}
-              href={link.href}
-              className="transition-colors hover:text-primary"
+              href="/"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center gap-2 transition-opacity hover:opacity-90"
+              aria-label="MOVIETELLE home"
             >
-              {link.label}
+              <span className="flex size-7 items-center justify-center rounded-lg bg-[#D2A09F]/20">
+                <Image
+                  src="/svg/movietelle-s-mark-white.svg"
+                  alt=""
+                  width={12}
+                  height={24}
+                  priority
+                  unoptimized
+                  className="h-4 w-auto"
+                />
+              </span>
+              <span className="font-brand text-[12px] font-semibold tracking-[0.14em] text-[#FAF7F2] uppercase">
+                Movietelle
+              </span>
             </Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <Link
-            href="/check-in"
-            className="hidden text-[13px] font-medium text-muted transition-colors hover:text-primary sm:inline-flex"
-          >
-            Manage booking
-          </Link>
-          <Link
-            href="/search"
-            className={buttonStyles({ variant: "primary", size: "sm" })}
-          >
-            Book a stay
-          </Link>
-        </div>
+
+            <nav
+              aria-label="Public site"
+              className="hidden items-center gap-5 text-[13px] font-medium text-[#FAF7F2]/70 md:flex"
+            >
+              {links.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="transition-colors hover:text-white"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+
+            <Link
+              href="/search"
+              className="hidden items-center justify-center rounded-full bg-[#FAF7F2] px-4 py-1.5 text-[12px] font-semibold text-[#1C1717] transition-colors hover:bg-white md:inline-flex"
+            >
+              Book now
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-expanded={mobileOpen}
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              className="inline-flex size-8 items-center justify-center rounded-lg text-[#FAF7F2]/85 hover:bg-white/10 hover:text-white md:hidden"
+            >
+              {mobileOpen ? (
+                <X className="size-4.5" aria-hidden />
+              ) : (
+                <Menu className="size-4.5" aria-hidden />
+              )}
+            </button>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {mobileOpen ? (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 32 }}
+                className="overflow-hidden md:hidden"
+              >
+                <div className="mt-4 border-t border-white/10 pt-4 pb-2">
+                  <nav
+                    aria-label="Public site mobile"
+                    className="flex flex-col gap-3.5 px-1"
+                  >
+                    {links.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMobileOpen(false)}
+                        className="text-[18px] font-medium text-[#FAF7F2]/80 hover:text-white"
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </nav>
+                  <Link
+                    href="/search"
+                    onClick={() => setMobileOpen(false)}
+                    className="mt-6 flex w-full items-center justify-center rounded-full bg-[#FAF7F2] px-5 py-2.5 text-[13px] font-semibold text-[#1C1717] hover:bg-white"
+                  >
+                    Book now
+                  </Link>
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+        </motion.div>
+
+        {/* Right concave ear (overlapped by 1px to eliminate subpixel hairline seam) */}
+        <motion.svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          style={{
+            opacity: earOpacity,
+            scale: earScale,
+            transformOrigin: "top left",
+          }}
+          className="pointer-events-none absolute top-0 -right-[19px] z-0 hidden size-5 fill-[#1C1717] will-change-[transform,opacity] md:block"
+        >
+          <path d="M0 20V0h20C8.954 0 0 8.954 0 20Z" />
+        </motion.svg>
       </div>
-      <nav
-        aria-label="Public site, compact"
-        className="flex items-center gap-5 overflow-x-auto border-t border-line/70 px-5 py-2 text-xs font-medium text-muted sm:px-8 md:hidden"
-      >
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className="shrink-0 whitespace-nowrap transition-colors hover:text-primary"
-          >
-            {link.label}
-          </Link>
-        ))}
-      </nav>
-    </header>
+    </motion.header>
   );
 }

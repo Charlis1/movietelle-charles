@@ -1,85 +1,14 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarCheck,
-  CircleCheck,
-  ConciergeBell,
-  KeyRound,
-  MapPin,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
-import { BookingSearchForm } from "@/components/public/booking-search-form";
+import { CalendarCheck, CircleCheck, KeyRound, MapPin } from "lucide-react";
 import { FeaturedProperties } from "@/components/public/featured-properties";
+import { MovietelleHero } from "@/components/public/movietelle-hero";
 import { PublicContainer } from "@/components/layout/public/public-container";
-import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 
 export default function HomePage() {
   return (
     <>
-      <section className="relative overflow-hidden border-b border-line">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,#e6ebe1_0,transparent_42%),radial-gradient(circle_at_90%_80%,#efe7d8_0,transparent_45%)]" />
-        <PublicContainer
-          padding={false}
-          className="relative grid gap-10 pt-14 pb-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-20 lg:pb-24"
-        >
-          <div>
-            <Badge tone="primary" className="mb-5">
-              <Sparkles className="size-3" aria-hidden />
-              Direct booking · Philippine stays
-            </Badge>
-            <h1 className="text-balance max-w-2xl text-4xl font-semibold tracking-[-0.045em] text-ink sm:text-5xl lg:text-6xl">
-              Rooms worth slowing down for.
-            </h1>
-            <p className="mt-5 max-w-xl text-[15px] leading-7 text-muted">
-              Book directly with the team that cares for each property. Choose
-              your dates, compare room types, and get an instant confirmation —
-              no account required.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                href="/properties"
-                className={buttonStyles({ variant: "primary", size: "lg" })}
-              >
-                Explore properties <ArrowRight className="size-4" aria-hidden />
-              </Link>
-              <Link href="/search" className={buttonStyles({ size: "lg" })}>
-                <CalendarCheck className="size-4" aria-hidden />
-                Check availability
-              </Link>
-            </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted">
-              <li className="flex items-center gap-1.5">
-                <CircleCheck className="size-3.5 text-success" aria-hidden />
-                Instant confirmation
-              </li>
-              <li className="flex items-center gap-1.5">
-                <ShieldCheck className="size-3.5 text-success" aria-hidden />
-                Secure guest portal
-              </li>
-              <li className="flex items-center gap-1.5">
-                <KeyRound className="size-3.5 text-success" aria-hidden />
-                Self check-in
-              </li>
-            </ul>
-          </div>
-
-          <div className="lg:pl-6">
-            <BookingSearchForm variant="hero" />
-            <div className="mt-4 flex items-center gap-3 rounded-card border border-line bg-surface/70 px-4 py-3 text-xs text-muted">
-              <ConciergeBell
-                className="size-4 shrink-0 text-primary"
-                aria-hidden
-              />
-              <p>
-                Best rates when you book direct. Pay in full or choose a deposit
-                at checkout.
-              </p>
-            </div>
-          </div>
-        </PublicContainer>
-      </section>
+      <MovietelleHero />
 
       <FeaturedProperties />
 
