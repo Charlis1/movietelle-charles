@@ -17,6 +17,7 @@
     "@neon/realtime": "^0.2.3",
     "@tanstack/react-query": "^5.108.4",
     "lucide-react": "^1.83.0",
+    "motion": "^15.0.3",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -31,5 +32,9 @@
     "@types/react-dom": "^19",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "optionalDependencies": {
+    "@tailwindcss/oxide-win32-x64-msvc": "4.3.3",
+    "lightningcss-win32-x64-msvc": "1.32.0"
   }
 }
