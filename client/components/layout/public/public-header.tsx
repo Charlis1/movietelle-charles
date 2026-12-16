@@ -29,15 +29,16 @@ export function PublicHeader() {
     mass: 0.65,
   });
 
-  // Continuous spring-driven values for fluid notch -> floating glass pill morph
-  const headerY = useTransform(smooth, [0, 1], [0, 6]);
-  const topRadius = useTransform(smooth, [0.12, 1], [0, 28]);
-  const bottomRadius = useTransform(smooth, [0, 1], [20, 28]);
+  // Continuous spring-driven values (clamped for iOS Safari rubber-band overscroll)
+  const headerY = useTransform(smooth, [0, 1], [0, 6], { clamp: true });
+  const topRadius = useTransform(smooth, [0.12, 1], [0, 28], { clamp: true });
+  const bottomRadius = useTransform(smooth, [0, 1], [20, 28], { clamp: true });
   // Keep bar 100% opaque while concave ears are visible so the 1px ear overlap never shows a seam
   const bgColor = useTransform(
     smooth,
     [0, 0.24, 1],
     ["rgba(28, 23, 23, 1)", "rgba(28, 23, 23, 1)", "rgba(28, 23, 23, 0.78)"],
+    { clamp: true },
   );
   // Use inset box-shadow instead of CSS border to avoid a 1px transparent gap at scrollY = 0
   const boxShadow = useTransform(
@@ -48,16 +49,20 @@ export function PublicHeader() {
       "inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 14px 36px rgba(28, 23, 23, 0.08)",
       "inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 14px 36px rgba(28, 23, 23, 0.24)",
     ],
+    { clamp: true },
   );
-  const earOpacity = useTransform(smooth, [0, 0.22], [1, 0]);
-  const earScale = useTransform(smooth, [0, 0.28], [1, 0.65]);
+  const earOpacity = useTransform(smooth, [0, 0.22], [1, 0], { clamp: true });
+  const earScale = useTransform(smooth, [0, 0.28], [1, 0.65], { clamp: true });
 
   return (
     <motion.header
-      style={{ y: headerY }}
-      className="pointer-events-none fixed inset-x-0 top-2.5 z-50 flex justify-center will-change-transform sm:top-3"
+      style={{
+        y: headerY,
+        top: "calc(0.625rem + env(safe-area-inset-top, 0px))",
+      }}
+      className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-3 will-change-transform md:px-0"
     >
-      <div className="pointer-events-auto relative flex items-start">
+      <div className="pointer-events-auto relative flex w-full max-w-[520px] items-start md:w-auto md:max-w-none">
         {/* Left concave ear (overlapped by 1px to eliminate subpixel hairline seam) */}
         <motion.svg
           aria-hidden="true"
@@ -72,7 +77,7 @@ export function PublicHeader() {
           <path d="M0 0h20v20C20 8.954 11.046 0 0 0Z" />
         </motion.svg>
 
-        {/* Center Notch -> Floating Glass Pill */}
+        {/* Center Notch -> Floating Glass Pill (WebKit-safe clipping + isolation) */}
         <motion.div
           style={{
             borderTopLeftRadius: mobileOpen ? 20 : topRadius,
@@ -83,8 +88,11 @@ export function PublicHeader() {
             boxShadow: mobileOpen
               ? "inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 36px rgba(28, 23, 23, 0.24)"
               : boxShadow,
+            WebkitBackdropFilter: "blur(24px)",
+            isolation: "isolate",
+            transform: "translateZ(0)",
           }}
-          className="relative z-10 w-[calc(100vw-24px)] max-w-[520px] px-4 py-2.5 text-[#FAF7F2] backdrop-blur-xl will-change-[border-radius,background-color,box-shadow] md:w-auto md:max-w-none md:px-5"
+          className="relative z-10 w-full overflow-hidden px-4 py-2.5 text-[#FAF7F2] backdrop-blur-xl will-change-[border-radius,background-color,box-shadow] md:w-auto md:px-5"
         >
           <div className="flex items-center justify-between gap-6">
             <Link

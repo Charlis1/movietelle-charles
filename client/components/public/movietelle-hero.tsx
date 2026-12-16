@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -12,10 +13,85 @@ import {
   Search,
 } from "lucide-react";
 import { HeroAtmosphereCanvas } from "./hero-atmosphere-canvas";
-import {
-  ScheduleDrawerModal,
-  type HeroLocation,
-} from "./schedule-drawer-modal";
+import type { HeroLocation } from "./schedule-drawer-modal";
+
+function ScheduleDrawerSkeleton() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-end gap-3 p-3 sm:p-5 lg:flex-row lg:items-stretch lg:justify-between lg:pt-20">
+      <div className="pointer-events-auto absolute inset-0 bg-[#1C1717]/25 backdrop-blur-[2px]" />
+      <div className="relative z-10 w-full rounded-[24px] border border-white/60 bg-white/20 p-2.5 backdrop-blur-md lg:w-[460px]">
+        <div className="flex h-[380px] flex-col justify-between rounded-[18px] bg-[#1C1717]/92 p-5 lg:h-full">
+          <div className="space-y-3">
+            <div className="h-3 w-36 animate-pulse rounded-full bg-white/15" />
+            <div className="h-6 w-52 animate-pulse rounded-lg bg-white/15" />
+            <div className="mt-4 flex gap-2">
+              <div className="h-7 w-28 animate-pulse rounded-full bg-white/12" />
+              <div className="h-7 w-28 animate-pulse rounded-full bg-white/10" />
+            </div>
+            <div className="mt-4 grid grid-cols-4 gap-2">
+              {Array.from({ length: 12 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-9 animate-pulse rounded-xl bg-white/10"
+                />
+              ))}
+            </div>
+          </div>
+          <div className="h-16 w-full animate-pulse rounded-2xl bg-white/10" />
+        </div>
+      </div>
+      <div className="relative z-10 hidden w-[400px] flex-col rounded-[24px] border border-white/60 bg-white/20 p-3 backdrop-blur-md lg:flex">
+        <div className="flex-1 animate-pulse rounded-[18px] bg-white/20" />
+        <div className="mt-2.5 grid grid-cols-3 gap-2">
+          <div className="aspect-[16/10] animate-pulse rounded-xl bg-white/20" />
+          <div className="aspect-[16/10] animate-pulse rounded-xl bg-white/20" />
+          <div className="aspect-[16/10] animate-pulse rounded-xl bg-white/20" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const LazyScheduleDrawerModal = dynamic(
+  () =>
+    import("./schedule-drawer-modal").then((m) => m.ScheduleDrawerModal),
+  {
+    ssr: false,
+    loading: () => <ScheduleDrawerSkeleton />,
+  },
+);
+
+function LazyRoomCardImage({
+  src,
+  alt,
+}: {
+  src: string;
+  alt: string;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <>
+      {!loaded ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse bg-white/10"
+        />
+      ) : null}
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        loading="lazy"
+        quality={75}
+        sizes="(max-width: 768px) 160px, 150px"
+        onLoad={() => setLoaded(true)}
+        className={`object-cover transition-all duration-500 ease-out group-hover:scale-105 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </>
+  );
+}
 
 type CategoryId = "all" | "suites" | "studios" | "bunk" | "spaces";
 
@@ -517,13 +593,7 @@ export function MovietelleHero() {
                         href={card.href}
                         className="group relative aspect-[4/3] w-[160px] shrink-0 snap-start overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323] md:w-auto"
                       >
-                        <Image
-                          src={card.image}
-                          alt={card.title}
-                          fill
-                          sizes="(max-width: 768px) 160px, 150px"
-                          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                        />
+                        <LazyRoomCardImage src={card.image} alt={card.title} />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#1C1717]/90 via-[#1C1717]/25 to-transparent" />
                         <div className="absolute inset-x-2 bottom-2">
                           <p className="truncate text-[11.5px] font-semibold text-[#FAF7F2]">
@@ -542,13 +612,15 @@ export function MovietelleHero() {
           </div>
         </div>
 
-        {/* Left & Right Slide-In Schedule & Frosted-Glass Carousel Panels inside Hero */}
-        <ScheduleDrawerModal
-          key={activeLocation.id}
-          open={scheduleOpen}
-          onClose={() => setScheduleOpen(false)}
-          location={activeLocation}
-        />
+        {/* Lazy-Loaded Left & Right Slide-In Schedule & Frosted-Glass Carousel Panels */}
+        {scheduleOpen ? (
+          <LazyScheduleDrawerModal
+            key={activeLocation.id}
+            open={scheduleOpen}
+            onClose={() => setScheduleOpen(false)}
+            location={activeLocation}
+          />
+        ) : null}
       </div>
     </section>
   );
