@@ -13,6 +13,8 @@ export type PublicContainerWidth = keyof typeof widths;
 /**
  * Shared horizontal shell for public booking pages. Keeps page gutters,
  * maximum widths, and vertical rhythm consistent across the booking journey.
+ * Default top padding (pt-20) clears the fixed public header pill, which
+ * would otherwise cover the page heading/eyebrow on narrow viewports.
  */
 export function PublicContainer({
   children,
@@ -30,7 +32,7 @@ export function PublicContainer({
       className={cn(
         "mx-auto w-full px-5 sm:px-8",
         widths[width],
-        padding && "py-10",
+        padding && "pt-20 pb-10",
         className,
       )}
     >

@@ -79,13 +79,20 @@ export function SearchResultsView() {
     <PublicContainer>
       <PublicPageHeading
         eyebrow="Availability"
-        title="Rooms for your dates"
+        title={
+          <>
+            Rooms for your <span className="text-danger">dates</span>
+          </>
+        }
         description={
           <>
             {propertyName} ·{" "}
             {validation.valid && (
               <>
-                {formatDate(checkIn)} to {formatDate(checkOut)} ·{" "}
+                <span className="text-danger">
+                  {formatDate(checkIn)} to {formatDate(checkOut)}
+                </span>{" "}
+                ·{" "}
               </>
             )}
             {adults} {adults === 1 ? "adult" : "adults"}
