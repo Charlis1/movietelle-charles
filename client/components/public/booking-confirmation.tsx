@@ -51,7 +51,7 @@ type ConfirmationDetails = {
 
 function ConfirmationLoading() {
   return (
-    <PublicContainer width="compact" className="space-y-4 py-12">
+    <PublicContainer width="compact" className="space-y-4 pb-12">
       <Skeleton className="h-32 w-full" />
       <Skeleton className="h-64 w-full" />
     </PublicContainer>
@@ -60,7 +60,7 @@ function ConfirmationLoading() {
 
 function ConfirmationNotFound() {
   return (
-    <PublicContainer width="narrow" className="py-16">
+    <PublicContainer width="narrow" className="pb-16">
       <Card>
         <EmptyState
           icon={<CircleAlert className="size-4" aria-hidden />}

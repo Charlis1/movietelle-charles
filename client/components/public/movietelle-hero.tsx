@@ -15,59 +15,12 @@ import {
 import { HeroAtmosphereCanvas } from "./hero-atmosphere-canvas";
 import type { HeroLocation } from "./schedule-drawer-modal";
 
-function ScheduleDrawerSkeleton() {
-  return (
-    <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-end gap-3 p-3 sm:p-5 lg:flex-row lg:items-stretch lg:justify-between lg:pt-20">
-      <div className="pointer-events-auto absolute inset-0 bg-[#1C1717]/25 backdrop-blur-[2px]" />
-      <div className="relative z-10 w-full rounded-[24px] border border-white/60 bg-white/20 p-2.5 backdrop-blur-md lg:w-[460px]">
-        <div className="flex h-[380px] flex-col justify-between rounded-[18px] bg-[#1C1717]/92 p-5 lg:h-full">
-          <div className="space-y-3">
-            <div className="h-3 w-36 animate-pulse rounded-full bg-white/15" />
-            <div className="h-6 w-52 animate-pulse rounded-lg bg-white/15" />
-            <div className="mt-4 flex gap-2">
-              <div className="h-7 w-28 animate-pulse rounded-full bg-white/12" />
-              <div className="h-7 w-28 animate-pulse rounded-full bg-white/10" />
-            </div>
-            <div className="mt-4 grid grid-cols-4 gap-2">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-9 animate-pulse rounded-xl bg-white/10"
-                />
-              ))}
-            </div>
-          </div>
-          <div className="h-16 w-full animate-pulse rounded-2xl bg-white/10" />
-        </div>
-      </div>
-      <div className="relative z-10 hidden w-[400px] flex-col rounded-[24px] border border-white/60 bg-white/20 p-3 backdrop-blur-md lg:flex">
-        <div className="flex-1 animate-pulse rounded-[18px] bg-white/20" />
-        <div className="mt-2.5 grid grid-cols-3 gap-2">
-          <div className="aspect-[16/10] animate-pulse rounded-xl bg-white/20" />
-          <div className="aspect-[16/10] animate-pulse rounded-xl bg-white/20" />
-          <div className="aspect-[16/10] animate-pulse rounded-xl bg-white/20" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const LazyScheduleDrawerModal = dynamic(
-  () =>
-    import("./schedule-drawer-modal").then((m) => m.ScheduleDrawerModal),
-  {
-    ssr: false,
-    loading: () => <ScheduleDrawerSkeleton />,
-  },
+  () => import("./schedule-drawer-modal").then((m) => m.ScheduleDrawerModal),
+  { ssr: false },
 );
 
-function LazyRoomCardImage({
-  src,
-  alt,
-}: {
-  src: string;
-  alt: string;
-}) {
+function LazyRoomCardImage({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <>
@@ -302,6 +255,7 @@ export function MovietelleHero() {
   const [selectedLocationId, setSelectedLocationId] = useState(LOCATIONS[0].id);
   const [locationMenuOpen, setLocationMenuOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleMounted, setScheduleMounted] = useState(false);
   const [activeCategory, setActiveCategory] = useState<CategoryId>("all");
   const [query, setQuery] = useState("");
 
@@ -319,7 +273,7 @@ export function MovietelleHero() {
           ? "bunk"
           : "studios",
       image: r.images[0]?.src ?? "/images/movietelle/suite-bedroom.jpg",
-      href: "/search",
+      href: `/book/${r.id}`,
     }));
     return [...roomCards, ...SPACE_CARDS];
   }, [activeLocation]);
@@ -358,7 +312,7 @@ export function MovietelleHero() {
         </div>
 
         {/* Center Hero Copy & Inline Expanding Location Picker */}
-        <div className="relative mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-6 text-center sm:px-8 sm:py-8">
+        <div className="relative mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-5 text-center sm:px-8 sm:py-8">
           {/* Liquid-Glass Overlay Location Picker (fixed 18px radius = pill when closed, clean card when open) */}
           <div className="relative z-20 h-9 w-[264px]">
             <motion.div
@@ -390,7 +344,7 @@ export function MovietelleHero() {
                   <span className="truncate">{activeLocation.name}</span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-[#1C1717]/60">
-                  <span>{activeLocation.availableToday} open</span>
+                  <span>{activeLocation.availableToday} open 24/7</span>
                   <motion.span
                     animate={{ rotate: locationMenuOpen ? 90 : 0 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -439,7 +393,7 @@ export function MovietelleHero() {
                               {loc.name}
                             </span>
                             <span className="text-[11px] font-medium text-[#6E6260]">
-                              {loc.availableToday} today
+                              {loc.availableToday} open 24/7
                             </span>
                           </button>
                         );
@@ -455,7 +409,7 @@ export function MovietelleHero() {
             <span className="block font-sans text-[38px] leading-[1.06] font-bold tracking-[-0.04em] sm:text-6xl lg:text-[68px] lg:leading-[1.04]">
               Book direct.
             </span>
-            <span className="mt-0.5 block font-heading text-[38px] leading-[1.08] font-medium italic tracking-[-0.02em] sm:mt-1 sm:text-6xl lg:text-[68px] lg:leading-[1.06]">
+            <span className="mt-0.5 block font-heading text-[38px] leading-[1.08] font-medium italic tracking-[-0.02em] text-[#5C1A26] sm:mt-1 sm:text-6xl lg:text-[68px] lg:leading-[1.06]">
               Check in anytime.
             </span>
           </h1>
@@ -486,19 +440,27 @@ export function MovietelleHero() {
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setScheduleOpen(true)}
-                    aria-label={`Open today's room schedule for ${activeLocation.name}`}
+                    onPointerEnter={() => void import("./schedule-drawer-modal")}
+                    onFocus={() => void import("./schedule-drawer-modal")}
+                    onClick={() => {
+                      setScheduleMounted(true);
+                      setScheduleOpen(true);
+                    }}
+                    aria-label={`Open room schedule for ${activeLocation.name}, open 24/7`}
                     className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#D2A09F] px-3.5 text-[12px] font-semibold text-[#1C1717] transition-colors hover:bg-[#e0b2b1] sm:h-7 sm:px-3 sm:text-[11.5px]"
                   >
                     <Calendar className="size-3.5" aria-hidden />
-                    <span>Schedule</span>
+                    <span>Check Today</span>
                   </button>
                   <Link
                     href="/search"
-                    aria-label="Open full room search"
-                    className="inline-flex size-8 items-center justify-center rounded-full bg-white/10 text-[#FAF7F2]/80 transition-colors hover:bg-white/20 hover:text-white sm:size-7"
+                    aria-label="Browse all rooms"
+                    className="group inline-flex h-8 items-center justify-center rounded-full bg-white/10 px-2 text-[11.5px] font-medium text-[#FAF7F2]/80 transition-all duration-200 hover:bg-white/20 hover:px-3 hover:text-white focus-visible:px-3 sm:h-7"
                   >
-                    <ArrowUpRight className="size-3.5" aria-hidden />
+                    <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
+                    <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:ml-1 group-hover:max-w-[72px] group-hover:opacity-100 group-focus-visible:ml-1 group-focus-visible:max-w-[72px] group-focus-visible:opacity-100">
+                      All rooms
+                    </span>
                   </Link>
                 </div>
               </div>
@@ -567,9 +529,18 @@ export function MovietelleHero() {
                       <Link
                         key={card.id}
                         href={card.href}
-                        className="group relative aspect-[4/3] w-[160px] shrink-0 snap-start overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323] md:w-auto"
+                        className="group relative aspect-[4/3] w-[160px] shrink-0 snap-start overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323] transition-transform duration-200 hover:-translate-y-0.5 md:w-auto"
                       >
-                        <LazyRoomCardImage src={card.image} alt={card.title} />
+                        <div className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.04]">
+                          <LazyRoomCardImage
+                            src={card.image}
+                            alt={card.title}
+                          />
+                        </div>
+                        <span className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-[#1C1717]/75 px-2 py-0.5 text-[10px] font-medium text-[#FAF7F2] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+                          View
+                          <ArrowUpRight className="size-2.5" aria-hidden />
+                        </span>
                         <div className="absolute inset-0 bg-gradient-to-t from-[#1C1717]/90 via-[#1C1717]/25 to-transparent" />
                         <div className="absolute inset-x-2 bottom-2">
                           <p className="truncate text-[11.5px] font-semibold text-[#FAF7F2]">
@@ -589,7 +560,7 @@ export function MovietelleHero() {
         </div>
 
         {/* Lazy-Loaded Left & Right Slide-In Schedule & Frosted-Glass Carousel Panels */}
-        {scheduleOpen ? (
+        {scheduleMounted ? (
           <LazyScheduleDrawerModal
             key={activeLocation.id}
             open={scheduleOpen}

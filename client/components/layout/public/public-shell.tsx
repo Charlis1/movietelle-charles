@@ -11,7 +11,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <PublicHeader />
+      <PublicHeader reserveSpace />
       <PublicContent>{children}</PublicContent>
       <PublicFooter />
     </div>
