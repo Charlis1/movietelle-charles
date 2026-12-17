@@ -8,6 +8,7 @@ interface FieldProps {
   error?: string;
   required?: boolean;
   className?: string;
+  labelClassName?: string;
   children: React.ReactNode;
 }
 
@@ -18,12 +19,16 @@ export function Field({
   error,
   required,
   className,
+  labelClassName,
   children,
 }: FieldProps) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {label ? (
-        <label htmlFor={htmlFor} className="text-xs font-medium text-ink">
+        <label
+          htmlFor={htmlFor}
+          className={cn("text-xs font-medium text-ink", labelClassName)}
+        >
           {label}
           {required ? <span className="ml-0.5 text-danger">*</span> : null}
         </label>

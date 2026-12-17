@@ -48,6 +48,7 @@ export interface SelectProps
   extends React.SelectHTMLAttributes<HTMLSelectElement> {
   invalid?: boolean;
   placeholder?: string;
+  iconClassName?: string;
 }
 
 export function Select({
@@ -55,6 +56,7 @@ export function Select({
   className,
   children,
   placeholder,
+  iconClassName,
   ...props
 }: SelectProps) {
   return (
@@ -77,7 +79,10 @@ export function Select({
         {children}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted"
+        className={cn(
+          "pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-muted",
+          iconClassName,
+        )}
         aria-hidden
       />
     </div>

@@ -83,7 +83,7 @@ export function SearchResultsView() {
         }
       />
 
-      <div className="mt-6 rounded-card border border-line bg-surface p-4 shadow-subtle sm:p-5">
+      <div className="mt-6">
         <BookingSearchForm
           variant="inline"
           submitLabel="Search"
@@ -154,17 +154,25 @@ export function SearchResultsView() {
           </div>
         </div>
       ) : (
-        <div className="mt-6 rounded-card border border-line bg-surface">
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No rooms available for these dates"
-            description="Try different dates or another property. Rooms held by another booking are not shown."
-            action={
-              <Link href="/properties" className={buttonStyles({ size: "sm" })}>
-                Browse properties
-              </Link>
-            }
-          />
+        <div className="mt-6 rounded-[27px] border border-white/20 !bg-[rgba(41,35,33,0.78)] px-5 py-4 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_55px_rgba(20,15,14,0.20)] backdrop-blur-2xl backdrop-saturate-150 sm:px-7">
+          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <div className="mb-4 flex size-14 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#FFB6D2] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-2xl backdrop-saturate-150">
+              <Search className="size-5" aria-hidden />
+            </div>
+            <p className="text-[15px] font-bold !text-[#FFB6D2]">
+              No rooms available for these dates
+            </p>
+            <p className="mt-2 max-w-sm text-[13px] leading-5 text-[#FFB6D2]/85">
+              Try different dates or another property. Rooms held by another
+              booking are not shown.
+            </p>
+            <Link
+              href="/properties"
+              className="mt-5 inline-flex h-[52px] min-w-[190px] items-center justify-center gap-2 rounded-[15px] border border-white/35 bg-[linear-gradient(120deg,rgba(255,182,210,0.92)_0%,rgba(255,192,203,0.82)_100%)] px-6 text-sm font-bold text-[#292321] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_10px_24px_rgba(255,182,210,0.14)] backdrop-blur-xl transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[linear-gradient(120deg,rgba(255,192,203,0.96)_0%,rgba(255,182,210,0.88)_100%)] hover:shadow-[0_14px_28px_rgba(255,182,210,0.20)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC0CB] focus-visible:ring-offset-2 focus-visible:ring-offset-[#292321]"
+            >
+              Browse properties
+            </Link>
+          </div>
         </div>
       )}
 
