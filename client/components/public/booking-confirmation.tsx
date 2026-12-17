@@ -18,7 +18,6 @@ import {
   MapPin,
   Phone,
   Printer,
-  Users,
 } from "lucide-react";
 import { PricingSummary } from "@/components/public/pricing-summary";
 import { PublicContainer } from "@/components/layout/public/public-container";
@@ -247,13 +246,6 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
                   {property?.checkInTime}, check-out by {property?.checkOutTime}
                 </p>
                 <p className="mt-2 flex items-center gap-1.5">
-                  <Users className="size-3.5" aria-hidden />
-                  {reservation.adults} adults
-                  {reservation.children
-                    ? `, ${reservation.children} children`
-                    : ""}
-                </p>
-                <p className="mt-1 flex items-center gap-1.5">
                   <BedDouble className="size-3.5" aria-hidden />
                   Room {room?.name}
                 </p>

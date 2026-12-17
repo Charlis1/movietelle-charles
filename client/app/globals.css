@@ -129,42 +129,50 @@
     color: var(--mt-bg);
   }
 
-  .scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: #d7cbc6 transparent;
+  @supports not selector(::-webkit-scrollbar) {
+    .scrollbar-thin {
+      scrollbar-width: thin;
+      scrollbar-color: #d7cbc6 transparent;
+    }
   }
 
   .scrollbar-thin::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 4px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background-color: #d7cbc6;
+    background-color: rgba(215, 203, 198, 0.45);
+  }
+
+  .scrollbar-thin:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(215, 203, 198, 0.75);
   }
 
   /* Custom vertical scrollbar for dark panels: slim rose thumb on a
      transparent track, with a reserved gutter so content never shifts
      when the thumb appears. Matches the drawer's rose accent. */
   .scrollbar-dark {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(210 160 159 / 0.45) transparent;
     scrollbar-gutter: stable;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .scrollbar-dark {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(210 160 159 / 0.45) transparent;
+    }
   }
 
   .scrollbar-dark::-webkit-scrollbar {
     width: 6px;
   }
 
-  .scrollbar-thin::-webkit-scrollbar-button,
-.scrollbar-dark::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-.scrollbar-dark::-webkit-scrollbar-track {
+  .scrollbar-dark::-webkit-scrollbar-track {
     background: transparent;
   }
 

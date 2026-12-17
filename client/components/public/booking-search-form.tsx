@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Search, Users } from "lucide-react";
+import { CalendarDays, Search, Zap } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -15,8 +15,6 @@ export interface BookingSearchValues {
   property: string;
   checkIn: string;
   checkOut: string;
-  adults: number;
-  children: number;
 }
 
 function searchHref(values: BookingSearchValues): string {
@@ -24,8 +22,6 @@ function searchHref(values: BookingSearchValues): string {
   if (values.property) params.set("property", values.property);
   params.set("checkIn", values.checkIn);
   params.set("checkOut", values.checkOut);
-  params.set("adults", String(values.adults));
-  params.set("children", String(values.children));
   return `/search?${params.toString()}`;
 }
 
@@ -47,8 +43,6 @@ export function BookingSearchForm({
     property: initial?.property ?? "",
     checkIn: initial?.checkIn ?? "",
     checkOut: initial?.checkOut ?? "",
-    adults: initial?.adults ?? 2,
-    children: initial?.children ?? 0,
   });
   const [error, setError] = useState("");
   // Dates are derived until the guest edits them. This keeps the form stable
@@ -102,11 +96,15 @@ export function BookingSearchForm({
         className={cn(
           "grid gap-4",
           variant === "inline"
-            ? "sm:grid-cols-2 lg:grid-cols-5"
-            : "sm:grid-cols-2 lg:grid-cols-4",
+            ? "sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end"
+            : "sm:grid-cols-2",
         )}
       >
-        <Field label="Where" htmlFor="search-property">
+        <Field
+          label="Where"
+          htmlFor="search-property"
+          className={variant === "inline" ? undefined : "sm:col-span-2"}
+        >
           <Select
             id="search-property"
             value={values.property}
@@ -146,53 +144,36 @@ export function BookingSearchForm({
             onChange={(event) => update("checkOut", event.target.value)}
           />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Adults" htmlFor="search-adults">
-            <Select
-              id="search-adults"
-              value={values.adults}
-              onChange={(event) => update("adults", Number(event.target.value))}
-            >
-              {[1, 2, 3, 4, 5, 6].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Children" htmlFor="search-children">
-            <Select
-              id="search-children"
-              value={values.children}
-              onChange={(event) =>
-                update("children", Number(event.target.value))
-              }
-            >
-              {[0, 1, 2, 3, 4].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </Select>
-          </Field>
+        {variant === "inline" ? (
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            className="w-full sm:col-span-2 lg:col-span-1 lg:w-auto"
+          >
+            <Search className="size-4" aria-hidden />
+            {submitLabel}
+          </Button>
+        ) : null}
+      </div>
+      {variant === "inline" ? null : (
+        <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
+            <span className="flex items-center gap-1.5">
+              <CalendarDays className="size-3.5" aria-hidden />
+              Flexible dates
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Zap className="size-3.5" aria-hidden />
+              Instant confirmation
+            </span>
+          </p>
+          <Button type="submit" variant="primary" size="lg">
+            <Search className="size-4" aria-hidden />
+            {submitLabel}
+          </Button>
         </div>
-      </div>
-      <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5">
-            <CalendarDays className="size-3.5" aria-hidden />
-            Flexible dates
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Users className="size-3.5" aria-hidden />
-            Instant confirmation
-          </span>
-        </p>
-        <Button type="submit" variant="primary" size="lg">
-          <Search className="size-4" aria-hidden />
-          {submitLabel}
-        </Button>
-      </div>
+      )}
       {error ? (
         <p role="alert" className="text-xs leading-5 text-danger">
           {error}

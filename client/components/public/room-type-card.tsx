@@ -55,8 +55,12 @@ export function RoomTypeCard({
     <article
       className={`overflow-hidden rounded-card border border-line bg-surface shadow-subtle ${className ?? ""}`}
     >
-      <RoomTypeVisual property={property} roomType={roomType} />
-      <div className="p-5">
+      <RoomTypeVisual
+        property={property}
+        roomType={roomType}
+        className="h-32"
+      />
+      <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="text-base font-semibold tracking-[-0.01em] text-ink">
@@ -80,10 +84,13 @@ export function RoomTypeCard({
           {roomType.description}
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
-            <Users className="size-3.5" aria-hidden />
-            Sleeps {roomType.capacity}
-          </span>
+          {roomType.capacity > 0 ? (
+            <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
+              <Users className="size-3.5" aria-hidden />
+              Up to {roomType.capacity}{" "}
+              {roomType.capacity === 1 ? "guest" : "guests"}
+            </span>
+          ) : null}
           <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
             <BedDouble className="size-3.5" aria-hidden />
             {roomType.bedConfiguration}
@@ -100,7 +107,7 @@ export function RoomTypeCard({
             </Badge>
           ))}
         </div>
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
           <div>
             <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
               Per night
