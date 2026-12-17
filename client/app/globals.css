@@ -31,12 +31,13 @@
   --m-shadow-raised: 0 12px 40px rgb(28 23 23 / 0.12);
 
   /* Typography */
-  --mt-font-brand: var(--font-montserrat), "Montserrat", ui-sans-serif, sans-serif;
+  --mt-font-brand:
+    var(--font-montserrat), "Montserrat", ui-sans-serif, sans-serif;
   --mt-font-heading:
     var(--font-playfair), "Playfair Display", Georgia, ui-serif, serif;
   --mt-font-body:
-    var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, ui-sans-serif,
-    sans-serif;
+    var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont,
+    ui-sans-serif, sans-serif;
 }
 
 @theme inline {
@@ -141,6 +142,64 @@
   .scrollbar-thin::-webkit-scrollbar-thumb {
     border-radius: 999px;
     background-color: #d7cbc6;
+  }
+
+  /* Custom vertical scrollbar for dark panels: slim rose thumb on a
+     transparent track, with a reserved gutter so content never shifts
+     when the thumb appears. Matches the drawer's rose accent. */
+  .scrollbar-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(210 160 159 / 0.45) transparent;
+    scrollbar-gutter: stable;
+  }
+
+  .scrollbar-dark::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-button,
+.scrollbar-dark::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.scrollbar-dark::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-dark::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background-color: rgb(210 160 159 / 0.45);
+    background-clip: padding-box;
+  }
+
+  .scrollbar-dark:hover::-webkit-scrollbar-thumb {
+    background-color: rgb(210 160 159 / 0.75);
+  }
+
+  /* Clean bars only — never the classic up/down/left/right arrow buttons. */
+  .scrollbar-thin::-webkit-scrollbar-button,
+  .scrollbar-dark::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* No visible scrollbar track/thumb on mobile — touch scrolling only. */
+  @media (max-width: 767px) {
+    .scrollbar-thin,
+    .scrollbar-dark {
+      scrollbar-width: none;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar,
+    .scrollbar-dark::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
   }
 
   .text-balance {
