@@ -50,19 +50,19 @@ function searchHref(values: BookingSearchValues): string {
  * aria-labels in place of visible labels, and keep the UA focus outline
  * like the hero button. The section uses the hero picker's light
  * liquid-glass style — translucent white fill, white border and
- * backdrop-blur — with dark #1C1717 text/icons, so the form and the hero
+ * backdrop-blur — with dark ink-token text/icons, so the form and the hero
  * button share one style. Applied directly to native controls (no
  * descendant overrides) so the shared light primitives' utilities cannot
  * conflict.
  */
 const inlineRowClasses =
-  "flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-[#1C1717]/15 bg-white/10 px-3.5 text-[12.5px] font-medium text-[#1C1717] transition-colors hover:border-[#1C1717]/30 hover:bg-white/35 focus-within:border-[#1C1717]/35 focus-within:bg-white/45 focus-within:ring-2 focus-within:ring-[#1C1717]/10";
+  "flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-ink/15 bg-white/10 px-3.5 text-[12.5px] font-medium text-ink transition-colors hover:border-ink/30 hover:bg-white/35 focus-within:border-ink/35 focus-within:bg-white/45 focus-within:ring-2 focus-within:ring-ink/10";
 
 const inlineFieldClasses =
-  "min-w-0 flex-1 cursor-pointer bg-transparent text-[12.5px] font-medium text-[#1C1717] scheme-light [&::-webkit-calendar-picker-indicator]:opacity-50 focus:outline-none";
+  "min-w-0 flex-1 cursor-pointer bg-transparent text-[12.5px] font-medium text-ink scheme-light [&::-webkit-calendar-picker-indicator]:opacity-50 focus:outline-none";
 
 const inlineSubmitClasses =
-  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#1C1717] px-3.5 text-[12.5px] font-semibold text-[#FAF7F2] shadow-sm transition-all hover:-translate-y-0.5 hover:border-white/35 hover:bg-[#2A2222] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1717]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white/60";
+  "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/20 bg-ink px-3.5 text-[12.5px] font-semibold text-canvas shadow-sm transition-all hover:-translate-y-0.5 hover:border-white/35 hover:bg-ink/90 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white/60";
 
 export function BookingSearchForm({
   initial,
@@ -196,7 +196,7 @@ export function BookingSearchForm({
         variant === "card" &&
           "rounded-card border border-line bg-surface p-5 shadow-subtle",
         variant === "inline" &&
-          "rounded-[18px] border border-white/55 bg-white/15 p-5 text-[#1C1717] shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl sm:p-6",
+          "rounded-[18px] border border-white/55 bg-[#D2A09F]/15 [background-image:radial-gradient(ellipse_at_18%_12%,rgba(210,160,159,0.32),transparent_58%),radial-gradient(ellipse_at_86%_86%,rgba(148,151,160,0.2),transparent_58%)] p-5 text-ink shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl sm:p-6",
         className,
       )}
     >
@@ -213,7 +213,7 @@ export function BookingSearchForm({
             <div className={inlineRowClasses}>
               <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
                 <Hotel
-                  className="size-3.5 shrink-0 text-[#1C1717]/75"
+                  className="size-3.5 shrink-0 text-ink/75"
                   aria-hidden
                 />
                 <select
@@ -226,11 +226,11 @@ export function BookingSearchForm({
                   {propertyOptions}
                 </select>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-[#1C1717]/60">
+              <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-ink/60">
                 {openCount !== undefined ? <span>{openCount} open</span> : null}
                 <span className="inline-flex">
                   <ChevronRight
-                    className="size-3.5 text-[#1C1717]/70"
+                    className="size-3.5 text-ink/70"
                     aria-hidden
                   />
                 </span>
@@ -255,7 +255,7 @@ export function BookingSearchForm({
             <div className={inlineRowClasses}>
               <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
                 <CalendarDays
-                  className="size-3.5 shrink-0 text-[#1C1717]/75"
+                  className="size-3.5 shrink-0 text-ink/75"
                   aria-hidden
                 />
                 <input
@@ -288,7 +288,7 @@ export function BookingSearchForm({
             <div className={inlineRowClasses}>
               <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
                 <CalendarDays
-                  className="size-3.5 shrink-0 text-[#1C1717]/75"
+                  className="size-3.5 shrink-0 text-ink/75"
                   aria-hidden
                 />
                 <input
@@ -321,7 +321,7 @@ export function BookingSearchForm({
               <div className={inlineRowClasses}>
                 <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
                   <UserRound
-                    className="size-3.5 shrink-0 text-[#1C1717]/75"
+                    className="size-3.5 shrink-0 text-ink/75"
                     aria-hidden
                   />
                   <select
@@ -336,10 +336,10 @@ export function BookingSearchForm({
                     {inlineAdultOptions}
                   </select>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-[#1C1717]/60">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-ink/60">
                   <span className="inline-flex">
                     <ChevronRight
-                      className="size-3.5 text-[#1C1717]/70"
+                      className="size-3.5 text-ink/70"
                       aria-hidden
                     />
                   </span>
@@ -365,7 +365,7 @@ export function BookingSearchForm({
               <div className={inlineRowClasses}>
                 <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
                   <Baby
-                    className="size-3.5 shrink-0 text-[#1C1717]/75"
+                    className="size-3.5 shrink-0 text-ink/75"
                     aria-hidden
                   />
                   <select
@@ -380,10 +380,10 @@ export function BookingSearchForm({
                     {inlineChildOptions}
                   </select>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-[#1C1717]/60">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-ink/60">
                   <span className="inline-flex">
                     <ChevronRight
-                      className="size-3.5 text-[#1C1717]/70"
+                      className="size-3.5 text-ink/70"
                       aria-hidden
                     />
                   </span>
@@ -407,7 +407,7 @@ export function BookingSearchForm({
         className={cn(
           "flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between",
           variant === "inline"
-            ? "border-t border-[#1C1717]/10"
+            ? "border-t border-ink/10"
             : "border-t border-line",
         )}
       >
@@ -415,7 +415,7 @@ export function BookingSearchForm({
           className={cn(
             "flex flex-wrap items-center gap-x-4 gap-y-1",
             variant === "inline"
-              ? "text-[11.5px] text-[#1C1717]/60"
+              ? "text-[11.5px] text-ink/60"
               : "text-[11px] text-muted",
           )}
         >

@@ -370,7 +370,7 @@ export function MovietelleHero() {
   }, [locationCards, activeCategory, query]);
 
   return (
-    <section className="bg-[#1C1717] px-1.5 pt-2 pb-2 sm:px-3 sm:pt-3 sm:pb-3">
+    <section className="bg-ink px-1.5 pt-2 pb-2 sm:px-3 sm:pt-3 sm:pb-3">
       {/* Full-Viewport-Height Rounded Hero Card Connected to Top Notch */}
       <div className="relative mx-auto flex min-h-[calc(100svh-16px)] w-full max-w-[1600px] flex-col justify-between overflow-hidden rounded-[22px] pt-20 sm:min-h-[calc(100svh-24px)] sm:rounded-[30px] sm:pt-28">
         {/* Full-Section Background: Nano Banana 3 Blush Atelier Horizon + Subtle Animated Light Veils */}
@@ -383,7 +383,7 @@ export function MovietelleHero() {
             sizes="100vw"
             className="object-cover object-bottom"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#B88E8D]/30 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-b from-secondary/30 via-transparent to-transparent" />
         </div>
         <div className="pointer-events-none absolute inset-0 opacity-35 mix-blend-soft-light">
           <HeroAtmosphereCanvas />
@@ -412,16 +412,16 @@ export function MovietelleHero() {
                 type="button"
                 onClick={() => setLocationMenuOpen((prev) => !prev)}
                 aria-expanded={locationMenuOpen}
-                className="flex h-9 w-full items-center justify-between gap-2 px-3.5 text-[12.5px] font-medium text-[#1C1717]"
+                className="flex h-9 w-full items-center justify-between gap-2 px-3.5 text-[12.5px] font-medium text-ink"
               >
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                   <MapPin
-                    className="size-3.5 shrink-0 text-[#1C1717]/75"
+                    className="size-3.5 shrink-0 text-ink/75"
                     aria-hidden
                   />
                   <span className="truncate">{activeLocation.name}</span>
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-[#1C1717]/60">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] text-ink/60">
                   <span>{activeLocation.availableToday} open</span>
                   <motion.span
                     animate={{ rotate: locationMenuOpen ? 90 : 0 }}
@@ -429,7 +429,7 @@ export function MovietelleHero() {
                     className="inline-flex"
                   >
                     <ChevronRight
-                      className="size-3.5 text-[#1C1717]/70"
+                      className="size-3.5 text-ink/70"
                       aria-hidden
                     />
                   </motion.span>
@@ -445,7 +445,7 @@ export function MovietelleHero() {
                     transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                     className="overflow-hidden"
                   >
-                    <div className="border-t border-[#1C1717]/10 p-1.5 text-left">
+                    <div className="border-t border-ink/10 p-1.5 text-left">
                       {LOCATIONS.map((loc) => {
                         const isSelected = loc.id === activeLocation.id;
                         return (
@@ -458,18 +458,18 @@ export function MovietelleHero() {
                             }}
                             className={`flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-[12.5px] transition-colors ${
                               isSelected
-                                ? "bg-[#1C1717]/10 font-semibold text-[#1C1717]"
-                                : "text-[#1C1717]/80 hover:bg-[#1C1717]/6 hover:text-[#1C1717]"
+                                ? "bg-ink/10 font-semibold text-ink"
+                                : "text-ink/80 hover:bg-ink/6 hover:text-ink"
                             }`}
                           >
                             <span className="inline-flex items-center gap-2">
                               <MapPin
-                                className="size-3.5 text-[#9E7272]"
+                                className="size-3.5 text-secondary"
                                 aria-hidden
                               />
                               {loc.name}
                             </span>
-                            <span className="text-[11px] font-medium text-[#6E6260]">
+                            <span className="text-[11px] font-medium text-muted">
                               {loc.availableToday} today
                             </span>
                           </button>
@@ -482,7 +482,7 @@ export function MovietelleHero() {
             </motion.div>
           </div>
 
-          <h1 className="mt-4 max-w-3xl text-balance text-[#1C1717] sm:mt-5">
+          <h1 className="mt-4 max-w-3xl text-balance text-ink sm:mt-5">
             <span className="block font-sans text-[38px] leading-[1.06] font-bold tracking-[-0.04em] sm:text-6xl lg:text-[68px] lg:leading-[1.04]">
               Book direct.
             </span>
@@ -491,7 +491,7 @@ export function MovietelleHero() {
             </span>
           </h1>
 
-          <p className="mt-3.5 max-w-[34ch] text-[14.5px] leading-relaxed text-[#1C1717]/80 sm:mt-4 sm:max-w-md sm:text-[16px]">
+          <p className="mt-3.5 max-w-[34ch] text-[14.5px] leading-relaxed text-ink/80 sm:mt-4 sm:max-w-md sm:text-[16px]">
             Boutique suites with instant online registration and smart-lock
             access.
           </p>
@@ -500,10 +500,10 @@ export function MovietelleHero() {
         {/* Bottom Translucent Glass Frame + Attached Dark Notch Shelf */}
         <div className="relative mx-auto w-full max-w-[920px] px-2.5 sm:px-6">
           <div className="relative overflow-hidden rounded-t-[22px] border-x border-t border-white/65 bg-white/15 pb-5 shadow-[0_24px_80px_rgb(28_23_23/0.14)] backdrop-blur-[2px] sm:rounded-t-[26px] sm:pb-14">
-            <div className="mx-auto w-full max-w-[740px] rounded-b-[18px] border-x border-b border-white/10 bg-[#1C1717]/95 p-3 text-left text-[#FAF7F2] shadow-[0_20px_50px_rgb(28_23_23/0.35)] backdrop-blur-xl sm:rounded-b-[20px] sm:p-4">
+            <div className="mx-auto w-full max-w-[740px] rounded-b-[18px] border-x border-b border-white/10 bg-ink/95 p-3 text-left text-canvas shadow-[0_20px_50px_rgb(28_23_23/0.35)] backdrop-blur-xl sm:rounded-b-[20px] sm:p-4">
               {/* Shelf Search Bar + Schedule Modal Trigger */}
               <div className="flex items-center justify-between gap-2.5 border-b border-white/10 pb-2.5 sm:gap-3 sm:pb-3">
-                <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[#FAF7F2]/60">
+                <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-canvas/60">
                   <Search className="size-3.5 shrink-0" aria-hidden />
                   <input
                     type="text"
@@ -511,7 +511,7 @@ export function MovietelleHero() {
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search rooms..."
                     aria-label="Search Movietelle rooms"
-                    className="w-full min-w-0 bg-transparent text-[13px] text-[#FAF7F2] placeholder:text-[#FAF7F2]/50 focus:outline-none sm:text-[12.5px]"
+                    className="w-full min-w-0 bg-transparent text-[13px] text-canvas placeholder:text-canvas/50 focus:outline-none sm:text-[12.5px]"
                   />
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -519,7 +519,7 @@ export function MovietelleHero() {
                     type="button"
                     onClick={() => setScheduleOpen(true)}
                     aria-label={`Open today's room schedule for ${activeLocation.name}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#D2A09F] px-3.5 text-[12px] font-semibold text-[#1C1717] transition-colors hover:bg-[#e0b2b1] sm:h-7 sm:px-3 sm:text-[11.5px]"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[12px] font-semibold text-ink transition-colors hover:bg-primary-hover sm:h-7 sm:px-3 sm:text-[11.5px]"
                   >
                     <Calendar className="size-3.5" aria-hidden />
                     <span>Schedule</span>
@@ -527,7 +527,7 @@ export function MovietelleHero() {
                   <Link
                     href="/search"
                     aria-label="Open full room search"
-                    className="inline-flex size-8 items-center justify-center rounded-full bg-white/10 text-[#FAF7F2]/80 transition-colors hover:bg-white/20 hover:text-white sm:size-7"
+                    className="inline-flex size-8 items-center justify-center rounded-full bg-white/10 text-canvas/80 transition-colors hover:bg-white/20 hover:text-white sm:size-7"
                   >
                     <ArrowUpRight className="size-3.5" aria-hidden />
                   </Link>
@@ -545,14 +545,14 @@ export function MovietelleHero() {
                       onClick={() => setActiveCategory(cat.id)}
                       className={
                         isActive
-                          ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3 py-1.5 text-[11.5px] font-semibold text-[#1C1717] transition-colors sm:py-1"
-                          : "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[11.5px] font-medium text-[#FAF7F2]/75 transition-colors hover:bg-white/15 hover:text-white sm:py-1"
+                          ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-[11.5px] font-semibold text-ink transition-colors sm:py-1"
+                          : "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[11.5px] font-medium text-canvas/75 transition-colors hover:bg-white/15 hover:text-white sm:py-1"
                       }
                     >
                       <span>{cat.label}</span>
                       <span
                         className={
-                          isActive ? "text-[#6E6260]" : "text-[#FAF7F2]/45"
+                          isActive ? "text-muted" : "text-canvas/45"
                         }
                       >
                         {cat.count}
@@ -564,7 +564,7 @@ export function MovietelleHero() {
 
               {/* Horizontal Swipe Carousel on Mobile -> 5-Column Grid on Desktop */}
               {filteredCards.length === 0 ? (
-                <div className="mt-3 flex items-center justify-between rounded-[12px] border border-white/10 bg-white/5 px-4 py-5 text-xs text-[#FAF7F2]/75">
+                <div className="mt-3 flex items-center justify-between rounded-[12px] border border-white/10 bg-white/5 px-4 py-5 text-xs text-canvas/75">
                   <span>No rooms match &ldquo;{query}&rdquo;.</span>
                   <button
                     type="button"
@@ -572,7 +572,7 @@ export function MovietelleHero() {
                       setQuery("");
                       setActiveCategory("all");
                     }}
-                    className="rounded-full bg-[#FAF7F2] px-3 py-1 text-[11px] font-semibold text-[#1C1717] hover:bg-white"
+                    className="rounded-full bg-canvas px-3 py-1 text-[11px] font-semibold text-ink hover:bg-white"
                   >
                     Reset
                   </button>
@@ -591,15 +591,15 @@ export function MovietelleHero() {
                       <Link
                         key={card.id}
                         href={card.href}
-                        className="group relative aspect-[4/3] w-[160px] shrink-0 snap-start overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323] md:w-auto"
+                        className="group relative aspect-[4/3] w-[160px] shrink-0 snap-start overflow-hidden rounded-[12px] border border-white/10 bg-ink md:w-auto"
                       >
                         <LazyRoomCardImage src={card.image} alt={card.title} />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#1C1717]/90 via-[#1C1717]/25 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/25 to-transparent" />
                         <div className="absolute inset-x-2 bottom-2">
-                          <p className="truncate text-[11.5px] font-semibold text-[#FAF7F2]">
+                          <p className="truncate text-[11.5px] font-semibold text-canvas">
                             {card.title}
                           </p>
-                          <p className="truncate text-[10px] text-[#FAF7F2]/75">
+                          <p className="truncate text-[10px] text-canvas/75">
                             {card.tag}
                           </p>
                         </div>

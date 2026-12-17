@@ -20,7 +20,7 @@ export function PropertyBackdrop({
     <div
       className={cn("relative overflow-hidden", className)}
       style={{
-        backgroundImage: `linear-gradient(${angle}deg, ${accent} 0%, #26392d 62%, #18251d 100%)`,
+        backgroundImage: `linear-gradient(${angle}deg, ${accent} 0%, var(--mt-rose-deep) 62%, var(--mt-ink) 100%)`,
       }}
     >
       <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_20%_20%,white_0,transparent_38%),radial-gradient(circle_at_82%_78%,white_0,transparent_42%)]" />

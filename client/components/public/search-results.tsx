@@ -81,7 +81,7 @@ export function SearchResultsView() {
         eyebrow="Availability"
         title={
           <>
-            Rooms for your <span className="text-danger">dates</span>
+            Rooms for your <span className="text-primary">dates</span>
           </>
         }
         description={
@@ -89,7 +89,7 @@ export function SearchResultsView() {
             {propertyName} ·{" "}
             {validation.valid && (
               <>
-                <span className="text-danger">
+                <span className="font-semibold text-ink">
                   {formatDate(checkIn)} to {formatDate(checkOut)}
                 </span>{" "}
                 ·{" "}
@@ -179,39 +179,51 @@ export function SearchResultsView() {
           </div>
         </div>
       ) : (
-        <div className="mt-6 rounded-[18px] border border-white/55 bg-white/15 text-[#1C1717] shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No rooms available for these dates"
-            description="Try different dates, a larger property, or fewer guests. Rooms held by another booking are not shown."
-            iconClassName="rounded-full bg-white/30 text-[#1C1717]/70"
-            titleClassName="text-sm font-medium text-[#1C1717]"
-            descriptionClassName="mt-1 max-w-sm text-xs leading-5 text-[#1C1717]/65"
-            action={
-              <Link
-                href="/properties"
-                className={buttonStyles({
-                  size: "sm",
-                  className:
-                    "rounded-xl border border-[#1C1717]/15 bg-white/10 text-[#1C1717] hover:border-[#1C1717]/30 hover:bg-white/35",
-                })}
-              >
-                Browse properties
-              </Link>
-            }
+        <div className="relative isolate mt-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-5 z-0 rounded-[32px] bg-[radial-gradient(ellipse_at_20%_30%,rgba(210,160,159,0.42),transparent_58%),radial-gradient(ellipse_at_80%_70%,rgba(148,151,160,0.32),transparent_58%)] opacity-80 blur-2xl"
           />
+          <div className="relative z-10 rounded-[18px] border border-white/55 bg-[#D2A09F]/15 [background-image:radial-gradient(ellipse_at_18%_12%,rgba(210,160,159,0.32),transparent_58%),radial-gradient(ellipse_at_86%_86%,rgba(148,151,160,0.2),transparent_58%)] text-ink shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
+            <EmptyState
+              icon={<Search className="size-4" aria-hidden />}
+              title="No rooms available for these dates"
+              description="Try different dates, a larger property, or fewer guests. Rooms held by another booking are not shown."
+              iconClassName="rounded-full bg-white/30 text-ink/70"
+              titleClassName="text-sm font-medium text-ink"
+              descriptionClassName="mt-1 max-w-sm text-xs leading-5 text-ink/65"
+              action={
+                <Link
+                  href="/properties"
+                  className={buttonStyles({
+                    size: "sm",
+                    className:
+                      "rounded-xl border border-ink/15 bg-white/10 text-ink hover:border-ink/30 hover:bg-white/35",
+                  })}
+                >
+                  Browse properties
+                </Link>
+              }
+            />
+          </div>
         </div>
       )}
 
-      <div className="mt-8 flex flex-wrap items-center gap-4 rounded-[18px] border border-white/55 bg-white/15 px-4 py-3 text-[11px] text-[#1C1717]/65 shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
-        <span className="flex items-center gap-1.5">
-          <Users className="size-3.5" aria-hidden />
-          Room capacity includes adults and children
-        </span>
-        <span className="flex items-center gap-1.5">
-          <CalendarDays className="size-3.5" aria-hidden />
-          Check-out day is free for the next arrival
-        </span>
+      <div className="relative isolate mt-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-4 z-0 rounded-[32px] bg-[radial-gradient(ellipse_at_18%_40%,rgba(210,160,159,0.34),transparent_58%),radial-gradient(ellipse_at_82%_60%,rgba(148,151,160,0.28),transparent_58%)] opacity-80 blur-2xl"
+        />
+        <div className="relative z-10 flex flex-wrap items-center gap-4 rounded-[18px] border border-white/55 bg-white/15 px-4 py-3 text-[11px] text-ink/65 shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
+          <span className="flex items-center gap-1.5">
+            <Users className="size-3.5" aria-hidden />
+            Room capacity includes adults and children
+          </span>
+          <span className="flex items-center gap-1.5">
+            <CalendarDays className="size-3.5" aria-hidden />
+            Check-out day is free for the next arrival
+          </span>
+        </div>
       </div>
     </PublicContainer>
   );

@@ -53,7 +53,7 @@ export function RoomTypeCard({
 }) {
   return (
     <article
-      className={`overflow-hidden rounded-card border border-line bg-surface shadow-subtle ${className ?? ""}`}
+      className={`overflow-hidden rounded-card border border-line bg-surface shadow-subtle transition-colors hover:border-primary/40 ${className ?? ""}`}
     >
       <RoomTypeVisual property={property} roomType={roomType} />
       <div className="p-5">
@@ -81,15 +81,15 @@ export function RoomTypeCard({
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-muted">
           <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
-            <Users className="size-3.5" aria-hidden />
+            <Users className="size-3.5 text-primary" aria-hidden />
             Sleeps {roomType.capacity}
           </span>
           <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
-            <BedDouble className="size-3.5" aria-hidden />
+            <BedDouble className="size-3.5 text-primary" aria-hidden />
             {roomType.bedConfiguration}
           </span>
           <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
-            <Expand className="size-3.5" aria-hidden />
+            <Expand className="size-3.5 text-primary" aria-hidden />
             {roomType.sizeSqm} m²
           </span>
         </div>
