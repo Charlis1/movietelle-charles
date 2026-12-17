@@ -58,16 +58,11 @@ export function PublicHeader() {
 
   return (
     <motion.header
-<<<<<<< HEAD
-      style={{ y: isRoomsPage ? 6 : headerY }}
-      className="pointer-events-none fixed inset-x-0 top-2.5 z-50 flex justify-center will-change-transform sm:top-3"
-=======
       style={{
-        y: headerY,
+        y: isRoomsPage ? 6 : headerY,
         top: "calc(0.625rem + env(safe-area-inset-top, 0px))",
       }}
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-3 will-change-transform md:px-0"
->>>>>>> ef939eb5d326fb14316315f74f87eea3eeb40a4d
     >
       <div className="pointer-events-auto relative flex w-full max-w-[520px] items-start md:w-auto md:max-w-none">
         {/* Left concave ear (overlapped by 1px to eliminate subpixel hairline seam) */}
@@ -110,16 +105,12 @@ export function PublicHeader() {
                 : bgColor,
             boxShadow: mobileOpen
               ? "inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 36px rgba(28, 23, 23, 0.24)"
-<<<<<<< HEAD
               : isRoomsPage
                 ? "inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 14px 36px rgba(28, 23, 23, 0.24)"
                 : boxShadow,
-=======
-              : boxShadow,
             WebkitBackdropFilter: "blur(24px)",
             isolation: "isolate",
             transform: "translateZ(0)",
->>>>>>> ef939eb5d326fb14316315f74f87eea3eeb40a4d
           }}
           className="relative z-10 w-full overflow-hidden px-4 py-2.5 text-[#FAF7F2] backdrop-blur-xl will-change-[border-radius,background-color,box-shadow] md:w-auto md:px-5"
         >
