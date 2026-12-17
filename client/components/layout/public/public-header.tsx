@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   AnimatePresence,
@@ -21,7 +20,6 @@ const links = [
 
 export function PublicHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isRoomsPage = usePathname() === "/search";
 
   const { scrollY } = useScroll();
   const rawProgress = useTransform(scrollY, [0, 72], [0, 1]);
@@ -59,7 +57,7 @@ export function PublicHeader() {
   return (
     <motion.header
       style={{
-        y: isRoomsPage ? 6 : headerY,
+        y: headerY,
         top: "calc(0.625rem + env(safe-area-inset-top, 0px))",
       }}
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-3 will-change-transform md:px-0"
@@ -70,7 +68,7 @@ export function PublicHeader() {
           aria-hidden="true"
           viewBox="0 0 20 20"
           style={{
-            opacity: isRoomsPage ? 0 : earOpacity,
+            opacity: earOpacity,
             scale: earScale,
             transformOrigin: "top right",
           }}
@@ -82,32 +80,14 @@ export function PublicHeader() {
         {/* Center Notch -> Floating Glass Pill (WebKit-safe clipping + isolation) */}
         <motion.div
           style={{
-            borderTopLeftRadius: mobileOpen ? 20 : isRoomsPage ? 28 : topRadius,
-            borderTopRightRadius: mobileOpen
-              ? 20
-              : isRoomsPage
-                ? 28
-                : topRadius,
-            borderBottomLeftRadius: mobileOpen
-              ? 20
-              : isRoomsPage
-                ? 28
-                : bottomRadius,
-            borderBottomRightRadius: mobileOpen
-              ? 20
-              : isRoomsPage
-                ? 28
-                : bottomRadius,
-            backgroundColor: mobileOpen
-              ? "rgba(28, 23, 23, 0.96)"
-              : isRoomsPage
-                ? "rgba(28, 23, 23, 0.78)"
-                : bgColor,
+            borderTopLeftRadius: mobileOpen ? 20 : topRadius,
+            borderTopRightRadius: mobileOpen ? 20 : topRadius,
+            borderBottomLeftRadius: mobileOpen ? 20 : bottomRadius,
+            borderBottomRightRadius: mobileOpen ? 20 : bottomRadius,
+            backgroundColor: mobileOpen ? "rgba(28, 23, 23, 0.96)" : bgColor,
             boxShadow: mobileOpen
               ? "inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 36px rgba(28, 23, 23, 0.24)"
-              : isRoomsPage
-                ? "inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 14px 36px rgba(28, 23, 23, 0.24)"
-                : boxShadow,
+              : boxShadow,
             WebkitBackdropFilter: "blur(24px)",
             isolation: "isolate",
             transform: "translateZ(0)",
@@ -217,7 +197,7 @@ export function PublicHeader() {
           aria-hidden="true"
           viewBox="0 0 20 20"
           style={{
-            opacity: isRoomsPage ? 0 : earOpacity,
+            opacity: earOpacity,
             scale: earScale,
             transformOrigin: "top left",
           }}
