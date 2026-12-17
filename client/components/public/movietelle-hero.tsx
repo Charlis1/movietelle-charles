@@ -271,45 +271,13 @@ const LOCATIONS: HeroLocation[] = [
   },
 ];
 
-const SHOWCASE_CARDS: ShowcaseCard[] = [
-  {
-    id: "suite",
-    title: "Main Suite",
-    tag: "Netflix TV · LED Bed",
-    category: "suites",
-    image: "/images/movietelle/suite-bedroom.jpg",
-    href: "/search",
-  },
+const SPACE_CARDS: ShowcaseCard[] = [
   {
     id: "exterior",
     title: "Movietelle Mactan",
     tag: "Maribago · Cebu",
     category: "spaces",
     image: "/images/movietelle/exterior.jpg",
-    href: "/properties",
-  },
-  {
-    id: "studio",
-    title: "Boutique Studio",
-    tag: "Double Bed · AC",
-    category: "studios",
-    image: "/images/movietelle/studio-room.jpg",
-    href: "/search",
-  },
-  {
-    id: "bunk",
-    title: "Twin Bunk Room",
-    tag: "Smart Lock · Karaoke",
-    category: "bunk",
-    image: "/images/movietelle/twin-bunk-room.jpg",
-    href: "/search",
-  },
-  {
-    id: "bathroom",
-    title: "Soaking Bath",
-    tag: "Freestanding Tub",
-    category: "suites",
-    image: "/images/movietelle/bathroom-bathtub.jpg",
     href: "/properties",
   },
   {
@@ -322,12 +290,12 @@ const SHOWCASE_CARDS: ShowcaseCard[] = [
   },
 ];
 
-const CATEGORIES: { id: CategoryId; label: string; count: number }[] = [
-  { id: "all", label: "All", count: SHOWCASE_CARDS.length },
-  { id: "suites", label: "Suites", count: 2 },
-  { id: "studios", label: "Studios", count: 1 },
-  { id: "bunk", label: "Bunk Rooms", count: 1 },
-  { id: "spaces", label: "Spaces", count: 2 },
+const CATEGORIES: { id: CategoryId; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "suites", label: "Suites" },
+  { id: "studios", label: "Studios" },
+  { id: "bunk", label: "Bunk Rooms" },
+  { id: "spaces", label: "Spaces" },
 ];
 
 export function MovietelleHero() {
@@ -353,21 +321,21 @@ export function MovietelleHero() {
       image: r.images[0]?.src ?? "/images/movietelle/suite-bedroom.jpg",
       href: "/search",
     }));
-    return [...roomCards, ...SHOWCASE_CARDS.filter((c) => c.category === "spaces")];
+    return [...roomCards, ...SPACE_CARDS];
   }, [activeLocation]);
 
-  const filteredCards = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return locationCards.filter((card) => {
-      const matchesCat =
-        activeCategory === "all" || card.category === activeCategory;
-      const matchesQuery =
-        !q ||
-        card.title.toLowerCase().includes(q) ||
-        card.tag.toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
-    });
-  }, [locationCards, activeCategory, query]);
+  const search = query.trim().toLowerCase();
+  const matches = locationCards.filter(
+    (card) =>
+      !search ||
+      card.title.toLowerCase().includes(search) ||
+      card.tag.toLowerCase().includes(search),
+  );
+  const cardsFor = (category: CategoryId) =>
+    category === "all"
+      ? matches
+      : matches.filter((card) => card.category === category);
+  const filteredCards = cardsFor(activeCategory);
 
   return (
     <section className="bg-[#1C1717] px-1.5 pt-2 pb-2 sm:px-3 sm:pt-3 sm:pb-3">
@@ -454,6 +422,7 @@ export function MovietelleHero() {
                             type="button"
                             onClick={() => {
                               setSelectedLocationId(loc.id);
+                              if (!isSelected) setActiveCategory("all");
                               setLocationMenuOpen(false);
                             }}
                             className={`flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-[12.5px] transition-colors ${
@@ -538,15 +507,18 @@ export function MovietelleHero() {
               <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin sm:mt-3">
                 {CATEGORIES.map((cat) => {
                   const isActive = activeCategory === cat.id;
+                  const count = cardsFor(cat.id).length;
                   return (
                     <button
                       key={cat.id}
                       type="button"
+                      aria-pressed={isActive}
+                      disabled={cat.id !== "all" && !isActive && count === 0}
                       onClick={() => setActiveCategory(cat.id)}
                       className={
                         isActive
                           ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FAF7F2] px-3 py-1.5 text-[11.5px] font-semibold text-[#1C1717] transition-colors sm:py-1"
-                          : "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[11.5px] font-medium text-[#FAF7F2]/75 transition-colors hover:bg-white/15 hover:text-white sm:py-1"
+                          : "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[11.5px] font-medium text-[#FAF7F2]/75 transition-colors enabled:hover:bg-white/15 enabled:hover:text-white disabled:opacity-50 sm:py-1"
                       }
                     >
                       <span>{cat.label}</span>
@@ -555,7 +527,7 @@ export function MovietelleHero() {
                           isActive ? "text-[#6E6260]" : "text-[#FAF7F2]/45"
                         }
                       >
-                        {cat.count}
+                        {count}
                       </span>
                     </button>
                   );
@@ -565,7 +537,11 @@ export function MovietelleHero() {
               {/* Horizontal Swipe Carousel on Mobile -> 5-Column Grid on Desktop */}
               {filteredCards.length === 0 ? (
                 <div className="mt-3 flex items-center justify-between rounded-[12px] border border-white/10 bg-white/5 px-4 py-5 text-xs text-[#FAF7F2]/75">
-                  <span>No rooms match &ldquo;{query}&rdquo;.</span>
+                  <span>
+                    {search
+                      ? `No results for “${query.trim()}” with these filters.`
+                      : "No results for this category at this location."}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -587,7 +563,7 @@ export function MovietelleHero() {
                     transition={{ duration: 0.22 }}
                     className="mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 scrollbar-thin md:grid md:grid-cols-5 md:overflow-visible md:pb-0"
                   >
-                    {filteredCards.slice(0, 5).map((card) => (
+                    {filteredCards.map((card) => (
                       <Link
                         key={card.id}
                         href={card.href}
