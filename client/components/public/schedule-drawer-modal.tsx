@@ -224,11 +224,21 @@ export function ScheduleDrawerModal({
   const discount = hoursCount >= 4 ? Math.round(subtotal * 0.1) : 0;
   const estimatedTotal = subtotal - discount;
 
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   return (
     <AnimatePresence>
       {open ? (
         <div
-          className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-center gap-3 p-3 sm:p-5 lg:flex-row lg:items-stretch lg:justify-between lg:pt-20"
+          className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-end gap-3 p-0 lg:flex-row lg:items-stretch lg:justify-between lg:p-5 lg:pt-20"
           aria-label={`Room schedule for ${location.name}, open 24/7`}
         >
           {/* Subtle click-outside backdrop inside the hero */}
@@ -241,38 +251,40 @@ export function ScheduleDrawerModal({
             className="pointer-events-auto absolute inset-0 bg-[#1C1717]/25 backdrop-blur-[2px]"
           />
 
-          {/* LEFT SLIDE-IN PANEL (Mobile: unified sheet with Schedule | Photos tabs; Desktop: Left Schedule Panel) */}
+          {/* LEFT SLIDE-IN PANEL (Mobile: bottom sheet 3/4 height, no liquid glass; Desktop: Left Schedule Panel) */}
           <motion.aside
-            initial={{ x: "-108%", opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: "-108%", opacity: 0 }}
-            transition={{ type: "spring", stiffness: 290, damping: 30 }}
-            className="pointer-events-auto relative z-10 flex h-[min(620px,84svh)] w-full flex-col rounded-[24px] border border-white/65 bg-white/20 p-2 shadow-[0_24px_64px_rgb(28_23_23/0.22)] backdrop-blur-md sm:p-2.5 lg:h-[min(640px,82svh)] lg:w-[440px] lg:rounded-[26px]"
+            initial={isMobile ? { y: "100%" } : { x: "-108%", opacity: 0 }}
+            animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
+            exit={isMobile ? { y: "100%" } : { x: "-108%", opacity: 0 }}
+            transition={
+              isMobile
+                ? { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
+                : { type: "spring", stiffness: 290, damping: 30 }
+            }
+            className="pointer-events-auto relative z-10 flex h-[75svh] w-full flex-col rounded-t-[24px] rounded-b-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none lg:h-[min(640px,82svh)] lg:w-[440px] lg:rounded-[26px] lg:border lg:border-white/65 lg:bg-white/20 lg:p-2.5 lg:shadow-[0_24px_64px_rgb(28_23_23/0.22)] lg:backdrop-blur-md"
           >
-            <div className="scrollbar-dark flex flex-1 flex-col justify-between overflow-y-auto rounded-[18px] border border-white/12 bg-[#1C1717]/95 p-4 text-left text-[#FAF7F2] shadow-inner sm:p-5">
+            <div className="scrollbar-dark flex flex-1 flex-col justify-between overflow-y-auto rounded-t-[24px] rounded-b-none border-0 bg-[#1C1717] p-4 text-left text-[#FAF7F2] shadow-inner sm:p-5 lg:rounded-[18px] lg:border lg:border-white/12 lg:bg-[#1C1717]/95">
               <div>
                 {/* Mobile drag handle */}
                 <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 lg:hidden" />
 
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#D2A09F]">
-                      <MapPin className="size-3.5" aria-hidden />
-                      <span>{location.name} · Open 24/7</span>
-                    </div>
-                    <h2 className="mt-1 font-heading text-xl font-medium text-[#FAF7F2]">
-                      Select hours to estimate your stay
-                    </h2>
+                <div className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center justify-between gap-3 rounded-t-[24px] bg-[#1C1717] px-4 pt-4 pb-2 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5 lg:static lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#D2A09F]">
+                    <MapPin className="size-3.5" aria-hidden />
+                    <span>{location.name} · Open 24/7</span>
                   </div>
                   <button
                     type="button"
                     onClick={onClose}
                     aria-label="Close schedule"
-                    className="inline-flex size-9 items-center justify-center rounded-full bg-white/10 text-[#FAF7F2]/80 transition-colors hover:bg-white/20 hover:text-white lg:size-8"
+                    className="inline-flex items-center justify-center p-1 text-[#FAF7F2]/80 transition-colors hover:text-white"
                   >
-                    <X className="size-4" aria-hidden />
+                    <X className="size-4.5" aria-hidden />
                   </button>
                 </div>
+                <h2 className="mt-1 font-heading text-xl font-medium text-[#FAF7F2]">
+                  Select hours to estimate your stay
+                </h2>
 
                 {/* Mobile-only Tab Switcher: Schedule | Photos */}
                 <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/8 p-1 lg:hidden">

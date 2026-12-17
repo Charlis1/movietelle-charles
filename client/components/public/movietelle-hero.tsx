@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
   Calendar,
+  ChevronLeft,
   ChevronRight,
   MapPin,
   Search,
@@ -258,6 +259,7 @@ export function MovietelleHero() {
   const [scheduleMounted, setScheduleMounted] = useState(false);
   const [activeCategory, setActiveCategory] = useState<CategoryId>("all");
   const [query, setQuery] = useState("");
+  const carouselRef = useRef<HTMLDivElement>(null);
 
   const activeLocation =
     LOCATIONS.find((l) => l.id === selectedLocationId) ?? LOCATIONS[0];
@@ -275,7 +277,20 @@ export function MovietelleHero() {
       image: r.images[0]?.src ?? "/images/movietelle/suite-bedroom.jpg",
       href: `/book/${r.id}`,
     }));
-    return [...roomCards, ...SPACE_CARDS];
+    const baseCards = [...roomCards, ...SPACE_CARDS];
+    // Temporary 20-image test set for horizontal scroll testing
+    const extraCards: ShowcaseCard[] = Array.from(
+      { length: Math.max(0, 20 - baseCards.length) },
+      (_, idx) => {
+        const template = baseCards[idx % baseCards.length];
+        return {
+          ...template,
+          id: `${template.id}-test-${idx + 1}`,
+          title: `${template.title} #${idx + 1}`,
+        };
+      },
+    );
+    return [...baseCards, ...extraCards];
   }, [activeLocation]);
 
   const search = query.trim().toLowerCase();
@@ -294,7 +309,7 @@ export function MovietelleHero() {
   return (
     <section className="bg-[#1C1717] px-1.5 pt-2 pb-2 sm:px-3 sm:pt-3 sm:pb-3">
       {/* Full-Viewport-Height Rounded Hero Card Connected to Top Notch */}
-      <div className="relative mx-auto flex min-h-[calc(100svh-16px)] w-full max-w-[1600px] flex-col justify-between overflow-hidden rounded-[22px] pt-20 sm:min-h-[calc(100svh-24px)] sm:rounded-[30px] sm:pt-28">
+      <div className="relative mx-auto flex min-h-[calc(100svh-16px)] w-full flex-col justify-between overflow-hidden rounded-[22px] pt-20 sm:min-h-[calc(100svh-24px)] sm:rounded-[30px] sm:pt-28">
         {/* Full-Section Background: Nano Banana 3 Blush Atelier Horizon + Subtle Animated Light Veils */}
         <div className="pointer-events-none absolute inset-0">
           <Image
@@ -314,7 +329,12 @@ export function MovietelleHero() {
         {/* Center Hero Copy & Inline Expanding Location Picker */}
         <div className="relative mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-5 text-center sm:px-8 sm:py-8">
           {/* Liquid-Glass Overlay Location Picker (fixed 18px radius = pill when closed, clean card when open) */}
-          <div className="relative z-20 h-9 w-[264px]">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-20 h-9 w-[264px]"
+          >
             <motion.div
               animate={{
                 backgroundColor: locationMenuOpen
@@ -403,38 +423,53 @@ export function MovietelleHero() {
                 ) : null}
               </AnimatePresence>
             </motion.div>
-          </div>
+          </motion.div>
 
-          <h1 className="mt-4 max-w-3xl text-balance text-[#1C1717] sm:mt-5">
-            <span className="block font-sans text-[38px] leading-[1.06] font-bold tracking-[-0.04em] sm:text-6xl lg:text-[68px] lg:leading-[1.04]">
+          <motion.h1
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-4 max-w-3xl text-balance text-[#1C1717] sm:mt-5"
+          >
+            <span className="block font-sans text-[44px] leading-[1.05] font-bold tracking-[-0.04em] sm:text-6xl lg:text-[68px] lg:leading-[1.04]">
               Book direct.
             </span>
-            <span className="mt-0.5 block font-heading text-[38px] leading-[1.08] font-medium italic tracking-[-0.02em] text-[#5C1A26] sm:mt-1 sm:text-6xl lg:text-[68px] lg:leading-[1.06]">
+            <span className="mt-0.5 block font-heading text-[44px] leading-[1.07] font-medium italic tracking-[-0.02em] text-[#5C1A26] sm:mt-1 sm:text-6xl lg:text-[68px] lg:leading-[1.06]">
               Check in anytime.
             </span>
-          </h1>
+          </motion.h1>
 
-          <p className="mt-3.5 max-w-[34ch] text-[14.5px] leading-relaxed text-[#1C1717]/80 sm:mt-4 sm:max-w-md sm:text-[16px]">
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-4 max-w-[36ch] text-[16px] leading-relaxed text-[#1C1717]/80 sm:mt-4 sm:max-w-md sm:text-[16px]"
+          >
             Boutique suites with instant online registration and smart-lock
             access.
-          </p>
+          </motion.p>
         </div>
 
         {/* Bottom Translucent Glass Frame + Attached Dark Notch Shelf */}
-        <div className="relative mx-auto w-full max-w-[920px] px-2.5 sm:px-6">
-          <div className="relative overflow-hidden rounded-t-[22px] border-x border-t border-white/65 bg-white/15 pb-5 shadow-[0_24px_80px_rgb(28_23_23/0.14)] backdrop-blur-[2px] sm:rounded-t-[26px] sm:pb-14">
-            <div className="mx-auto w-full max-w-[740px] rounded-b-[18px] border-x border-b border-white/10 bg-[#1C1717]/95 p-3 text-left text-[#FAF7F2] shadow-[0_20px_50px_rgb(28_23_23/0.35)] backdrop-blur-xl sm:rounded-b-[20px] sm:p-4">
+        <motion.div
+          initial={{ opacity: 0, y: 36 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mx-auto w-full max-w-[920px] px-0 sm:px-6"
+        >
+          <div className="relative overflow-hidden rounded-t-[22px] border-x border-t border-white/50 bg-white/12 pb-0 shadow-[0_24px_80px_rgb(28_23_23/0.14)] backdrop-blur-[2px] sm:rounded-t-[26px] sm:pb-14">
+            <div className="mx-auto w-full rounded-b-none border-b-0 bg-[#1C1717] p-3 text-left text-[#FAF7F2] shadow-[0_20px_50px_rgb(28_23_23/0.35)] backdrop-blur-xl sm:max-w-[740px] sm:rounded-b-[20px] sm:border-x sm:border-b sm:border-white/10 sm:bg-[#1C1717]/95 sm:p-3.5">
               {/* Shelf Search Bar + Schedule Modal Trigger */}
-              <div className="flex items-center justify-between gap-2.5 border-b border-white/10 pb-2.5 sm:gap-3 sm:pb-3">
-                <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-[#FAF7F2]/60">
-                  <Search className="size-3.5 shrink-0" aria-hidden />
+              <div className="flex items-center justify-between gap-2.5 border-b border-white/10 pb-2.5 sm:gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5 text-xs text-[#FAF7F2]/60 sm:gap-2">
+                  <Search className="size-4 shrink-0 sm:size-3.5" aria-hidden />
                   <input
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search rooms..."
                     aria-label="Search Movietelle rooms"
-                    className="w-full min-w-0 bg-transparent text-[13px] text-[#FAF7F2] placeholder:text-[#FAF7F2]/50 focus:outline-none sm:text-[12.5px]"
+                    className="w-full min-w-0 bg-transparent py-1 text-[15px] text-[#FAF7F2] placeholder:text-[#FAF7F2]/50 focus:outline-none sm:py-0 sm:text-[12.5px]"
                   />
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -447,7 +482,7 @@ export function MovietelleHero() {
                       setScheduleOpen(true);
                     }}
                     aria-label={`Open room schedule for ${activeLocation.name}, open 24/7`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#D2A09F] px-3.5 text-[12px] font-semibold text-[#1C1717] transition-colors hover:bg-[#e0b2b1] sm:h-7 sm:px-3 sm:text-[11.5px]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#D2A09F] px-4 text-[12.5px] font-semibold text-[#1C1717] transition-colors hover:bg-[#e0b2b1] sm:h-7 sm:px-3 sm:text-[11.5px]"
                   >
                     <Calendar className="size-3.5" aria-hidden />
                     <span>Check Today</span>
@@ -465,8 +500,9 @@ export function MovietelleHero() {
                 </div>
               </div>
 
-              {/* Category Filter Pills */}
-              <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin sm:mt-3">
+              {/* Category Filter Pills + Carousel Controls */}
+              <div className="mt-2.5 flex items-center justify-between gap-2 sm:mt-3">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin sm:pb-0">
                 {CATEGORIES.map((cat) => {
                   const isActive = activeCategory === cat.id;
                   const count = cardsFor(cat.id).length;
@@ -494,9 +530,39 @@ export function MovietelleHero() {
                     </button>
                   );
                 })}
+                </div>
+                <div className="hidden shrink-0 items-center gap-1 sm:flex">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      carouselRef.current?.scrollBy({
+                        left: -260,
+                        behavior: "smooth",
+                      })
+                    }
+                    aria-label="Scroll rooms left"
+                    className="inline-flex size-7 items-center justify-center rounded-full border border-white/12 bg-white/8 text-[#FAF7F2]/80 transition-colors hover:bg-white/15 hover:text-white"
+                  >
+                    <ChevronLeft className="size-3.5" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      carouselRef.current?.scrollBy({
+                        left: 260,
+                        behavior: "smooth",
+                      })
+                    }
+                    aria-label="Scroll rooms right"
+                    className="inline-flex size-7 items-center justify-center rounded-full border border-white/12 bg-white/8 text-[#FAF7F2]/80 transition-colors hover:bg-white/15 hover:text-white"
+                  >
+                    <ChevronRight className="size-3.5" aria-hidden />
+                  </button>
+                </div>
               </div>
 
               {/* Horizontal Swipe Carousel on Mobile -> 5-Column Grid on Desktop */}
+              <div className="min-h-[124px] sm:min-h-[118px]">
               {filteredCards.length === 0 ? (
                 <div className="mt-3 flex items-center justify-between rounded-[12px] border border-white/10 bg-white/5 px-4 py-5 text-xs text-[#FAF7F2]/75">
                   <span>
@@ -523,15 +589,16 @@ export function MovietelleHero() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.22 }}
-                    className="mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 scrollbar-thin md:grid md:grid-cols-5 md:overflow-visible md:pb-0"
+                    ref={carouselRef}
+                    className="mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     {filteredCards.map((card) => (
                       <Link
                         key={card.id}
                         href={card.href}
-                        className="group relative aspect-[4/3] w-[160px] shrink-0 snap-start overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323] transition-transform duration-200 hover:-translate-y-0.5 md:w-auto"
+                        className="group relative aspect-[4/3] w-[160px] shrink-0 snap-start overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323] md:w-[calc((100%-2.5rem)/5)]"
                       >
-                        <div className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.04]">
+                        <div className="absolute inset-0">
                           <LazyRoomCardImage
                             src={card.image}
                             alt={card.title}
@@ -555,9 +622,10 @@ export function MovietelleHero() {
                   </motion.div>
                 </AnimatePresence>
               )}
+              </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Lazy-Loaded Left & Right Slide-In Schedule & Frosted-Glass Carousel Panels */}
         {scheduleMounted ? (
