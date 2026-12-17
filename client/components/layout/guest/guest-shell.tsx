@@ -1,6 +1,6 @@
+import { PublicFooter } from "../public/public-footer";
+import { PublicHeader } from "../public/public-header";
 import { GuestContent } from "./guest-content";
-import { GuestFooter } from "./guest-footer";
-import { GuestHeader } from "./guest-header";
 
 export function GuestShell({
   children,
@@ -19,9 +19,12 @@ export function GuestShell({
       >
         Skip to content
       </a>
-      {showHeader ? <GuestHeader /> : null}
-      <GuestContent>{children}</GuestContent>
-      {showFooter ? <GuestFooter /> : null}
+      {showHeader ? <PublicHeader /> : null}
+      {/* PublicHeader is fixed/floating, so reserve its height above content */}
+      <GuestContent className={showHeader ? "pt-14" : undefined}>
+        {children}
+      </GuestContent>
+      {showFooter ? <PublicFooter /> : null}
     </div>
   );
 }
