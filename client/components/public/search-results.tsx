@@ -184,7 +184,7 @@ export function SearchResultsView() {
             aria-hidden="true"
             className="pointer-events-none absolute -inset-5 z-0 rounded-[32px] bg-[radial-gradient(ellipse_at_20%_30%,rgba(210,160,159,0.42),transparent_58%),radial-gradient(ellipse_at_80%_70%,rgba(148,151,160,0.32),transparent_58%)] opacity-80 blur-2xl"
           />
-          <div className="relative z-10 rounded-[18px] border border-white/55 bg-[#D2A09F]/15 [background-image:radial-gradient(ellipse_at_18%_12%,rgba(210,160,159,0.32),transparent_58%),radial-gradient(ellipse_at_86%_86%,rgba(148,151,160,0.2),transparent_58%)] text-ink shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
+          <div className="relative z-10 rounded-[18px] border border-white/55 bg-white/15 text-ink shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
             <EmptyState
               icon={<Search className="size-4" aria-hidden />}
               title="No rooms available for these dates"
