@@ -179,13 +179,23 @@ export function SearchResultsView() {
           </div>
         </div>
       ) : (
-        <div className="mt-6 rounded-card border border-line bg-surface">
+        <div className="mt-6 rounded-[18px] border border-white/55 bg-white/15 text-[#1C1717] shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
           <EmptyState
             icon={<Search className="size-4" aria-hidden />}
             title="No rooms available for these dates"
             description="Try different dates, a larger property, or fewer guests. Rooms held by another booking are not shown."
+            iconClassName="rounded-full bg-white/30 text-[#1C1717]/70"
+            titleClassName="text-sm font-medium text-[#1C1717]"
+            descriptionClassName="mt-1 max-w-sm text-xs leading-5 text-[#1C1717]/65"
             action={
-              <Link href="/properties" className={buttonStyles({ size: "sm" })}>
+              <Link
+                href="/properties"
+                className={buttonStyles({
+                  size: "sm",
+                  className:
+                    "rounded-xl border border-[#1C1717]/15 bg-white/10 text-[#1C1717] hover:border-[#1C1717]/30 hover:bg-white/35",
+                })}
+              >
                 Browse properties
               </Link>
             }
@@ -193,7 +203,7 @@ export function SearchResultsView() {
         </div>
       )}
 
-      <div className="mt-8 flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface/60 px-4 py-3 text-[11px] text-muted">
+      <div className="mt-8 flex flex-wrap items-center gap-4 rounded-[18px] border border-white/55 bg-white/15 px-4 py-3 text-[11px] text-[#1C1717]/65 shadow-[0_8px_28px_rgba(28,23,23,0.1)] backdrop-blur-2xl">
         <span className="flex items-center gap-1.5">
           <Users className="size-3.5" aria-hidden />
           Room capacity includes adults and children
