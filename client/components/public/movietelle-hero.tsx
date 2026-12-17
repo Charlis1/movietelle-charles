@@ -519,7 +519,7 @@ export function MovietelleHero() {
                     type="button"
                     onClick={() => setScheduleOpen(true)}
                     aria-label={`Open today's room schedule for ${activeLocation.name}`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[12px] font-semibold text-ink transition-colors hover:bg-primary-hover sm:h-7 sm:px-3 sm:text-[11.5px]"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[12.5px] font-medium text-canvas transition-colors hover:border-white/35 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
                   >
                     <Calendar className="size-3.5" aria-hidden />
                     <span>Schedule</span>
