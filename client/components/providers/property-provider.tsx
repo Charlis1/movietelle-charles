@@ -16,6 +16,7 @@ const PropertyFilterContext = createContext<PropertyFilterContextValue | null>(
 
 export function PropertyProvider({ children }: { children: React.ReactNode }) {
   const [selectedPropertyId, setSelectedPropertyId] = useState(ALL);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -23,13 +24,17 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       if (stored) {
         setSelectedPropertyId(stored);
       }
+      setHydrated(true);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
     window.localStorage.setItem(STORAGE_KEY, selectedPropertyId);
-  }, [selectedPropertyId]);
+  }, [hydrated, selectedPropertyId]);
 
   const value = useMemo(
     () => ({ selectedPropertyId, setSelectedPropertyId }),
