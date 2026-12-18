@@ -112,10 +112,10 @@ uses `GuestShell`, and staff routes use `AdminShell`. `PageHeader` is the shared
 heading for staff views.
 
 All reusable UI components (buttons, inputs, dialogs, drawers, tables, tabs,
-badges, toasts, tooltips, form controls, `StatCard`, and `Skeleton`/
-`PageSkeleton`) are built from scratch. Use `buttonStyles` from
-`components/ui/button.tsx` for link buttons. No shadcn/ui, Material UI, Ant
-Design, Chakra, Mantine, or DaisyUI is used.
+badges, toasts, tooltips, form controls, `StatCard`/`StatCardGroup`,
+`DataEmptyState`, `ListErrorState`, and `Skeleton`/`PageSkeleton`) are built from
+scratch. Use `buttonStyles` from `components/ui/button.tsx` for link buttons. No
+shadcn/ui, Material UI, Ant Design, Chakra, Mantine, or DaisyUI is used.
 
 ## Design system
 
@@ -160,7 +160,6 @@ consistent 4px spacing rhythm.
   are separate concepts.
 - New public bookings, payments, and refund transactions persist via the API
   and appear in the staff reservations, calendar, and payments views.
-- Static property QR codes initiate booking lookup; they do not grant access.
 - `autoReleaseAccess` is a saved preference only; release always requires staff
   confirmation in this prototype.
 
@@ -188,8 +187,6 @@ consistent 4px spacing rhythm.
   booking details.
 - `/check-in/[token]` runs the five-step registration with React Hook Form,
   Zod, save/resume drafts in `localStorage`, and a submission confirmation.
-- `/qr/[propertyId]` is a static property QR landing page. It starts a booking
-  lookup and never grants access.
 - `/check-out/[token]` records departure after a two-item checklist.
 - Registration, arrival confirmation, manual access release, and check-out are
   distinct events. UI validation never replaces server authorization.

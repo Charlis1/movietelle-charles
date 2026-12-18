@@ -68,7 +68,7 @@ curl http://localhost:3001/api/neon/smoke
 - **Imports:** Client uses `@/*` → `client/*`. Server is **ESM** (`"type": "module"`): use **`.js` extensions** in TypeScript imports (e.g. `import app from "./app.js"`).
 - **Errors (guest API):** HTTP client throws `Error` with **`code`**: `not_found` \| `expired` \| `invalid` (`http/movietelle-api.ts`, `booking-errors.ts`). Staff API returns `{ error: { message } }` and **409** for invalid transitions.
 - **State:** No Redux; reducer + context. Client persist keys: `movietelle:registration-draft:${token}`, `movietelle:selected-property:v1`.
-- **UI primitives:** Custom only in `client/components/ui/` — reuse `Button`/`buttonStyles`, `StatCard`, `PageSkeleton`, overlays with `useOverlayFocus`.
+- **UI primitives:** Custom only in `client/components/ui/` — reuse `Button`/`buttonStyles`, `StatCard`/`StatCardGroup`, `DataEmptyState`, `ListErrorState`, `PageSkeleton`, and `Dialog`/`Drawer` (portaled to `document.body`, with `useOverlayFocus`).
 - **Time:** Use `TodayProvider` / mount-time reads; avoid `new Date()` during prerender (Cache Components).
 
 ## Important Files
