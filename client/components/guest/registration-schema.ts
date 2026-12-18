@@ -1,5 +1,5 @@
-import { z } from "zod";
 import type { Guest, Registration, Reservation } from "@/types/domain";
+import { z } from "zod";
 
 export const primaryGuestSchema = z.object({
   fullName: z

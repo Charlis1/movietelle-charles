@@ -43,10 +43,16 @@
 @theme inline {
   --color-primary: var(--m-primary);
   --color-primary-hover: var(--m-primary-hover);
+  --color-primary-soft: #e0b2b1;
   --color-secondary: var(--m-secondary);
+  --color-rose-ink: #8f6463;
+  --color-burgundy: #5c1a26;
+  --color-hero: #e5c9c6;
   --color-canvas: var(--m-canvas);
   --color-surface: var(--m-surface);
   --color-ink: var(--m-ink);
+  --color-ink-deep: #141010;
+  --color-ink-elevated: #2a2323;
   --color-muted: var(--m-muted);
   --color-line: var(--m-line);
   --color-success: var(--m-success);
@@ -61,6 +67,9 @@
 
   --shadow-subtle: var(--m-shadow-subtle);
   --shadow-raised: var(--m-shadow-raised);
+  --shadow-card: 0 10px 24px rgb(28 23 23 / 0.12);
+  --shadow-float: 0 24px 64px rgb(28 23 23 / 0.22);
+  --shadow-hero: 0 24px 80px rgb(28 23 23 / 0.12);
 
   --radius-card: 14px;
   --radius-control: 6px;
@@ -213,6 +222,26 @@
 
   .text-balance {
     text-wrap: balance;
+  }
+
+  .min-h-hero-frame {
+    min-height: calc(
+      100svh -
+      1.5rem -
+      env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  @media (min-width: 640px) {
+    .min-h-hero-frame {
+      min-height: calc(
+        100svh -
+        2rem -
+        env(safe-area-inset-top, 0px) -
+        env(safe-area-inset-bottom, 0px)
+      );
+    }
   }
 }
 

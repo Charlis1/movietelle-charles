@@ -1,11 +1,11 @@
-import Link from "next/link";
-import { CircleCheck, Clock3, Mail, ShieldCheck } from "lucide-react";
 import { AccessStatus } from "@/components/guest/access-status";
 import { StaySummary } from "@/components/guest/stay-summary";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { AppData, Property, Reservation, Room } from "@/types/domain";
+import { CircleCheck, Clock3, Mail, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 
 export function SubmissionConfirmation({
   data,
@@ -64,7 +64,7 @@ export function SubmissionConfirmation({
                 You are not checked in yet.
               </strong>{" "}
               Registration and check-in are separate events. Arrival is
-              confirmed by staff, never by this form or a QR scan.
+              confirmed by staff, never by this form alone.
             </p>
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-2">

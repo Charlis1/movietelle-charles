@@ -1,7 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo } from "react";
+import { OperationsQueue } from "@/components/check-in/operations-queue";
+import { ActivityFeed } from "@/components/dashboard/activity-feed";
+import { ArrivalDeparturePanel } from "@/components/dashboard/arrival-departure-panel";
+import { OccupancyChart } from "@/components/dashboard/occupancy-chart";
+import { StaffOperations } from "@/components/dashboard/staff-operations";
+import { PageHeader } from "@/components/layout/page-header";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { buttonStyles } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatCard } from "@/components/ui/stat-card";
+import { useToday } from "@/hooks/use-today";
+import { formatDate } from "@/lib/dates";
+import { formatCurrency, formatPercent } from "@/lib/format";
+import { isOccupiedOn } from "@/services/selectors";
 import {
   ArrowRight,
   CalendarCheck,
@@ -11,22 +25,8 @@ import {
   TrendingUp,
   UserCheck,
 } from "lucide-react";
-import { ActivityFeed } from "@/components/dashboard/activity-feed";
-import { ArrivalDeparturePanel } from "@/components/dashboard/arrival-departure-panel";
-import { OccupancyChart } from "@/components/dashboard/occupancy-chart";
-import { StaffOperations } from "@/components/dashboard/staff-operations";
-import { OperationsQueue } from "@/components/check-in/operations-queue";
-import { PageHeader } from "@/components/layout/page-header";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useToday } from "@/hooks/use-today";
-import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatCard } from "@/components/ui/stat-card";
-import { formatCurrency, formatPercent } from "@/lib/format";
-import { formatDate } from "@/lib/dates";
-import { isOccupiedOn } from "@/services/selectors";
+import Link from "next/link";
+import { useMemo } from "react";
 
 export function DashboardView() {
   const { data } = useAppData();

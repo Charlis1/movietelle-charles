@@ -1,7 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { PageHeader } from "@/components/layout/page-header";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SearchInput } from "@/components/ui/input";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
+import { useToday } from "@/hooks/use-today";
+import { cn } from "@/lib/cn";
+import { calendarCells, formatDate, monthLabel } from "@/lib/dates";
+import { enrichReservation, findConflicts } from "@/services/selectors";
+import type { Reservation } from "@/types/domain";
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,22 +28,8 @@ import {
   Moon,
   Search,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useToday } from "@/hooks/use-today";
-import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { SearchInput } from "@/components/ui/input";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
-import { cn } from "@/lib/cn";
-import { calendarCells, formatDate, monthLabel } from "@/lib/dates";
-import { enrichReservation, findConflicts } from "@/services/selectors";
-import type { Reservation } from "@/types/domain";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -203,7 +203,7 @@ export function CalendarView() {
           </div>
 
           <div className="overflow-x-auto scrollbar-thin">
-            <div className="min-w-[660px]">
+            <div className="min-w-165">
               <div className="grid grid-cols-7 border-b border-line bg-canvas/60">
                 {weekdays.map((day) => (
                   <div
@@ -224,7 +224,7 @@ export function CalendarView() {
                       type="button"
                       onClick={() => setSelectedDate(cell.date)}
                       className={cn(
-                        "min-h-[92px] border-b border-r border-line p-1.5 text-left transition-colors hover:bg-canvas/70",
+                        "min-h-24 border-b border-r border-line p-1.5 text-left transition-colors hover:bg-canvas/70",
                         !cell.inMonth && "bg-canvas/40",
                       )}
                     >
@@ -247,7 +247,7 @@ export function CalendarView() {
                             <div
                               key={reservation.id}
                               className={cn(
-                                "flex items-center gap-1 truncate rounded-[4px] px-1 py-0.5 text-[10px] font-medium",
+                                "flex items-center gap-1 truncate rounded-sm px-1 py-0.5 text-[10px] font-medium",
                                 stayTone[kind],
                               )}
                             >
@@ -289,7 +289,7 @@ export function CalendarView() {
                 <div key={item.kind} className="flex items-center gap-2">
                   <span
                     className={cn(
-                      "flex size-5 items-center justify-center rounded-[4px]",
+                      "flex size-5 items-center justify-center rounded-sm",
                       stayTone[item.kind],
                     )}
                   >

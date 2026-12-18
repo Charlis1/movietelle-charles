@@ -1,35 +1,6 @@
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import { defaultWorkspaceSettings } from "@/services/app-data/defaults";
-import { FooterYear } from "./footer-year";
-
-const linkGroups = [
-  {
-    title: "Explore",
-    links: [
-      { href: "/search", label: "Rooms" },
-      { href: "/properties", label: "Properties" },
-      { href: "/#why-book-direct", label: "Why book direct" },
-    ],
-  },
-  {
-    title: "Your stay",
-    links: [
-      { href: "/check-in", label: "Guest check-in" },
-      { href: "/check-out", label: "Check-out" },
-      { href: "/check-in", label: "Find my booking" },
-    ],
-  },
-];
-
-/** Plain text until branch pages exist; add an `href` to link them later. */
-const branches = ["Pasig", "Cebu", "Las Piñas", "Tagaytay"];
-
-const linkStyle =
-  "inline-flex min-h-11 items-center bg-gradient-to-r from-primary to-primary bg-[length:0%_1px] bg-left-bottom bg-no-repeat text-[#FAF7F2]/70 transition-[color,background-size] duration-300 hover:bg-[length:100%_1px] hover:text-white sm:min-h-0";
-
-const headingStyle = "mt-label text-[11px] text-primary";
+import { Mail, MapPin, Phone } from "lucide-react";
+import Link from "next/link";
 
 export function PublicFooter() {
   const settings = defaultWorkspaceSettings();

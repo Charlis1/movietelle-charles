@@ -1,7 +1,7 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
 import { CheckoutView } from "@/components/public/checkout-view";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Checkout",

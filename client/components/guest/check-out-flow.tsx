@@ -1,7 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { StaySummary } from "@/components/guest/stay-summary";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Checkbox } from "@/components/ui/form-controls";
+import { Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { formatDateTime } from "@/lib/dates";
+import { movietelleApi } from "@/services/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -12,20 +22,10 @@ import {
   LogOut,
   ShieldCheck,
 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { StaySummary } from "@/components/guest/stay-summary";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/form-controls";
-import { Field } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
-import { formatDateTime } from "@/lib/dates";
-import { movietelleApi } from "@/services/api";
 
 const checkoutSchema = z.object({
   belongings: z.boolean().refine((value) => value === true, {

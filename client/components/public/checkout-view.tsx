@@ -1,8 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { PricingSummary } from "@/components/public/pricing-summary";
+import { RoomTypeVisual } from "@/components/public/room-type-card";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { RadioCard } from "@/components/ui/radio";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
+import { useToday } from "@/hooks/use-today";
+import { addDays, formatDate, formatDateTime } from "@/lib/dates";
+import { formatCurrency } from "@/lib/format";
+import { validateStayDates } from "@/services/booking/availability";
+import {
+  calculateStayPricing,
+  depositIsAvailable,
+} from "@/services/booking/pricing";
+import type { PaymentMethod, PaymentOption } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
@@ -18,32 +39,11 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { PublicContainer } from "@/components/layout/public/public-container";
-import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
-import { RoomTypeVisual } from "@/components/public/room-type-card";
-import { PricingSummary } from "@/components/public/pricing-summary";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Field } from "@/components/ui/field";
-import { Input, Select, Textarea } from "@/components/ui/input";
-import { RadioCard } from "@/components/ui/radio";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
-import { useToday } from "@/hooks/use-today";
-import { addDays, formatDate, formatDateTime } from "@/lib/dates";
-import { formatCurrency } from "@/lib/format";
-import {
-  depositIsAvailable,
-  calculateStayPricing,
-} from "@/services/booking/pricing";
-import { validateStayDates } from "@/services/booking/availability";
-import type { PaymentMethod, PaymentOption } from "@/types/domain";
 
 const checkoutSchema = z.object({
   fullName: z
@@ -598,7 +598,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                 </CardHeader>
                 <CardBody className="grid gap-3 text-xs leading-5 text-muted sm:grid-cols-2">
                   <p>
-                    <span className="block text-[10px] tracking-[0.1em] uppercase">
+                    <span className="block text-[10px] tracking-widest uppercase">
                       Lead guest
                     </span>
                     <span className="text-ink">
@@ -606,7 +606,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                     </span>
                   </p>
                   <p>
-                    <span className="block text-[10px] tracking-[0.1em] uppercase">
+                    <span className="block text-[10px] tracking-widest uppercase">
                       Contact
                     </span>
                     <span className="text-ink">
@@ -614,7 +614,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                     </span>
                   </p>
                   <p className="sm:col-span-2">
-                    <span className="block text-[10px] tracking-[0.1em] uppercase">
+                    <span className="block text-[10px] tracking-widest uppercase">
                       Address
                     </span>
                     <span className="text-ink">
@@ -624,7 +624,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                   </p>
                   {activeAttempt.additionalGuests.length ? (
                     <p className="sm:col-span-2">
-                      <span className="block text-[10px] tracking-[0.1em] uppercase">
+                      <span className="block text-[10px] tracking-widest uppercase">
                         Additional guests
                       </span>
                       <span className="text-ink">
@@ -634,7 +634,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                   ) : null}
                   {activeAttempt.specialRequests ? (
                     <p className="sm:col-span-2">
-                      <span className="block text-[10px] tracking-[0.1em] uppercase">
+                      <span className="block text-[10px] tracking-widest uppercase">
                         Special requests
                       </span>
                       <span className="text-ink">

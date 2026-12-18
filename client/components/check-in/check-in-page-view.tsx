@@ -1,14 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import {
-  ArrowRight,
-  CircleCheck,
-  ClipboardCheck,
-  DoorOpen,
-  Info,
-  ShieldCheck,
-} from "lucide-react";
 import { OperationsQueue } from "@/components/check-in/operations-queue";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
@@ -17,6 +8,15 @@ import { buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
+import {
+  ArrowRight,
+  CircleCheck,
+  ClipboardCheck,
+  DoorOpen,
+  Info,
+  ShieldCheck,
+} from "lucide-react";
+import Link from "next/link";
 
 export function CheckInPageView() {
   const { data, ready } = useAppData();
@@ -163,8 +163,8 @@ export function CheckInPageView() {
               <strong className="font-semibold text-ink">
                 Manual access only.
               </strong>{" "}
-              There is no smart lock integration. Static property QR codes start
-              a booking lookup and never unlock a unit.
+              There is no smart lock integration. Self check-in starts a booking
+              lookup and never unlock a unit.
             </p>
           </div>
           <div className="flex items-start gap-2.5">

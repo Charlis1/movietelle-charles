@@ -9,7 +9,7 @@ export function Table({
 }) {
   return (
     <div className="w-full overflow-x-auto scrollbar-thin">
-      <table className={cn("w-full min-w-[680px] text-sm", className)}>
+      <table className={cn("w-full min-w-170 text-sm", className)}>
         {children}
       </table>
     </div>

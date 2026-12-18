@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
 import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
-import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 const neonAuthUiEnabled = process.env.NEXT_PUBLIC_NEON_AUTH_ENABLED === "true";
 
@@ -37,7 +37,7 @@ export function StaffAuthActions() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden max-w-[140px] truncate text-xs text-muted sm:inline">
+      <span className="hidden max-w-35 truncate text-xs text-muted sm:inline">
         {session.user.email}
       </span>
       <Button

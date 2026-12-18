@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
 import { Brand } from "@/components/layout/brand";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
+import { Suspense } from "react";
 import { AdminNavigation } from "./admin-navigation";
 import { AdminUserMenu } from "./admin-user-menu";
 import { PropertySwitcher } from "./property-switcher";

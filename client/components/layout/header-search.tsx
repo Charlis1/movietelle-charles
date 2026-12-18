@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SearchInput } from "@/components/ui/input";
+import { formatCurrency } from "@/lib/format";
 import {
   ArrowUpRight,
   BedDouble,
@@ -9,11 +12,8 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
-import { Dialog } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { SearchInput } from "@/components/ui/input";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { formatCurrency } from "@/lib/format";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 export function HeaderSearch() {
   const router = useRouter();

@@ -1,7 +1,10 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import {
+  STAY_MOMENTS,
+  type SpacesCarouselSlide,
+} from "@/components/public/stay-moments-data";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   animate,
@@ -9,6 +12,8 @@ import {
   useMotionValue,
   useReducedMotion,
 } from "motion/react";
+import Image from "next/image";
+import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -17,11 +22,6 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { PublicContainer } from "@/components/layout/public/public-container";
-import {
-  STAY_MOMENTS,
-  type SpacesCarouselSlide,
-} from "@/components/public/stay-moments-data";
 
 export type { SpacesCarouselSlide };
 
@@ -302,7 +302,7 @@ export function SpacesCarouselSection({
             cy="410"
             r="190"
             fill="none"
-            stroke="#e8e0dc"
+            stroke="var(--m-line)"
             strokeWidth="1"
           />
           <circle
@@ -310,7 +310,7 @@ export function SpacesCarouselSection({
             cy="410"
             r="340"
             fill="none"
-            stroke="#e8e0dc"
+            stroke="var(--m-line)"
             strokeWidth="1"
             strokeDasharray="4 6"
           />
@@ -319,7 +319,7 @@ export function SpacesCarouselSection({
             cy="410"
             r="510"
             fill="none"
-            stroke="#e8e0dc"
+            stroke="var(--m-line)"
             strokeWidth="1"
           />
           <circle
@@ -327,7 +327,7 @@ export function SpacesCarouselSection({
             cy="410"
             r="690"
             fill="none"
-            stroke="#e8e0dc"
+            stroke="var(--m-line)"
             strokeWidth="1"
             strokeOpacity="0.65"
           />
@@ -336,7 +336,7 @@ export function SpacesCarouselSection({
             y1="410"
             x2="1440"
             y2="410"
-            stroke="#e8e0dc"
+            stroke="var(--m-line)"
             strokeWidth="1"
             strokeOpacity="0.55"
           />
@@ -345,7 +345,7 @@ export function SpacesCarouselSection({
             y1="0"
             x2="720"
             y2="760"
-            stroke="#e8e0dc"
+            stroke="var(--m-line)"
             strokeWidth="1"
             strokeOpacity="0.45"
           />
@@ -366,7 +366,7 @@ export function SpacesCarouselSection({
           className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between"
         >
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1 font-brand text-[10px] font-semibold tracking-[0.16em] text-[#8F6463] uppercase">
+            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1 font-brand text-xs font-semibold tracking-[0.16em] text-rose-ink uppercase">
               <span className="size-1.5 rounded-full bg-primary" aria-hidden />
               <span>Flexible Stays · Maribago</span>
             </div>
@@ -380,7 +380,7 @@ export function SpacesCarouselSection({
             </h2>
           </div>
 
-          <p className="hidden max-w-xs text-right text-[13px] leading-relaxed text-muted sm:text-sm md:block md:pt-1">
+          <p className="hidden max-w-xs text-right text-sm leading-relaxed text-muted sm:text-sm md:block md:pt-1">
             4-hour escapes, layover resets, and overnight stays—minutes from
             Mactan’s beaches and airport.
           </p>
@@ -414,7 +414,7 @@ export function SpacesCarouselSection({
           ref={stageRef}
           aria-roledescription="carousel"
           aria-label="Movietelle ways to stay carousel"
-          className="relative flex h-[215px] w-full overflow-hidden select-none sm:h-[255px] md:h-[285px]"
+          className="relative flex h-56 w-full overflow-hidden select-none sm:h-64 md:h-72"
         >
           <motion.div
             onPointerDown={handlePointerDown}
@@ -479,13 +479,13 @@ export function SpacesCarouselSection({
                     zIndex: pose.zIndex,
                     pointerEvents: isHidden ? "none" : "auto",
                   }}
-                  className={`absolute aspect-[3/2] h-[195px] overflow-hidden rounded-[8px] border text-left focus-visible:outline-2 focus-visible:outline-secondary sm:h-[235px] md:h-[264px] ${
+                  className={`absolute aspect-3/2 h-48 overflow-hidden rounded-lg border text-left focus-visible:outline-2 focus-visible:outline-secondary sm:h-56 md:h-64 ${
                     isCenter
-                      ? "cursor-grab border-white/50 ring-1 ring-[#1C1717]/15 shadow-[0_22px_48px_rgba(28,23,23,0.24)] active:cursor-grabbing"
-                      : "cursor-pointer border-white/20 shadow-[0_10px_24px_rgba(28,23,23,0.12)] hover:border-white/40"
+                      ? "cursor-grab border-white/50 ring-1 ring-ink/15 shadow-float active:cursor-grabbing"
+                      : "cursor-pointer border-white/20 shadow-card hover:border-white/40"
                   }`}
                 >
-                  <div className="relative h-full w-full bg-[#2B2221]">
+                  <div className="relative h-full w-full bg-ink-elevated">
                     {slide.imageUrl ? (
                       <Image
                         src={slide.imageUrl}
@@ -498,7 +498,7 @@ export function SpacesCarouselSection({
                     ) : null}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1717]/40 via-transparent to-[#1C1717]/15"
+                      className="pointer-events-none absolute inset-0 bg-linear-to-t from-ink/40 via-transparent to-ink/15"
                     />
                   </div>
                 </motion.button>
@@ -519,11 +519,11 @@ export function SpacesCarouselSection({
               onClick={() => stepBy(-1)}
               onKeyDown={handleKeyDown}
               aria-label="Previous stay moment"
-              className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-[#8F6463] hover:text-[#8F6463]"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
             >
               <ChevronLeft className="size-4" aria-hidden />
             </button>
-            <span className="min-w-[190px] font-brand text-[11px] font-semibold tracking-[0.14em] text-[#8F6463] uppercase">
+            <span className="min-w-48 font-brand text-xs font-semibold tracking-[0.14em] text-rose-ink uppercase">
               {activeSlide?.category}
             </span>
             <button
@@ -531,7 +531,7 @@ export function SpacesCarouselSection({
               onClick={() => stepBy(1)}
               onKeyDown={handleKeyDown}
               aria-label="Next stay moment"
-              className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-[#8F6463] hover:text-[#8F6463]"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
             >
               <ChevronRight className="size-4" aria-hidden />
             </button>
@@ -548,7 +548,7 @@ export function SpacesCarouselSection({
               {activeSlide?.duration}
             </p>
 
-            <p className="mt-1.5 min-h-[2.6rem] max-w-sm text-xs leading-relaxed text-muted sm:text-[13px]">
+            <p className="mt-1.5 min-h-[2.6rem] max-w-sm text-xs leading-relaxed text-muted sm:text-sm">
               {activeSlide?.description}
             </p>
           </motion.div>
@@ -573,8 +573,8 @@ export function SpacesCarouselSection({
                   <span
                     className={`block h-1.5 rounded-full transition-all duration-300 ${
                       isCurrent
-                        ? "w-7 bg-[#8F6463]"
-                        : "w-1.5 bg-line group-hover:bg-[#8F6463]/50"
+                        ? "w-7 bg-rose-ink"
+                        : "w-1.5 bg-line group-hover:bg-rose-ink/50"
                     }`}
                   />
                 </button>
@@ -584,7 +584,7 @@ export function SpacesCarouselSection({
 
           <Link
             href="/search"
-            className="group mt-1 inline-flex items-center gap-1.5 font-brand text-[11px] font-semibold tracking-[0.12em] text-[#8F6463] uppercase transition-colors hover:text-ink"
+            className="group mt-1 inline-flex items-center gap-1.5 font-brand text-xs font-semibold tracking-[0.12em] text-rose-ink uppercase transition-colors hover:text-ink"
           >
             Check availability
             <ArrowRight

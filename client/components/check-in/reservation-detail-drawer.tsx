@@ -1,7 +1,25 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { Alert } from "@/components/ui/alert";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/drawer";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Textarea } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/components/ui/toast";
+import { useToday } from "@/hooks/use-today";
+import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatCurrency } from "@/lib/format";
+import { movietelleApi } from "@/services/api";
+import {
+  accessEligibility,
+  enrichReservation,
+  registrationProgress,
+  stayNights,
+} from "@/services/selectors";
 import {
   CalendarDays,
   Check,
@@ -13,26 +31,8 @@ import {
   MapPin,
   UserRound,
 } from "lucide-react";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { useToday } from "@/hooks/use-today";
-import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Drawer } from "@/components/ui/drawer";
-import { Textarea } from "@/components/ui/input";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Progress } from "@/components/ui/progress";
-import { useToast } from "@/components/ui/toast";
-import { formatCurrency } from "@/lib/format";
-import { formatDate, formatDateTime } from "@/lib/dates";
-import {
-  accessEligibility,
-  enrichReservation,
-  registrationProgress,
-  stayNights,
-} from "@/services/selectors";
-import { movietelleApi } from "@/services/api";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 function DetailRow({
   icon,

@@ -1,11 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronRight, ClipboardCheck, Search } from "lucide-react";
 import { ReservationDetailDrawer } from "@/components/check-in/reservation-detail-drawer";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
-import { usePagination } from "@/hooks/use-pagination";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,8 +10,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Progress } from "@/components/ui/progress";
+import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
-import { Tbody, Td, Th, Thead, Tr, Table } from "@/components/ui/table";
+import { usePagination } from "@/hooks/use-pagination";
 import { formatShortDate } from "@/lib/dates";
 import {
   enrichReservation,
@@ -22,6 +20,8 @@ import {
   registrationProgress,
   stayNights,
 } from "@/services/selectors";
+import { ChevronRight, ClipboardCheck, Search } from "lucide-react";
+import { useMemo, useState } from "react";
 
 const statusOptions = [
   { value: "all", label: "All statuses" },

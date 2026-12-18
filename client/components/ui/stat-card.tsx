@@ -1,5 +1,5 @@
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
+import type { LucideIcon } from "lucide-react";
 
 export type StatTone =
   | "neutral"

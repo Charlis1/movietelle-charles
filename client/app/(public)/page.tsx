@@ -1,10 +1,10 @@
-import Link from "next/link";
+import { PublicContainer } from "@/components/layout/public/public-container";
 import { FeaturedProperties } from "@/components/public/featured-properties";
 import { MovietelleHero } from "@/components/public/movietelle-hero";
 import { SpacesCarouselSection } from "@/components/public/spaces-carousel-section";
-import { DirectBookingBenefits } from "@/components/public/direct-booking-benefits";
-import { PublicContainer } from "@/components/layout/public/public-container";
 import { buttonStyles } from "@/components/ui/button";
+import { CalendarCheck, CircleCheck, KeyRound, MapPin } from "lucide-react";
+import Link from "next/link";
 
 export default function HomePage() {
   return (

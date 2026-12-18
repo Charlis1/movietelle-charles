@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef } from "react";
 import { cn } from "@/lib/cn";
+import { useRef } from "react";
 
 export interface TabItem {
   value: string;
@@ -51,7 +51,7 @@ export function Tabs({
       role="tablist"
       aria-label={label}
       className={cn(
-        "flex min-w-0 max-w-full items-center gap-1 overflow-x-auto border-b border-line pb-px [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+        "flex min-w-0 max-w-full items-center gap-1 overflow-x-auto border-b border-line pb-px scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
         className,
       )}
     >

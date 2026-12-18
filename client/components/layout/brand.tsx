@@ -1,6 +1,6 @@
+import { cn } from "@/lib/cn";
 import Image from "next/image";
 import Link from "next/link";
-import { cn } from "@/lib/cn";
 
 export function Brand({
   compact = false,

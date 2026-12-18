@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { FileText, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { FileText, UploadCloud } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 export function FileDropzone({
   value,

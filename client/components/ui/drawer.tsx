@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useRef } from "react";
-import { X } from "lucide-react";
 import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { cn } from "@/lib/cn";
+import { X } from "lucide-react";
+import { useId, useRef } from "react";
 
 export function Drawer({
   open,
@@ -46,7 +46,7 @@ export function Drawer({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        className="absolute inset-y-0 right-0 m-0 flex h-full max-h-none w-full max-w-[520px] flex-col border-l border-line bg-surface shadow-raised"
+        className="absolute inset-y-0 right-0 m-0 flex h-full max-h-none w-full max-w-130 flex-col border-l border-line bg-surface shadow-raised"
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">

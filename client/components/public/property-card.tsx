@@ -1,10 +1,10 @@
-import Link from "next/link";
-import { ArrowRight, BedDouble, MapPin } from "lucide-react";
 import { PropertyBackdrop } from "@/components/public/property-visual";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
 import type { Property } from "@/types/domain";
+import { ArrowRight, BedDouble, MapPin } from "lucide-react";
+import Link from "next/link";
 
 export function PropertyVisual({
   property,

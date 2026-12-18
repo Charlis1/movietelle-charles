@@ -1,12 +1,11 @@
 "use client";
 
+import { ChevronRight, Menu, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { ChevronRight, Menu, X } from "lucide-react";
-import { cn } from "@/lib/cn";
 
 /**
  * `match` lists the route prefixes that mark a link as the current page.
@@ -124,7 +123,7 @@ function PublicHeaderContent({
           <motion.div
             style={{
               backgroundColor: mobileOpen
-                ? "#1C1717"
+                ? "var(--m-ink)"
                 : "rgba(28, 23, 23, 0.78)",
               boxShadow: mobileOpen
                 ? "0 14px 36px rgba(28, 23, 23, 0.24)"
@@ -134,7 +133,7 @@ function PublicHeaderContent({
               isolation: "isolate",
               transform: "translateZ(0)",
             }}
-            className={`relative z-10 w-full max-w-full overflow-hidden rounded-[28px] px-4 py-2.5 text-[#FAF7F2] md:w-[620px] md:px-5 ${
+            className={`relative z-10 w-full max-w-full overflow-hidden rounded-3xl px-4 py-2.5 text-canvas md:w-xl md:px-5 ${
               pillUsesBackdropBlur ? "backdrop-blur-xl" : ""
             }`}
           >
@@ -151,7 +150,7 @@ function PublicHeaderContent({
                 className="inline-flex items-center gap-2 transition-opacity hover:opacity-90"
                 aria-label="MOVIETELLE home"
               >
-                <span className="flex size-7 items-center justify-center rounded-lg bg-[#D2A09F]/20">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-primary/20">
                   <Image
                     src="/svg/movietelle-s-mark-white.svg"
                     alt=""
@@ -162,14 +161,14 @@ function PublicHeaderContent({
                     className="h-4 w-auto"
                   />
                 </span>
-                <span className="font-brand text-[12px] font-semibold tracking-[0.14em] text-[#FAF7F2] uppercase">
+                <span className="font-brand text-xs font-semibold tracking-[0.14em] text-canvas uppercase">
                   Movietelle
                 </span>
               </Link>
 
               <nav
                 aria-label="Public site"
-                className="relative hidden items-center gap-5 text-[13px] font-medium text-[#FAF7F2]/70 md:flex"
+                className="hidden items-center gap-5 text-sm font-medium text-canvas/70 md:flex"
               >
                 {links.map((link) => (
                   <Link
@@ -215,7 +214,7 @@ function PublicHeaderContent({
 
               <Link
                 href="/search"
-                className="hidden shrink-0 items-center justify-center rounded-full bg-[#FAF7F2] px-4 py-1.5 text-[12px] font-semibold whitespace-nowrap text-[#1C1717] transition-colors hover:bg-white md:inline-flex"
+                className="hidden shrink-0 items-center justify-center rounded-full bg-canvas px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:bg-white md:inline-flex"
               >
                 Book now
               </Link>
@@ -225,7 +224,7 @@ function PublicHeaderContent({
                 onClick={() => setMobileOpen((prev) => !prev)}
                 aria-expanded={mobileOpen}
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
-                className="inline-flex size-8 items-center justify-center rounded-lg text-[#FAF7F2]/85 hover:bg-white/10 hover:text-white md:hidden"
+                className="inline-flex size-8 items-center justify-center rounded-lg text-canvas/85 hover:bg-white/10 hover:text-white md:hidden"
               >
                 {mobileOpen ? (
                   <X className="size-4.5" aria-hidden />
@@ -258,15 +257,7 @@ function PublicHeaderContent({
                               <Link
                                 href={link.href}
                                 onClick={() => setMobileOpen(false)}
-                                aria-current={
-                                  link.href === activeHref ? "page" : undefined
-                                }
-                                className={cn(
-                                  "inline-flex items-center gap-2.5 text-[18px] font-medium hover:text-white",
-                                  link.href === activeHref
-                                    ? "text-[#FAF7F2]"
-                                    : "text-[#FAF7F2]/80",
-                                )}
+                                className="text-lg font-medium text-canvas/80 hover:text-white"
                               >
                                 <span
                                   aria-hidden
@@ -289,7 +280,7 @@ function PublicHeaderContent({
                                       prev === link.label ? null : link.label,
                                     )
                                   }
-                                  className="inline-flex size-8 items-center justify-center text-[#FAF7F2]/70 transition-colors hover:text-white"
+                                  className="inline-flex size-8 items-center justify-center text-canvas/70 transition-colors hover:text-white"
                                 >
                                   <motion.span
                                     animate={{ rotate: isExpanded ? 90 : 0 }}
@@ -319,17 +310,17 @@ function PublicHeaderContent({
                                   }}
                                   className="overflow-hidden"
                                 >
-                                  <div className="mt-2 rounded-[12px] border border-white/10 bg-white/5 p-3">
-                                    <div className="text-[13px] font-semibold text-[#FAF7F2]">
+                                  <div className="mt-2 rounded-xl border border-white/10 bg-white/5 p-3">
+                                    <div className="text-sm font-semibold text-canvas">
                                       {link.headline}
                                     </div>
-                                    <p className="mt-1 text-[12px] leading-relaxed text-[#FAF7F2]/70">
+                                    <p className="mt-1 text-xs leading-relaxed text-canvas/70">
                                       {link.description}
                                     </p>
                                     <Link
                                       href={link.href}
                                       onClick={() => setMobileOpen(false)}
-                                      className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[#FAF7F2] hover:underline"
+                                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-canvas hover:underline"
                                     >
                                       <span>{link.cta}</span>
                                       <ChevronRight
@@ -348,7 +339,7 @@ function PublicHeaderContent({
                     <Link
                       href="/search"
                       onClick={() => setMobileOpen(false)}
-                      className="mt-6 flex w-full items-center justify-center rounded-full bg-[#FAF7F2] px-5 py-2.5 text-[13px] font-semibold text-[#1C1717] hover:bg-white"
+                      className="mt-6 flex w-full items-center justify-center rounded-full bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:bg-white"
                     >
                       Book now
                     </Link>
@@ -376,19 +367,19 @@ function PublicHeaderContent({
                       className="mt-3 flex items-center justify-between gap-4 border-t border-white/10 pt-3 pb-1"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10.5px] font-semibold tracking-wider text-[#D2A09F] uppercase">
+                        <div className="text-xs font-semibold tracking-wider text-primary uppercase">
                           {activeNav.label}
                         </div>
-                        <div className="mt-0.5 text-[14px] font-semibold text-[#FAF7F2]">
+                        <div className="mt-0.5 text-sm font-semibold text-canvas">
                           {activeNav.headline}
                         </div>
-                        <p className="mt-1 text-[12px] leading-relaxed text-[#FAF7F2]/70">
+                        <p className="mt-1 text-xs leading-relaxed text-canvas/70">
                           {activeNav.description}
                         </p>
                         <Link
                           href={activeNav.href}
                           onClick={() => setHoveredNav(null)}
-                          className="mt-2.5 inline-flex items-center gap-1 bg-gradient-to-r from-primary to-primary bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 text-[12px] font-semibold text-[#D2A09F] transition-[color,background-size] duration-300 hover:bg-[length:100%_1px] hover:text-white"
+                          className="mt-2.5 inline-flex items-center gap-1 bg-linear-to-r from-primary to-primary bg-size[0%_1px] bg-bottom-left bg-no-repeat pb-0.5 text-xs font-semibold text-primary transition-[color,background-size] duration-300 hover:bg-size-[100%_1px] hover:text-white"
                         >
                           <span>{activeNav.cta}</span>
                           <ChevronRight
@@ -400,7 +391,7 @@ function PublicHeaderContent({
                       <Link
                         href={activeNav.href}
                         onClick={() => setHoveredNav(null)}
-                        className="group relative aspect-[16/10] w-36 shrink-0 overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323]"
+                        className="group relative aspect-16/10 w-36 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-ink-elevated"
                       >
                         <Image
                           src={activeNav.image}

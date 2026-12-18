@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { PaymentsView } from "@/components/payments/payments-view";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Payments",

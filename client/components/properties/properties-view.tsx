@@ -1,9 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { PageHeader } from "@/components/layout/page-header";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SearchInput } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePagination } from "@/hooks/use-pagination";
+import { formatCurrency } from "@/lib/format";
 import {
-  ArrowUpRight,
   BedDouble,
   Building2,
   KeyRound,
@@ -12,18 +21,8 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { usePropertyFilter } from "@/components/providers/property-provider";
-import { usePagination } from "@/hooks/use-pagination";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { SearchInput } from "@/components/ui/input";
-import { Pagination } from "@/components/ui/pagination";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatCurrency } from "@/lib/format";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
 export function PropertiesView() {
   const { data, ready } = useAppData();
@@ -202,15 +201,6 @@ export function PropertiesView() {
                       >
                         <Building2 className="size-3.5" aria-hidden />
                         Manage
-                      </Link>
-                      <Link
-                        href={`/qr/${property.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={buttonStyles({ size: "sm" })}
-                      >
-                        QR landing{" "}
-                        <ArrowUpRight className="size-3.5" aria-hidden />
                       </Link>
                     </div>
                   </div>

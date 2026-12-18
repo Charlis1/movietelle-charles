@@ -1,12 +1,12 @@
 "use client";
 
-import { CircleAlert, Info, KeyRound, Lock, ShieldCheck } from "lucide-react";
-import { useToday } from "@/hooks/use-today";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { accessEligibility } from "@/services/selectors";
+import { useToday } from "@/hooks/use-today";
 import { humanize } from "@/lib/format";
+import { accessEligibility } from "@/services/selectors";
 import type { AppData, Reservation } from "@/types/domain";
+import { CircleAlert, Info, KeyRound, Lock, ShieldCheck } from "lucide-react";
 
 export function AccessStatus({
   data,
@@ -94,7 +94,7 @@ export function AccessStatus({
           Submitting this form is{" "}
           <strong className="font-semibold text-ink">not</strong> the same as
           checking in. A staff member must confirm your arrival before you enter
-          the unit. Static property QR codes never grant access.
+          the unit. Check-in links never grant access on their own.
         </p>
       </div>
       <div className="flex items-center gap-1.5 border-t border-line px-5 py-3 text-[11px] text-muted">

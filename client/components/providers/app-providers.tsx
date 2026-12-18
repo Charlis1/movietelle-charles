@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppDataProvider } from "@/components/providers/app-data-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { TodayProvider } from "@/hooks/use-today";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
