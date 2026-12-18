@@ -173,8 +173,7 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
     const link = `${window.location.origin}/check-in/${reservation.token}`;
     try {
       await navigator.clipboard.writeText(link);
-    } catch {
-    }
+    } catch {}
   };
 
   return (

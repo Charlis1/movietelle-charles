@@ -6,7 +6,7 @@ import {
 import { env } from "../env.js";
 
 function databaseNameFromUrl(databaseUrl: string): string {
-  const pathname = new URL(databaseUrl).pathname.replace(/^\
+  const pathname = new URL(databaseUrl).pathname.replace(/^\//, "");
   return pathname || "neondb";
 }
 

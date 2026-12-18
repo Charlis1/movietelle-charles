@@ -110,8 +110,7 @@ export function AdminLiveSync() {
         }
         subscription = client.subscribe(sealed);
         attachListener(subscription);
-      } catch {
-      }
+      } catch {}
     };
 
     void start();

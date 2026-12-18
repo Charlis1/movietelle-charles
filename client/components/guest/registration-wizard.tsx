@@ -198,8 +198,7 @@ export function RegistrationWizard({ token }: { token: string }) {
             setStep(Math.min(Math.max(parsed.step, 0), stepMeta.length - 1));
           }
         }
-      } catch {
-      }
+      } catch {}
       reset(initial);
       setInitialized(true);
     }, 0);
@@ -216,8 +215,7 @@ export function RegistrationWizard({ token }: { token: string }) {
           draftKey(normalizedToken),
           JSON.stringify({ values, step }),
         );
-      } catch {
-      }
+      } catch {}
     };
     const timer = window.setTimeout(saveDraft, 350);
     const flushDraft = () => saveDraft();
@@ -247,8 +245,7 @@ export function RegistrationWizard({ token }: { token: string }) {
   const startOver = useCallback(() => {
     try {
       window.localStorage.removeItem(draftKey(normalizedToken));
-    } catch {
-    }
+    } catch {}
     if (guest && reservation) {
       reset(buildRegistrationValues({ guest, reservation }));
     } else {
@@ -285,8 +282,7 @@ export function RegistrationWizard({ token }: { token: string }) {
     );
     try {
       window.localStorage.removeItem(draftKey(normalizedToken));
-    } catch {
-    }
+    } catch {}
     setSubmitted(true);
   });
 
