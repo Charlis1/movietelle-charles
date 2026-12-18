@@ -1,5 +1,5 @@
-import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { LoaderCircle } from "lucide-react";
 
 type ButtonVariant =
   | "primary"

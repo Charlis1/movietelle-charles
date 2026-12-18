@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
   BedDouble,
   Building2,
@@ -9,7 +10,6 @@ import {
   Settings2,
   Users,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 export interface NavItem {
   href: string;

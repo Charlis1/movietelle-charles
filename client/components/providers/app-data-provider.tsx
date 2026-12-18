@@ -1,14 +1,31 @@
 "use client";
 
+import { useToday } from "@/hooks/use-today";
+import { movietelleApi } from "@/services/api";
+import { emptyAppData } from "@/services/app-data/defaults";
+import { applyAction, type DataAction } from "@/services/app-data/store";
+import type {
+  BeginBookingInput,
+  BeginBookingResult,
+  ProcessPaymentResult,
+  SimulatedPaymentOutcome,
+} from "@/services/booking/checkout-types";
+import { bookingId } from "@/services/booking/records";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useReducer,
-  useState,
-} from "react";
+  httpPatchReservation,
+  httpUpdatePayment,
+  httpUpdateSettings,
+  httpUpdateTask,
+  httpUpsertGuest,
+  httpUpsertProperty,
+  httpUpsertRoom,
+} from "@/services/http/admin-resources-api";
+import {
+  httpBeginBooking,
+  httpProcessBookingPayment,
+  httpReleaseBookingHold,
+} from "@/services/http/public-booking-api";
+import { accessEligibility } from "@/services/selectors";
 import type {
   Activity,
   AppData,
@@ -23,32 +40,15 @@ import type {
   Room,
   StaffTask,
 } from "@/types/domain";
-import { useToday } from "@/hooks/use-today";
-import { movietelleApi } from "@/services/api";
-import { emptyAppData } from "@/services/app-data/defaults";
-import { applyAction, type DataAction } from "@/services/app-data/store";
-import { accessEligibility } from "@/services/selectors";
-import type {
-  BeginBookingInput,
-  BeginBookingResult,
-  ProcessPaymentResult,
-} from "@/services/booking/checkout-types";
 import {
-  httpBeginBooking,
-  httpProcessBookingPayment,
-  httpReleaseBookingHold,
-} from "@/services/http/public-booking-api";
-import {
-  httpPatchReservation,
-  httpUpdatePayment,
-  httpUpdateSettings,
-  httpUpdateTask,
-  httpUpsertGuest,
-  httpUpsertProperty,
-  httpUpsertRoom,
-} from "@/services/http/admin-resources-api";
-import type { SimulatedPaymentOutcome } from "@/services/booking/checkout-types";
-import { bookingId } from "@/services/booking/records";
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+} from "react";
 
 export type {
   BeginBookingInput,

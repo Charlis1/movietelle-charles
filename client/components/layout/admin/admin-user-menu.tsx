@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { ArrowUpRight, ChevronDown, Settings2 } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { DropdownMenu } from "@/components/ui/dropdown";
+import { ArrowUpRight, ChevronDown, Settings2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export function AdminUserMenu() {
   const router = useRouter();

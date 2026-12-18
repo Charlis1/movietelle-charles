@@ -1,10 +1,9 @@
-import { CalendarDays, MapPin, UserRound } from "lucide-react";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { formatDate } from "@/lib/dates";
+import { formatDate, nightsBetween } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import { nightsBetween } from "@/lib/dates";
 import type { Property, Reservation, Room } from "@/types/domain";
+import { CalendarDays, MapPin, UserRound } from "lucide-react";
 
 export function StaySummary({
   reservation,

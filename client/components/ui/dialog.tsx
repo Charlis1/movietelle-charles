@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useRef } from "react";
-import { X } from "lucide-react";
 import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { cn } from "@/lib/cn";
+import { X } from "lucide-react";
+import { useId, useRef } from "react";
 
 export function Dialog({
   open,

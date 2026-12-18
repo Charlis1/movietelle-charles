@@ -1,6 +1,6 @@
-import Link from "next/link";
-import { Search } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
+import { Search } from "lucide-react";
+import Link from "next/link";
 
 export function GuestHeader() {
   return (

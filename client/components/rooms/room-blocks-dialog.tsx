@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -13,6 +12,7 @@ import {
   httpRemoveRoomBlock,
 } from "@/services/http/admin-resources-api";
 import type { Room } from "@/types/domain";
+import { useState } from "react";
 
 export function RoomBlocksDialog({
   room,
@@ -70,7 +70,7 @@ export function RoomBlocksDialog({
                 key={block.id}
                 className="flex items-center justify-between gap-2 rounded-control border border-line p-3 text-sm"
               >
-                <div className="min-w-0 break-words">
+                <div className="min-w-0 wrap-break-word">
                   <p>
                     {formatDate(block.from)} – {formatDate(block.to)}
                   </p>

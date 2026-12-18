@@ -1,5 +1,11 @@
 "use client";
 
+import { useAppData } from "@/components/providers/app-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import {
+  httpSealAdminQueuesLiveQuery,
+  type AdminQueueLiveRow,
+} from "@/services/http/admin-realtime-api";
 import {
   createRealtimeClient,
   type LiveQuerySnapshot,
@@ -7,12 +13,6 @@ import {
   type SealedLiveQuery,
 } from "@neon/realtime/client";
 import { useEffect, useRef } from "react";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { usePropertyFilter } from "@/components/providers/property-provider";
-import {
-  httpSealAdminQueuesLiveQuery,
-  type AdminQueueLiveRow,
-} from "@/services/http/admin-realtime-api";
 
 const REALTIME_URL = process.env.NEXT_PUBLIC_NEON_REALTIME_URL?.trim();
 

@@ -1,6 +1,18 @@
 "use client";
 
-import Link from "next/link";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { BookingSearchForm } from "@/components/public/booking-search-form";
+import { PropertyBackdrop } from "@/components/public/property-visual";
+import { RoomTypeCard } from "@/components/public/room-type-card";
+import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { formatCurrency } from "@/lib/format";
+import type { Property } from "@/types/domain";
 import {
   ArrowLeft,
   BedDouble,
@@ -10,19 +22,7 @@ import {
   Phone,
   Users,
 } from "lucide-react";
-import { PublicContainer } from "@/components/layout/public/public-container";
-import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
-import { BookingSearchForm } from "@/components/public/booking-search-form";
-import { PropertyBackdrop } from "@/components/public/property-visual";
-import { RoomTypeCard } from "@/components/public/room-type-card";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { formatCurrency } from "@/lib/format";
-import type { Property } from "@/types/domain";
+import Link from "next/link";
 
 function Gallery({ property }: { property: Property }) {
   const labels = [...property.photos, property.name].slice(0, 4);
@@ -41,7 +41,7 @@ function Gallery({ property }: { property: Property }) {
             <span className="text-[11px] font-medium text-white/75">
               {label}
             </span>
-            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] tracking-[0.1em] text-white/60 uppercase">
+            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] tracking-widest text-white/60 uppercase">
               Photo pending
             </span>
           </div>

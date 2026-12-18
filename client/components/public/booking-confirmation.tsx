@@ -1,7 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { PricingSummary } from "@/components/public/pricing-summary";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { DetailList, DetailRow } from "@/components/ui/detail-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatCurrency, humanize } from "@/lib/format";
+import { httpGetPublicBookingConfirmation } from "@/services/http/public-booking-api";
+import type {
+  Guest,
+  Payment,
+  Property,
+  Reservation,
+  Room,
+} from "@/types/domain";
 import {
   ArrowRight,
   BedDouble,
@@ -20,25 +37,8 @@ import {
   Printer,
   Users,
 } from "lucide-react";
-import { PricingSummary } from "@/components/public/pricing-summary";
-import { PublicContainer } from "@/components/layout/public/public-container";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { DetailList, DetailRow } from "@/components/ui/detail-list";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatDateTime } from "@/lib/dates";
-import { formatCurrency, humanize } from "@/lib/format";
-import { httpGetPublicBookingConfirmation } from "@/services/http/public-booking-api";
-import type {
-  Guest,
-  Payment,
-  Property,
-  Reservation,
-  Room,
-} from "@/types/domain";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 type ConfirmationDetails = {
   reservation: Reservation;

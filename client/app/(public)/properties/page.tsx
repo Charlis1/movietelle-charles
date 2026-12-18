@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { PropertyListingView } from "@/components/public/property-listing";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Properties",

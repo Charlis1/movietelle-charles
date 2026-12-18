@@ -1,7 +1,7 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
 import { GuestsView } from "@/components/guests/guests-view";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Guests",

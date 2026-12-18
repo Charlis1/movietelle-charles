@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { LogOut } from "lucide-react";
 import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
 import { GuestContainer } from "@/components/layout/guest/guest-container";
 import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LogOut } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Guest check-out",

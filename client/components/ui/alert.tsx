@@ -1,5 +1,5 @@
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 
 export type AlertTone = "info" | "success" | "warning" | "danger";
 

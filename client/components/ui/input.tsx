@@ -1,5 +1,5 @@
-import { ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { ChevronDown, Search } from "lucide-react";
 
 const controlBase =
   "w-full rounded-control border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted";

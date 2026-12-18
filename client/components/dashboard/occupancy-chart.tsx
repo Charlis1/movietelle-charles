@@ -1,5 +1,12 @@
 "use client";
 
+import { useAppData } from "@/components/providers/app-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToday } from "@/hooks/use-today";
+import { cn } from "@/lib/cn";
+import { formatCompactCurrency } from "@/lib/format";
+import { buildOperationsSeries } from "@/services/selectors";
 import { useState } from "react";
 import {
   Area,
@@ -10,13 +17,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useToday } from "@/hooks/use-today";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatCompactCurrency } from "@/lib/format";
-import { buildOperationsSeries } from "@/services/selectors";
-import { cn } from "@/lib/cn";
 
 type Metric = "occupancy" | "revenue";
 
@@ -75,8 +75,8 @@ export function OccupancyChart() {
           ))}
         </div>
       </div>
-      {!today ? <Skeleton className="mt-4 h-[220px] w-full bg-canvas" /> : null}
-      <div className={`mt-4 h-[220px] w-full min-w-0 ${today ? "" : "hidden"}`}>
+      {!today ? <Skeleton className="mt-4 h-55 w-full bg-canvas" /> : null}
+      <div className={`mt-4 h-55 w-full min-w-0 ${today ? "" : "hidden"}`}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart
             data={series}

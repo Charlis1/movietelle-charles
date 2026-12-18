@@ -1,7 +1,33 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { AccessStatus } from "@/components/guest/access-status";
+import {
+  buildRegistrationValues,
+  emptyRegistrationValues,
+  registrationSchema,
+  stepFields,
+  stepMeta,
+  toRegistration,
+  type RegistrationFormValues,
+} from "@/components/guest/registration-schema";
+import { ReviewSection } from "@/components/guest/review-section";
+import { StaySummary } from "@/components/guest/stay-summary";
+import { Stepper } from "@/components/guest/stepper";
+import { SubmissionConfirmation } from "@/components/guest/submission-confirmation";
+import { GuestContainer } from "@/components/layout/guest/guest-container";
+import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { FileDropzone } from "@/components/ui/file-dropzone";
+import { Checkbox } from "@/components/ui/form-controls";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { movietelleApi } from "@/services/api";
+import { uploadRegistrationIdDocument } from "@/services/http/id-document-upload";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -14,35 +40,9 @@ import {
   Trash2,
   UserPlus,
 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
-import { AccessStatus } from "@/components/guest/access-status";
-import { GuestContainer } from "@/components/layout/guest/guest-container";
-import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
-import { ReviewSection } from "@/components/guest/review-section";
-import {
-  buildRegistrationValues,
-  emptyRegistrationValues,
-  registrationSchema,
-  stepFields,
-  stepMeta,
-  toRegistration,
-  type RegistrationFormValues,
-} from "@/components/guest/registration-schema";
-import { StaySummary } from "@/components/guest/stay-summary";
-import { Stepper } from "@/components/guest/stepper";
-import { SubmissionConfirmation } from "@/components/guest/submission-confirmation";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { Badge } from "@/components/ui/badge";
-import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/form-controls";
-import { Field } from "@/components/ui/field";
-import { FileDropzone } from "@/components/ui/file-dropzone";
-import { Input, Select, Textarea } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { movietelleApi } from "@/services/api";
-import { uploadRegistrationIdDocument } from "@/services/http/id-document-upload";
 
 const idTypes = [
   "Philippine ID",
@@ -107,7 +107,7 @@ function ReviewRow({
     <div className="flex items-start justify-between gap-4 border-b border-line py-3 last:border-0">
       <div className="min-w-0">
         <p className="text-[11px] text-muted">{label}</p>
-        <p className="mt-0.5 break-words text-[13px] text-ink">
+        <p className="mt-0.5 wrap-break-word text-[13px] text-ink">
           {value || "—"}
         </p>
       </div>

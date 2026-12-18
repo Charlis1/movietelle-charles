@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { ChevronDown } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 export interface DropdownItem {
   label: string;
@@ -129,7 +129,7 @@ export function DropdownMenu({
           role="menu"
           aria-orientation="vertical"
           className={cn(
-            "absolute z-40 min-w-[180px] overflow-hidden rounded-control border border-line bg-surface p-1 shadow-raised",
+            "absolute z-40 min-w-45 overflow-hidden rounded-control border border-line bg-surface p-1 shadow-raised",
             side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
             align === "right" ? "right-0" : "left-0",
           )}

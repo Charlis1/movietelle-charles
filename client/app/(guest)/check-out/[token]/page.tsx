@@ -1,8 +1,8 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
 import { CheckOutFlow } from "@/components/guest/check-out-flow";
-import { Skeleton } from "@/components/ui/skeleton";
 import { GuestContainer } from "@/components/layout/guest/guest-container";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Guest check-out",

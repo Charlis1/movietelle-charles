@@ -1,6 +1,6 @@
-import { Check } from "lucide-react";
 import { stepMeta } from "@/components/guest/registration-schema";
 import { cn } from "@/lib/cn";
+import { Check } from "lucide-react";
 
 export function Stepper({
   current,

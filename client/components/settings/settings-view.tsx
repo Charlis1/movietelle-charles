@@ -1,18 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  BellRing,
-  Building2,
-  CreditCard,
-  KeyRound,
-  Save,
-  ShieldCheck,
-  TriangleAlert,
-} from "lucide-react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +11,19 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import type { AppData } from "@/types/domain";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  BellRing,
+  Building2,
+  CreditCard,
+  KeyRound,
+  Save,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 const settingsSchema = z.object({
   propertyName: z.string().trim().min(2, "Enter a portfolio name."),
@@ -425,8 +425,8 @@ export function SettingsView() {
                 className="mt-0.5 size-3.5 shrink-0 text-warning"
                 aria-hidden
               />
-              Static property QR codes start a booking lookup; they never grant
-              access on their own.
+              Self check-in starts with a booking lookup; it never grants access
+              on their own.
             </p>
             <p className="flex items-start gap-2">
               <TriangleAlert

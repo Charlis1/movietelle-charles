@@ -1,18 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  BedDouble,
-  CalendarDays,
-  KeyRound,
-  MapPin,
-  Pencil,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PropertyEditDialog } from "@/components/properties/property-edit-dialog";
 import { useAppData } from "@/components/providers/app-data-provider";
@@ -23,8 +10,20 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
-import { formatCurrency, humanize } from "@/lib/format";
 import { formatDate } from "@/lib/dates";
+import { formatCurrency, humanize } from "@/lib/format";
+import {
+  ArrowLeft,
+  BedDouble,
+  CalendarDays,
+  KeyRound,
+  MapPin,
+  Pencil,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 
 export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   const { data, ready } = useAppData();
@@ -89,18 +88,6 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
               <Pencil className="size-3.5" aria-hidden />
               Edit settings
             </Button>
-            <Link
-              href={`/qr/${property.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonStyles({
-                variant: "primary",
-                size: "sm",
-                className: "text-xs",
-              })}
-            >
-              QR landing <ArrowUpRight className="size-3.5" aria-hidden />
-            </Link>
           </>
         }
       />

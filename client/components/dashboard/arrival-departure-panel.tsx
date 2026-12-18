@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, CalendarDays } from "lucide-react";
 import { ReservationDetailDrawer } from "@/components/check-in/reservation-detail-drawer";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useToday } from "@/hooks/use-today";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
+import { useToday } from "@/hooks/use-today";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { useState } from "react";
 
 export function ArrivalDeparturePanel() {
   const { data } = useAppData();

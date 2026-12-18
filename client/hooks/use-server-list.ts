@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import type { PaginatedList } from "@/services/http/admin-lists-api";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 const EMPTY: PaginatedList<never> = {
   items: [],

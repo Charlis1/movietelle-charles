@@ -1,17 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { CalendarDays, Search, SlidersHorizontal, Users } from "lucide-react";
-import { BookingSearchForm } from "@/components/public/booking-search-form";
-import { RoomTypeCard } from "@/components/public/room-type-card";
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { BookingSearchForm } from "@/components/public/booking-search-form";
+import { RoomTypeCard } from "@/components/public/room-type-card";
+import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
 import { useToday } from "@/hooks/use-today";
@@ -22,6 +18,10 @@ import {
   validateStayDates,
 } from "@/services/booking/availability";
 import { configuredDepositAmount } from "@/services/booking/pricing";
+import { CalendarDays, Search, SlidersHorizontal, Users } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 
 export function SearchResultsView() {
   const params = useSearchParams();

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
-import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Check } from "lucide-react";
+import { useCallback, useId, useState } from "react";
 
 export interface CheckboxProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
@@ -28,7 +28,7 @@ export function Checkbox({
       )}
     >
       <input id={id} type="checkbox" className="peer sr-only" {...props} />
-      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-line bg-surface text-transparent transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50">
+      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border border-line bg-surface text-transparent transition-colors peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50">
         <Check className="size-3" strokeWidth={3} aria-hidden />
       </span>
       {label || description ? (

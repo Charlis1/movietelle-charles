@@ -1,8 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input, SearchInput, Select } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/toast";
+import { useServerList } from "@/hooks/use-server-list";
+import { useToday } from "@/hooks/use-today";
+import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
+import { formatCurrency, humanize } from "@/lib/format";
+import { fetchReservationsList } from "@/services/http/admin-lists-api";
+import {
+  accessEligibility,
+  enrichReservation,
+  stayNights,
+} from "@/services/selectors";
+import type { Reservation, Room } from "@/types/domain";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -17,35 +43,8 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { useAppData } from "@/components/providers/app-data-provider";
-import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useToday } from "@/hooks/use-today";
-import { useServerList } from "@/hooks/use-server-list";
-import { todayISO } from "@/lib/dates";
-import { fetchReservationsList } from "@/services/http/admin-lists-api";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge, StatusBadge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { Dialog } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Field } from "@/components/ui/field";
-import { Input, SearchInput, Select } from "@/components/ui/input";
-import { Pagination } from "@/components/ui/pagination";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { Tabs } from "@/components/ui/tabs";
-import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
-import { useToast } from "@/components/ui/toast";
-import { formatCurrency, humanize } from "@/lib/format";
-import { formatDate, formatDateTime } from "@/lib/dates";
-import {
-  accessEligibility,
-  enrichReservation,
-  stayNights,
-} from "@/services/selectors";
-import type { Reservation, Room } from "@/types/domain";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 
 const statusTabs = [
   { value: "all", label: "All" },

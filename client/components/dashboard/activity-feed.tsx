@@ -1,3 +1,5 @@
+import { formatDateTime } from "@/lib/dates";
+import type { Activity } from "@/types/domain";
 import {
   CalendarDays,
   CircleCheck,
@@ -6,8 +8,6 @@ import {
   House,
   LogOut,
 } from "lucide-react";
-import type { Activity } from "@/types/domain";
-import { formatDateTime } from "@/lib/dates";
 
 const icons: Record<Activity["type"], typeof House> = {
   arrival: DoorOpen,

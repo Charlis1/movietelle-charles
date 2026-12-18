@@ -1,10 +1,10 @@
-import Link from "next/link";
-import { BedDouble, Expand, ImageIcon, Users } from "lucide-react";
 import { PropertyBackdrop } from "@/components/public/property-visual";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
 import type { Property, RoomType } from "@/types/domain";
+import { BedDouble, Expand, ImageIcon, Users } from "lucide-react";
+import Link from "next/link";
 
 export function RoomTypeVisual({
   property,

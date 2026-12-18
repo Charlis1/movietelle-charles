@@ -1,3 +1,4 @@
+import { AppProviders } from "@/components/providers/app-providers";
 import type { Metadata, Viewport } from "next";
 import {
   Geist_Mono,
@@ -5,7 +6,6 @@ import {
   Montserrat,
   Playfair_Display,
 } from "next/font/google";
-import { AppProviders } from "@/components/providers/app-providers";
 import "./globals.css";
 
 const inter = Inter({

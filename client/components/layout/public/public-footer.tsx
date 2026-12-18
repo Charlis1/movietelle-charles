@@ -1,6 +1,6 @@
-import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
 import { defaultWorkspaceSettings } from "@/services/app-data/defaults";
+import { Mail, MapPin, Phone } from "lucide-react";
+import Link from "next/link";
 
 export function PublicFooter() {
   const settings = defaultWorkspaceSettings();

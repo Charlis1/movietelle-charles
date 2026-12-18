@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import { X } from "lucide-react";
+import { useEffect } from "react";
 import { AdminSidebar } from "./admin-sidebar";
 
 export function MobileNavigation({
@@ -41,7 +41,7 @@ export function MobileNavigation({
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-ink/35 backdrop-blur-[2px]"
       />
-      <div className="absolute inset-y-0 left-0 flex w-[272px] max-w-[85vw] border-r border-line shadow-raised">
+      <div className="absolute inset-y-0 left-0 flex w-64 max-w-[85vw] border-r border-line shadow-raised">
         <AdminSidebar className="w-full" onNavigate={onClose} />
         <button
           type="button"

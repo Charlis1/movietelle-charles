@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { useAppData } from "@/components/providers/app-data-provider";
 import { PublicContainer } from "@/components/layout/public/public-container";
+import { useAppData } from "@/components/providers/app-data-provider";
 import { PropertyCard } from "@/components/public/property-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 
 export function FeaturedProperties() {
   const { data, ready } = useAppData();

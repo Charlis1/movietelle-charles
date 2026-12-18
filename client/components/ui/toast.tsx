@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/cn";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -8,8 +10,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
-import { cn } from "@/lib/cn";
 
 type ToastTone = "success" | "error" | "info" | "warning";
 
@@ -137,7 +137,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[100] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[360px]">
+      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-100 flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-90">
         {items.map((item) => (
           <ToastRow key={item.id} item={item} onDismiss={dismiss} />
         ))}
