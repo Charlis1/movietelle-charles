@@ -3,19 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  animate,
-  motion,
-  motionValue,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "motion/react";
+import { Suspense, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -57,186 +46,8 @@ const links = [
   },
 ] as const;
 
-/** Segment-safe prefix match: `/book` matches `/book/x` but not `/booking`. */
-function matchesRoute(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
-
-function getActiveNavHref(pathname: string | null): string | null {
-  if (!pathname) return null;
-  const active = links.find((link) =>
-    link.match.some((prefix) => matchesRoute(pathname, prefix)),
-  );
-  return active?.href ?? null;
-}
-
-/** Underline width in px (`w-4`); used to centre it under the label. */
-const UNDERLINE_WIDTH = 16;
-
-/** Approved slide timing: 300ms ease-in-out tween, no bounce. */
-const SLIDE_TRANSITION = {
-  type: "tween",
-  duration: 0.3,
-  ease: [0.4, 0, 0.2, 1],
-} as const;
-
-/**
- * Last on-screen underline position (px from the nav's left edge), shared by
- * every header instance. With `cacheComponents`, Next.js hides the (public) and
- * (guest) layouts with React <Activity> instead of unmounting them, so the
- * header being shown may be a fresh mount OR a previously hidden one. Either
- * way it starts from this position and slides to its own link. `null` means
- * "nothing to slide from": the underline appears in place.
- */
-let lastUnderlineX: number | null = null;
-
-/**
- * Token of the underline instance currently driving `lastUnderlineX`. Only
- * the owner may write it, so a hidden header (or one whose cleanup runs late)
- * can never overwrite the visible header's position.
- */
-let underlineOwner: object | null = null;
-
-function DesktopUnderline({ activeHref }: { activeHref: string | null }) {
-  useEffect(() => {
-    // No active link here. Forget the position so the next highlight appears
-    // in place, unless another (visible) underline currently owns it.
-    if (activeHref === null && underlineOwner === null) lastUnderlineX = null;
-  }, [activeHref]);
-
-  return activeHref === null ? null : (
-    <SlidingUnderline activeHref={activeHref} />
-  );
-}
-
-function SlidingUnderline({ activeHref }: { activeHref: string }) {
-  const anchorRef = useRef<HTMLSpanElement>(null);
-  const underlineRef = useRef<HTMLSpanElement>(null);
-  // Driven imperatively: no declarative `initial`/`animate`, so motion has no
-  // stored start position to replay when <Activity> reveals this header.
-  const x = useMotionValue(0);
-  const [shown, setShown] = useState(false);
-  const reduceMotion = useReducedMotion();
-
-  // Runs on mount, on every active-link change, and every time <Activity>
-  // reveals this header; its cleanup runs on hide, change and unmount.
-  useLayoutEffect(() => {
-    const nav = anchorRef.current?.parentElement;
-    if (!nav) return;
-    const token = {};
-    let active = true;
-    let controls: ReturnType<typeof animate> | null = null;
-    let target: number | null = null;
-
-    // Keep the shared position in sync with what is actually on screen,
-    // including mid-slide, but only while this instance owns it.
-    const unsubscribe = x.on("change", (latest) => {
-      if (underlineOwner === token) lastUnderlineX = latest;
-    });
-
-    const measure = (): number | null => {
-      if (!active || !nav.isConnected) return null;
-      const anchor = nav.querySelector<HTMLElement>(`a[href="${activeHref}"]`);
-      // Centre under the label text, not the label + chevron.
-      const link =
-        anchor?.querySelector<HTMLElement>("[data-nav-label]") ?? anchor;
-      if (!link?.isConnected) return null;
-      const navRect = nav.getBoundingClientRect();
-      const linkRect = link.getBoundingClientRect();
-      // Hidden nav (below `md`, or inside hidden <Activity>) measures 0 wide.
-      if (navRect.width === 0 || linkRect.width === 0) return null;
-      return (
-        linkRect.left - navRect.left + linkRect.width / 2 - UNDERLINE_WIDTH / 2
-      );
-    };
-
-    const jumpTo = (value: number) => {
-      controls?.stop();
-      controls = null;
-      x.jump(value);
-      // Write the transform now (motion paints on its next frame) so a
-      // revealed header never shows its stale position for a frame.
-      const el = underlineRef.current;
-      if (el) el.style.transform = `translateX(${value}px)`;
-    };
-
-    const moveTo = (to: number, from: number | null) => {
-      underlineOwner = token;
-      target = to;
-      if (from === null || reduceMotion || Math.abs(from - to) < 0.5) {
-        jumpTo(to);
-      } else {
-        jumpTo(from);
-        controls = animate(x, to, SLIDE_TRANSITION);
-      }
-      setShown(true);
-    };
-
-    const initial = measure();
-    if (initial !== null) moveTo(initial, lastUnderlineX);
-
-    // Re-measure when the nav resizes (web fonts loading, crossing `md`).
-    const observer = new ResizeObserver(() => {
-      const next = measure();
-      if (next === null) return;
-      // First valid measurement (nav was hidden): place without animating.
-      if (target === null) {
-        moveTo(next, null);
-        return;
-      }
-      // Also swallows the observer's initial callback, so it can't interrupt
-      // a slide that just started.
-      if (Math.abs(next - target) < 0.5) return;
-      moveTo(next, reduceMotion ? null : x.get());
-    });
-    observer.observe(nav);
-
-    return () => {
-      active = false;
-      observer.disconnect();
-      controls?.stop();
-      controls = null;
-      if (underlineOwner === token) {
-        // Hand over the real position (mid-slide if interrupted).
-        lastUnderlineX = x.get();
-        underlineOwner = null;
-      }
-      unsubscribe();
-    };
-  }, [activeHref, reduceMotion, x]);
-
-  return (
-    <>
-      {/* Zero-size marker so the effect can find the nav before the underline exists. */}
-      <span ref={anchorRef} hidden />
-      <motion.span
-        ref={underlineRef}
-        aria-hidden
-        style={{ x }}
-        className={cn(
-          "pointer-events-none absolute -bottom-1.5 left-0 h-0.5 w-4 rounded-full bg-[#D2A09F]",
-          !shown && "opacity-0",
-        )}
-      />
-    </>
-  );
-}
-
-/**
- * First-load entrance (fade in + drop from -24px), shared by every header
- * instance. The (public) and (guest) layouts each render their own header,
- * and Next.js hides/reveals them with <Activity> instead of remounting. A
- * declarative `initial` would replay on every reveal (motion resets values to
- * `initial` when an element is shown again), so the entrance is one shared
- * 0 → 1 progress value instead: it runs once per page load, is never stopped
- * by a component cleanup, and any header shown later reads wherever it is.
- */
-const headerEntrance = motionValue(0);
-let headerEntranceStarted = false;
-const ENTRANCE_TRANSITION = {
-  duration: 0.65,
-  ease: [0.22, 1, 0.36, 1],
-} as const;
+const FLOATING_HEADER_TOP = "calc(0.625rem + env(safe-area-inset-top, 0px))";
+const FLOATING_PILL_SHADOW = "0 14px 36px rgba(28, 23, 23, 0.24)";
 
 export function PublicHeader({
   reserveSpace = false,
@@ -249,8 +60,7 @@ export function PublicHeader({
   reserveSpace?: boolean;
 }) {
   // usePathname() is only available at runtime, so the route-aware header
-  // streams in behind Suspense; the prerendered fallback is the homepage
-  // (notch-at-rest) rendering.
+  // streams in behind Suspense; the prerendered fallback matches the homepage.
   return (
     <Suspense
       fallback={
@@ -293,145 +103,40 @@ function PublicHeaderContent({
     null,
   );
   const activeNav = links.find((l) => l.label === hoveredNav) ?? null;
-  const reduceMotion = useReducedMotion();
-  const entranceY = useTransform(headerEntrance, [0, 1], [-24, 0]);
-
-  // Start the shared entrance once. Strict Mode's extra setup/cleanup cycle
-  // and later header instances see `headerEntranceStarted` and leave the
-  // running (or finished) animation alone; there is deliberately no cleanup.
-  useLayoutEffect(() => {
-    if (headerEntranceStarted) return;
-    headerEntranceStarted = true;
-    if (reduceMotion) headerEntrance.jump(1);
-    else animate(headerEntrance, 1, ENTRANCE_TRANSITION);
-  }, [reduceMotion]);
-
-  // Transient UI must not survive <Activity> hiding this layout: otherwise a
-  // hover panel open at the moment of navigation reappears on return.
-  useLayoutEffect(
-    () => () => {
-      setHoveredNav(null);
-      setExpandedMobileNav(null);
-      setMobileOpen(false);
-    },
-    [],
-  );
-
-  // The notch-at-rest state only makes sense on the homepage, where the
-  // dark hero section runs edge-to-edge behind the bar. On the booking
-  // journey pages (search, properties, checkout, confirmation) the light
-  // canvas starts below the header, so the bar rests as a floating pill
-  // instead of a square-topped notch dangling 10px below the top edge.
   const isHome = pathname === "/";
-  const routeOffset = useMotionValue(isHome ? 0 : 1);
-  useEffect(() => {
-    routeOffset.set(isHome ? 0 : 1);
-  }, [isHome, routeOffset]);
-
-  const { scrollY } = useScroll();
-  const scrollProgress = useTransform(scrollY, [0, 72], [0, 1], {
-    clamp: true,
-  });
-  const rawProgress = useTransform(
-    [scrollProgress, routeOffset],
-    ([scroll, offset]: number[]) => Math.max(scroll, offset),
-  );
-  const smooth = useSpring(rawProgress, {
-    stiffness: 260,
-    damping: 30,
-    mass: 0.65,
-  });
-
-  // Continuous spring-driven values (clamped for iOS Safari rubber-band overscroll).
-  // At rest the bar sits flush against the safe-area top edge so the concave
-  // ears actually connect to it; scrolling lifts it into the floating pill.
-  const headerTop = useTransform(
-    smooth,
-    [0, 1],
-    [
-      "calc(0px + env(safe-area-inset-top, 0px))",
-      "calc(0.625rem + env(safe-area-inset-top, 0px))",
-    ],
-    { clamp: true },
-  );
-  // The bar attaches border-to-border along the TOP edge; on mobile it
-  // keeps a 12px side gutter (px-3 in the header className below) so the
-  // gentle left/right bottom radii stay visible against the background
-  // instead of flushing into the viewport edges.
-  const topRadius = useTransform(smooth, [0.12, 1], [0, 28], { clamp: true });
-  const bottomRadius = useTransform(smooth, [0, 1], [20, 28], { clamp: true });
-  // Keep bar 100% opaque while concave ears are visible so the 1px ear overlap never shows a seam
-  const bgColor = useTransform(
-    smooth,
-    [0, 0.24, 1],
-    ["rgba(28, 23, 23, 1)", "rgba(28, 23, 23, 1)", "rgba(28, 23, 23, 0.78)"],
-    { clamp: true },
-  );
-  // Use inset box-shadow instead of CSS border to avoid a 1px transparent gap at scrollY = 0
-  const boxShadow = useTransform(
-    smooth,
-    [0, 0.25, 1],
-    [
-      "inset 0 0 0 1px rgba(255, 255, 255, 0), 0 14px 36px rgba(28, 23, 23, 0)",
-      "inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 14px 36px rgba(28, 23, 23, 0.08)",
-      "inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 14px 36px rgba(28, 23, 23, 0.24)",
-    ],
-    { clamp: true },
-  );
-  const earOpacity = useTransform(smooth, [0, 0.22], [1, 0], { clamp: true });
-  const earScale = useTransform(smooth, [0, 0.28], [1, 0.65], { clamp: true });
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useMotionValueEvent(smooth, "change", (latest) => {
-    setIsScrolled(latest > 0.15);
-  });
+  const pillUsesBackdropBlur = !mobileOpen;
+  const pillBackdropFilter = pillUsesBackdropBlur ? "blur(24px)" : "none";
 
   return (
     <>
       <motion.header
-        style={{ top: headerTop, opacity: headerEntrance, y: entranceY }}
-        className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-5 will-change-[top] md:px-0"
+        initial={{ opacity: 0, y: -24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+        style={{ top: FLOATING_HEADER_TOP }}
+        className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-5 md:px-0"
       >
         <div
           onMouseLeave={() => setHoveredNav(null)}
           className="pointer-events-auto relative flex w-full items-start justify-center md:w-auto"
         >
-          {/* Left concave ear (overlapped by 1px to eliminate subpixel hairline seam).
-              Desktop-only: the 19px ear would overflow mobile's 12px gutter;
-              there the bar's own bottom radii carry the left/right curve. */}
-          <motion.svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            style={{
-              opacity: earOpacity,
-              scale: earScale,
-              transformOrigin: "top right",
-            }}
-            className="pointer-events-none absolute top-0 -left-[19px] z-0 hidden size-5 fill-[#1C1717] will-change-[transform,opacity] md:block"
-          >
-            <path d="M0 0h20v20C20 8.954 11.046 0 0 0Z" />
-          </motion.svg>
-
-          {/* Center Notch -> Floating Glass Pill (WebKit-safe clipping + isolation) */}
+          {/* Floating glass pill (static layout — no scroll-driven morph) */}
           <motion.div
             style={{
-              // Radii come only from the scroll/route morph so opening the
-              // mobile menu never snaps the corners to a different radius.
-              borderTopLeftRadius: topRadius,
-              borderTopRightRadius: topRadius,
-              borderBottomLeftRadius: bottomRadius,
-              borderBottomRightRadius: bottomRadius,
-              backgroundColor: mobileOpen ? "#1C1717" : bgColor,
+              backgroundColor: mobileOpen
+                ? "#1C1717"
+                : "rgba(28, 23, 23, 0.78)",
               boxShadow: mobileOpen
                 ? "0 14px 36px rgba(28, 23, 23, 0.24)"
-                : boxShadow,
-              WebkitBackdropFilter:
-                hoveredNav && !mobileOpen ? "blur(24px)" : "none",
+                : FLOATING_PILL_SHADOW,
+              backdropFilter: pillBackdropFilter,
+              WebkitBackdropFilter: pillBackdropFilter,
               isolation: "isolate",
+              transform: "translateZ(0)",
             }}
-            className={`relative z-10 w-full overflow-hidden px-4 py-2.5 text-[#FAF7F2] transition-[max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[border-radius,background-color,box-shadow,max-width] md:w-[620px] md:max-w-none md:px-5 ${
-              hoveredNav && !mobileOpen ? "backdrop-blur-xl" : ""
-            } ${isScrolled ? "max-w-full" : "max-w-[240px]"}`}
+            className={`relative z-10 w-full max-w-full overflow-hidden rounded-[28px] px-4 py-2.5 text-[#FAF7F2] md:w-[620px] md:px-5 ${
+              pillUsesBackdropBlur ? "backdrop-blur-xl" : ""
+            }`}
           >
             <div className="flex items-center justify-between gap-6">
               <Link
@@ -648,68 +353,6 @@ function PublicHeaderContent({
                       Book now
                     </Link>
                   </div>
-                  {/* Desktop Hover Info Morph (inside pill) */}
-                  <AnimatePresence initial={false}>
-                    {activeNav && !mobileOpen ? (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{
-                          duration: 0.24,
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                        className="hidden overflow-hidden md:block"
-                      >
-                        <AnimatePresence mode="wait">
-                          <motion.div
-                            key={activeNav.label}
-                            initial={{ opacity: 0, y: 4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -4 }}
-                            transition={{ duration: 0.16 }}
-                            className="mt-3 flex items-center justify-between gap-4 border-t border-white/10 pt-3 pb-1"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="text-[10.5px] font-semibold tracking-wider text-[#D2A09F] uppercase">
-                                {activeNav.label}
-                              </div>
-                              <div className="mt-0.5 text-[14px] font-semibold text-[#FAF7F2]">
-                                {activeNav.headline}
-                              </div>
-                              <p className="mt-1 text-[12px] leading-relaxed text-[#FAF7F2]/70">
-                                {activeNav.description}
-                              </p>
-                              <Link
-                                href={activeNav.href}
-                                onClick={() => setHoveredNav(null)}
-                                className="mt-2.5 inline-flex items-center gap-1 bg-gradient-to-r from-primary to-primary bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 text-[12px] font-semibold text-[#D2A09F] transition-[color,background-size] duration-300 hover:bg-[length:100%_1px] hover:text-white"
-                              >
-                                <span>{activeNav.cta}</span>
-                                <ChevronRight
-                                  className="size-3.5"
-                                  aria-hidden="true"
-                                />
-                              </Link>
-                            </div>
-                            <Link
-                              href={activeNav.href}
-                              onClick={() => setHoveredNav(null)}
-                              className="group relative aspect-[16/10] w-36 shrink-0 overflow-hidden rounded-[12px] border border-white/10 bg-[#2A2323]"
-                            >
-                              <Image
-                                src={activeNav.image}
-                                alt={activeNav.label}
-                                fill
-                                sizes="144px"
-                                className="object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                            </Link>
-                          </motion.div>
-                        </AnimatePresence>
-                      </motion.div>
-                    ) : null}
-                  </AnimatePresence>
                 </motion.div>
               ) : null}
             </AnimatePresence>
@@ -773,35 +416,14 @@ function PublicHeaderContent({
               ) : null}
             </AnimatePresence>
           </motion.div>
-
-          {/* Right concave ear (overlapped by 1px to eliminate subpixel hairline seam) */}
-          <motion.svg
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-            style={{
-              opacity: earOpacity,
-              scale: earScale,
-              transformOrigin: "top left",
-            }}
-            className="pointer-events-none absolute top-0 -right-[19px] z-0 hidden size-5 fill-[#1C1717] will-change-[transform,opacity] md:block"
-          >
-            <path d="M0 20V0h20C8.954 0 0 8.954 0 20Z" />
-          </motion.svg>
         </div>
       </motion.header>
-      {/* In-flow clearance for the fixed floating pill on non-home pages;
-          the homepage hero provides its own top padding instead. Height is
-          spring-animated (same Motion spring as the header morph) so route
-          switches glide the content down instead of jumping it. */}
-      <motion.div
-        aria-hidden="true"
-        initial={false}
-        animate={{ height: isHome || !reserveSpace ? 0 : "auto" }}
-        transition={{ type: "spring", stiffness: 260, damping: 30, mass: 0.65 }}
-        className="overflow-hidden"
-      >
-        <div className="h-[calc(5rem+env(safe-area-inset-top,0px))]" />
-      </motion.div>
+      {!isHome && reserveSpace ? (
+        <div
+          aria-hidden="true"
+          className="h-[calc(5rem+env(safe-area-inset-top,0px))]"
+        />
+      ) : null}
     </>
   );
 }
