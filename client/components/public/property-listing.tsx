@@ -78,7 +78,10 @@ export function PropertyListingView() {
 
   return (
     <section className="relative overflow-hidden bg-[#FBF8F5]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
         <div
           className="absolute inset-0 opacity-60"
           style={{
@@ -115,8 +118,14 @@ export function PropertyListingView() {
             >
               <option
                 value="all"
-                onMouseEnter={(e) => (e.target as HTMLOptionElement).style.textDecoration = "underline"}
-                onMouseLeave={(e) => (e.target as HTMLOptionElement).style.textDecoration = "none"}
+                onMouseEnter={(e) =>
+                  ((e.target as HTMLOptionElement).style.textDecoration =
+                    "underline")
+                }
+                onMouseLeave={(e) =>
+                  ((e.target as HTMLOptionElement).style.textDecoration =
+                    "none")
+                }
               >
                 All locations
               </option>

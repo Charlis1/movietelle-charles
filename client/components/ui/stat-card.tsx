@@ -152,7 +152,13 @@ export function StatCardGroup({
   children: React.ReactNode;
 }) {
   return (
-    <Card className={cn("grid divide-y divide-line", groupColumns[columns], className)}>
+    <Card
+      className={cn(
+        "grid divide-y divide-line",
+        groupColumns[columns],
+        className,
+      )}
+    >
       {children}
     </Card>
   );

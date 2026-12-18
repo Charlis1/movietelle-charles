@@ -87,8 +87,7 @@ export function CheckOutFlow({ token }: { token: string }) {
       window.localStorage.removeItem(
         `movietelle:registration-draft:${normalizedToken}`,
       );
-    } catch {
-    }
+    } catch {}
   }, [normalizedToken]);
 
   useEffect(() => {

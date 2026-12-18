@@ -45,7 +45,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => void refreshSnapshotFromApi().catch(() => {})}
+                    onClick={() =>
+                      void refreshSnapshotFromApi().catch(() => {})
+                    }
                   >
                     Retry
                   </Button>

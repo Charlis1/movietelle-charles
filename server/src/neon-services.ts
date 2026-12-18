@@ -15,7 +15,7 @@ function required(name: string): string {
 export function helloFunctionUrl(): string {
   const branchId = env.branch?.id ?? required("NEON_BRANCH_ID");
   const suffix = required("NEON_FUNCTION_HOST_SUFFIX");
-  return `https:
+  return `https://${branchId}-hello.${suffix}`;
 }
 
 export function authConfig() {
