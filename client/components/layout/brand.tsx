@@ -15,12 +15,12 @@ export function Brand({
     <Link
       href={href}
       className={cn("inline-flex items-center", className)}
-      aria-label="MOVIETELLE home"
+      aria-label="MovieTelle home"
     >
       {compact ? (
         <Image
           src="/svg/movietelle-s-mark.svg"
-          alt="MOVIETELLE"
+          alt="MovieTelle"
           width={16}
           height={34}
           priority
@@ -30,7 +30,7 @@ export function Brand({
       ) : (
         <Image
           src="/svg/movietelle-logo.svg"
-          alt="MOVIETELLE"
+          alt="MovieTelle"
           width={97}
           height={40}
           priority
