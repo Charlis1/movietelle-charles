@@ -59,6 +59,7 @@ export type {
 interface AppDataContextValue {
   data: AppData;
   ready: boolean;
+  error: string | null;
   dispatch: React.Dispatch<DataAction>;
   submitGuestRegistration: (registration: Registration) => Promise<void>;
   submitGuestCheckout: (input: {
@@ -146,11 +147,20 @@ function activity(
 export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [data, dispatch] = useReducer(applyAction, undefined, emptyAppData);
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const today = useToday();
 
   const refreshSnapshotFromApi = useCallback(async () => {
-    const snapshot = await movietelleApi.getSnapshot();
-    dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
+    try {
+      const snapshot = await movietelleApi.getSnapshot();
+      setError(null);
+      dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load workspace data.",
+      );
+      throw err;
+    }
   }, []);
 
   useEffect(() => {
@@ -160,9 +170,17 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       try {
         const snapshot = await movietelleApi.getSnapshot();
         if (!cancelled) {
+          setError(null);
           dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
         }
-      } catch {
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load workspace data.",
+          );
+        }
       }
       if (!cancelled) {
         setReady(true);
@@ -619,10 +637,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       processBookingPayment,
       releaseBookingHold,
       refreshSnapshotFromApi,
+      error,
     }),
     [
       data,
       ready,
+      error,
       refreshSnapshotFromApi,
       submitGuestRegistration,
       submitGuestCheckout,

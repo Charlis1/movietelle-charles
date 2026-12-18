@@ -1,13 +1,17 @@
 "use client";
 
-import { AdminLiveSync } from "@/components/providers/admin-live-sync";
 import { useState } from "react";
+import { AdminLiveSync } from "@/components/providers/admin-live-sync";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { AdminHeader } from "./admin-header";
 import { AdminSidebar } from "./admin-sidebar";
 import { MobileNavigation } from "./mobile-navigation";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { error, refreshSnapshotFromApi } = useAppData();
 
   return (
     <div className="min-h-screen">
@@ -32,6 +36,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="mx-auto w-full max-w-375 px-4 py-6 sm:px-6 lg:px-8"
         >
+          {error ? (
+            <div className="mb-6">
+              <Alert
+                tone="danger"
+                title="Could not sync workspace data"
+                action={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void refreshSnapshotFromApi().catch(() => {})}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                {error}
+              </Alert>
+            </div>
+          ) : null}
           {children}
         </main>
       </div>
