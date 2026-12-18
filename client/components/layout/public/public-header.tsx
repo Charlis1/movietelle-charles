@@ -148,7 +148,7 @@ function PublicHeaderContent({
                   }
                 }}
                 className="inline-flex items-center gap-2 transition-opacity hover:opacity-90"
-                aria-label="MOVIETELLE home"
+                aria-label="MovieTelle home"
               >
                 <span className="flex size-7 items-center justify-center rounded-lg bg-primary/20">
                   <Image

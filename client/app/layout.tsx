@@ -43,8 +43,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "MOVIETELLE",
-    template: "%s · MOVIETELLE",
+    default: "MovieTelle",
+    template: "%s · MovieTelle",
   },
   description:
     "Short-term rental operations and digital guest self check-in, in one calm workspace.",
@@ -63,14 +63,14 @@ export const metadata: Metadata = {
     "msapplication-TileColor": "#FFFFFF",
   },
   openGraph: {
-    title: "MOVIETELLE",
+    title: "MovieTelle",
     type: "website",
     images: [
       {
         url: "/social/og-image-1200x630.png",
         width: 1200,
         height: 630,
-        alt: "MOVIETELLE",
+        alt: "MovieTelle",
       },
     ],
   },
