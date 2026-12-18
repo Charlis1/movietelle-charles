@@ -467,8 +467,8 @@ export function MovietelleHero() {
           transition={{ duration: 0.75, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
           className="relative mx-auto w-full max-w-4xl px-0 sm:px-6"
         >
-          <div className="relative overflow-hidden rounded-t-[22px] sm:rounded-t-[26px]">
-            <div className="mx-auto w-full bg-ink p-3 text-left text-canvas shadow-float sm:max-w-3xl sm:rounded-2xl sm:bg-ink/95 sm:p-3.5">
+          <div className="relative overflow-hidden">
+            <div className="mx-auto w-full bg-ink p-3 text-left text-canvas sm:max-w-3xl sm:rounded-2xl sm:bg-ink/95 sm:p-3.5">
               <div className="flex items-center justify-between gap-2.5 border-b border-white/10 pb-2.5 sm:gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5 text-xs text-canvas/60 sm:gap-2">
                   <Search className="size-4 shrink-0 sm:size-3.5" aria-hidden />
