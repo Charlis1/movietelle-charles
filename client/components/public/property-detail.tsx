@@ -187,8 +187,8 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
                   Occupancy
                 </p>
                 <p className="mt-1">
-                  Each room card shows how many guests it fits. Choose a room
-                  that fits everyone staying.
+                  Each room type lists its maximum occupancy. Children count
+                  toward the room capacity.
                 </p>
               </div>
               <div>

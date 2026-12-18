@@ -99,9 +99,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
 
   const checkIn = params.get("checkIn") || (today ? addDays(today, 1) : "");
   const checkOut = params.get("checkOut") || (today ? addDays(today, 3) : "");
-  // Guest counts are no longer asked for; default to the smallest valid party
-  // so the server's capacity check (capacity >= adults + children) passes.
-  const adults = Math.max(1, Number(params.get("adults") ?? 1) || 1);
+  const adults = Math.max(1, Number(params.get("adults") ?? 2) || 1);
   const children = Math.max(0, Number(params.get("children") ?? 0) || 0);
 
   const form = useForm<CheckoutValues>({
@@ -322,6 +320,8 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     property: property.slug,
     checkIn,
     checkOut,
+    adults: String(adults),
+    children: String(children),
   }).toString()}`;
 
   return (
@@ -353,7 +353,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
               roomType={roomType}
               className="h-36"
             />
-            <CardBody className="grid gap-3 text-xs text-muted sm:grid-cols-2">
+            <CardBody className="grid gap-3 text-xs text-muted sm:grid-cols-3">
               <span className="flex items-center gap-2">
                 <CalendarDays className="size-4 text-primary" aria-hidden />
                 <span>
@@ -362,6 +362,18 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                   </strong>
                   {livePricing.nights}{" "}
                   {livePricing.nights === 1 ? "night" : "nights"}
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <Users className="size-4 text-primary" aria-hidden />
+                <span>
+                  <strong className="block text-ink">
+                    {adults} {adults === 1 ? "adult" : "adults"}
+                    {children
+                      ? `, ${children} ${children === 1 ? "child" : "children"}`
+                      : ""}
+                  </strong>
+                  Sleeps up to {roomType.capacity}
                 </span>
               </span>
               <span className="flex items-center gap-2">
@@ -784,7 +796,9 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                   {property.name} · {property.city}
                 </p>
                 <p className="mt-2 text-[11px] text-muted">
-                  {formatDate(checkIn)} → {formatDate(checkOut)}
+                  {formatDate(checkIn)} → {formatDate(checkOut)} · {adults}{" "}
+                  {adults === 1 ? "adult" : "adults"}
+                  {children ? `, ${children} children` : ""}
                 </p>
               </div>
               <div className="border-t border-line pt-4">

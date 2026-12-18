@@ -31,6 +31,8 @@ export function SearchResultsView() {
 
   const checkIn = params.get("checkIn") || (today ? addDays(today, 1) : "");
   const checkOut = params.get("checkOut") || (today ? addDays(today, 3) : "");
+  const adults = Math.max(1, Number(params.get("adults") ?? 2) || 1);
+  const children = Math.max(0, Number(params.get("children") ?? 0) || 0);
   const propertySlug = params.get("property") ?? "";
 
   const validation = validateStayDates(checkIn, checkOut, today || undefined);
@@ -39,17 +41,25 @@ export function SearchResultsView() {
     if (!ready || !validation.valid) {
       return [];
     }
-    // Guest counts are not part of the customer flow. The availability helper
-    // still filters by capacity, so pass the smallest valid party (1 guest).
     return searchAvailability(data, {
       checkIn,
       checkOut,
-      adults: 1,
-      children: 0,
+      adults,
+      children,
       propertySlug: propertySlug || undefined,
       now,
     });
-  }, [checkIn, checkOut, data, now, propertySlug, ready, validation.valid]);
+  }, [
+    adults,
+    checkIn,
+    checkOut,
+    children,
+    data,
+    now,
+    propertySlug,
+    ready,
+    validation.valid,
+  ]);
 
   const propertyName = propertySlug
     ? data.properties.find(
@@ -68,29 +78,34 @@ export function SearchResultsView() {
   return (
     <PublicContainer>
       <PublicPageHeading
-        eyebrow="Rooms"
-        title="Available rooms"
+        eyebrow="Availability"
+        title="Rooms for your dates"
         description={
           <>
-            {propertyName}
-            {validation.valid ? (
+            {propertyName} ·{" "}
+            {validation.valid && (
               <>
-                {" "}
-                · {formatDate(checkIn)} to {formatDate(checkOut)}
+                {formatDate(checkIn)} to {formatDate(checkOut)} ·{" "}
               </>
-            ) : null}
+            )}
+            {adults} {adults === 1 ? "adult" : "adults"}
+            {children
+              ? `, ${children} ${children === 1 ? "child" : "children"}`
+              : ""}
           </>
         }
       />
 
-      <div className="mt-6 rounded-card border border-line bg-surface p-4 shadow-subtle sm:p-5">
+      <div className="mt-6">
         <BookingSearchForm
           variant="inline"
-          submitLabel="Search"
+          submitLabel="Update search"
           initial={{
             property: propertySlug,
             checkIn,
             checkOut,
+            adults,
+            children,
           }}
         />
       </div>
@@ -108,14 +123,15 @@ export function SearchResultsView() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm font-medium text-ink">
               <SlidersHorizontal className="size-4 text-primary" aria-hidden />
-              {results.length} {results.length === 1 ? "room" : "rooms"}{" "}
+              {results.length} room {results.length === 1 ? "type" : "types"}{" "}
               available
-              <span className="font-normal text-muted">
-                · {nightsBetween(checkIn, checkOut)}{" "}
-                {nightsBetween(checkIn, checkOut) === 1 ? "night" : "nights"}
-              </span>
             </p>
-            <Badge tone="success">Instant confirmation</Badge>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone="success">Instant confirmation</Badge>
+              <Badge tone="neutral">
+                {nightsBetween(checkIn, checkOut)} nights
+              </Badge>
+            </div>
           </div>
           <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {results.map(({ roomType, property, availableCount, total }) => {
@@ -130,11 +146,13 @@ export function SearchResultsView() {
                   nightlyRate={roomType.baseRate}
                   total={total}
                   action={
-                    <div className="flex w-full flex-col gap-1.5 sm:w-auto">
+                    <div className="flex flex-col gap-1.5">
                       <Link
                         href={`/book/${roomType.id}?${new URLSearchParams({
                           checkIn,
                           checkOut,
+                          adults: String(adults),
+                          children: String(children),
                         }).toString()}`}
                         className={buttonStyles({
                           variant: "primary",
@@ -143,7 +161,7 @@ export function SearchResultsView() {
                       >
                         Reserve
                       </Link>
-                      <p className="text-center text-[10px] text-muted sm:text-right">
+                      <p className="text-right text-[10px] text-muted">
                         or {formatCurrency(deposit)} deposit
                       </p>
                     </div>
@@ -158,7 +176,7 @@ export function SearchResultsView() {
           <EmptyState
             icon={<Search className="size-4" aria-hidden />}
             title="No rooms available for these dates"
-            description="Try different dates or another property. Rooms held by another booking are not shown."
+            description="Try different dates, a larger property, or fewer guests. Rooms held by another booking are not shown."
             action={
               <Link href="/properties" className={buttonStyles({ size: "sm" })}>
                 Browse properties
@@ -168,10 +186,16 @@ export function SearchResultsView() {
         </div>
       )}
 
-      <p className="mt-8 flex items-center gap-1.5 text-[11px] text-muted">
-        <CalendarDays className="size-3.5" aria-hidden />
-        Check-out day is free for the next arrival
-      </p>
+      <div className="mt-8 flex flex-wrap items-center gap-4 rounded-card border border-line bg-surface/60 px-4 py-3 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <Users className="size-3.5" aria-hidden />
+          Room capacity includes adults and children
+        </span>
+        <span className="flex items-center gap-1.5">
+          <CalendarDays className="size-3.5" aria-hidden />
+          Check-out day is free for the next arrival
+        </span>
+      </div>
     </PublicContainer>
   );
 }

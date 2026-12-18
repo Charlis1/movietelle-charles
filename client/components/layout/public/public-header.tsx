@@ -7,16 +7,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 
-/**
- * `match` lists the route prefixes that mark a link as the current page.
- * Prefixes must not overlap so at most one link is active at a time.
- * Routes not listed (e.g. `/`, `/booking/confirmation/*`) activate nothing.
- */
 const links = [
   {
     href: "/search",
     label: "Rooms",
-    match: ["/search", "/book"],
     headline: "Boutique suites, studios & bunk rooms",
     description:
       "Book by the hour or overnight with instant online registration and smart-lock access.",
@@ -26,7 +20,6 @@ const links = [
   {
     href: "/properties",
     label: "Properties",
-    match: ["/properties"],
     headline: "24/7 self-check-in locations in Cebu",
     description:
       "Located in Maribago, Mactan — steps from resorts, dining, and the airport.",
@@ -36,7 +29,6 @@ const links = [
   {
     href: "/check-in",
     label: "Check-in",
-    match: ["/check-in", "/check-out", "/qr"],
     headline: "Skip the front desk completely",
     description:
       "Upload your ID online before arrival and receive your personal smart-lock door code.",
@@ -67,27 +59,16 @@ export function PublicHeader({
 function RoutedPublicHeader({ reserveSpace }: { reserveSpace: boolean }) {
   const pathname = usePathname();
   return (
-    <PublicHeaderContent
-      pathname={pathname}
-      reserveSpace={reserveSpace}
-      activeHref={getActiveNavHref(pathname)}
-    />
+    <PublicHeaderContent pathname={pathname} reserveSpace={reserveSpace} />
   );
 }
 
 function PublicHeaderContent({
   pathname,
   reserveSpace,
-  activeHref,
 }: {
   pathname: string | null;
   reserveSpace: boolean;
-  /**
-   * Active nav link. Omitted (unknown) in the Suspense fallback, so the
-   * fallback shows no highlight and never mounts the underline: that keeps it
-   * from clearing the remembered underline position mid-navigation.
-   */
-  activeHref?: string | null;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
@@ -166,10 +147,6 @@ function PublicHeaderContent({
                   <Link
                     key={link.href}
                     href={link.href}
-                    aria-current={link.href === activeHref ? "page" : undefined}
-                    // Close the hover panel on navigation, like the links
-                    // inside the panel already do.
-                    onClick={() => setHoveredNav(null)}
                     onMouseEnter={() =>
                       setHoveredNav(
                         link.label === "Check-in" ? null : link.label,
@@ -180,13 +157,11 @@ function PublicHeaderContent({
                         link.label === "Check-in" ? null : link.label,
                       )
                     }
-                    className={cn(
-                      "inline-flex items-center gap-1 transition-colors hover:text-white",
-                      link.href === activeHref && "text-[#FAF7F2]",
-                      hoveredNav === link.label && "text-white",
-                    )}
+                    className={`inline-flex items-center gap-1 transition-colors hover:text-white ${
+                      hoveredNav === link.label ? "text-white" : ""
+                    }`}
                   >
-                    <span data-nav-label>{link.label}</span>
+                    <span>{link.label}</span>
                     {link.label !== "Check-in" ? (
                       <ChevronRight
                         aria-hidden="true"
@@ -199,9 +174,6 @@ function PublicHeaderContent({
                     ) : null}
                   </Link>
                 ))}
-                {activeHref !== undefined ? (
-                  <DesktopUnderline activeHref={activeHref} />
-                ) : null}
               </nav>
 
               <Link
@@ -251,15 +223,6 @@ function PublicHeaderContent({
                                 onClick={() => setMobileOpen(false)}
                                 className="text-lg font-medium text-canvas/80 hover:text-white"
                               >
-                                <span
-                                  aria-hidden
-                                  className={cn(
-                                    "size-1.5 shrink-0 rounded-full",
-                                    link.href === activeHref
-                                      ? "bg-[#D2A09F]"
-                                      : "bg-transparent",
-                                  )}
-                                />
                                 {link.label}
                               </Link>
                               {isAccordion ? (

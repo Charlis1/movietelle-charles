@@ -17,40 +17,63 @@ export default function HomePage() {
 
       <section
         id="why-book-direct"
-        className="relative border-y border-line bg-[#FBF8F5]"
+        className="border-y border-line bg-surface/60"
       >
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div
-            className="absolute inset-0 opacity-60"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 1px 1px rgba(92, 58, 58, 0.07) 1px, transparent 0)",
-              backgroundSize: "24px 24px",
-            }}
-          />
-          <div className="absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-          <div className="absolute top-10 -left-10 h-52 w-52 rounded-full bg-[#D2A09F]/20 blur-3xl" />
-          <div className="absolute -right-10 bottom-8 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
-        </div>
-        <PublicContainer padding={false} className="relative py-16">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="inline-flex items-center rounded-full border border-primary/15 bg-primary/[0.06] px-3 py-1 text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
+        <PublicContainer
+          padding={false}
+          className="grid gap-8 py-16 lg:grid-cols-[0.85fr_1.15fr]"
+        >
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
               Why book direct
             </p>
-            <h2 className="mt-4 text-balance text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
-              Everything for your stay,{" "}
-              <span className="font-heading font-medium italic text-primary">
-                in one place
-              </span>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+              A simpler way to arrive
             </h2>
-            <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-muted sm:text-[15px]">
-              See what&apos;s available now, get confirmed instantly, and handle
-              check-in from your phone&mdash;with a local team ready when you
-              need them.
+            <p className="mt-3 max-w-md text-sm leading-6 text-muted">
+              One booking, one confirmation, and a guest portal that stays with
+              you from reservation to check-out.
             </p>
           </div>
-          <div className="mt-10">
-            <DirectBookingBenefits />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[
+              {
+                icon: CalendarCheck,
+                title: "Real-time availability",
+                text: "See the room types that can actually accommodate your dates and party.",
+              },
+              {
+                icon: CircleCheck,
+                title: "Instant confirmation",
+                text: "A booking reference and guest portal link are created the moment payment succeeds.",
+              },
+              {
+                icon: KeyRound,
+                title: "Self check-in",
+                text: "Complete your pre-arrival details, then follow the property's arrival instructions.",
+              },
+              {
+                icon: MapPin,
+                title: "Local people",
+                text: "Your confirmation includes the property manager's contact details.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-card border border-line bg-surface p-5 shadow-subtle"
+                >
+                  <Icon className="size-4 text-primary" aria-hidden />
+                  <p className="mt-3 text-sm font-semibold text-ink">
+                    {item.title}
+                  </p>
+                  <p className="mt-1 text-xs leading-6 text-muted">
+                    {item.text}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </PublicContainer>
       </section>
