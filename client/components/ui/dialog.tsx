@@ -4,6 +4,7 @@ import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { cn } from "@/lib/cn";
 import { X } from "lucide-react";
 import { useId, useRef } from "react";
+import { createPortal } from "react-dom";
 
 export function Dialog({
   open,
@@ -28,7 +29,7 @@ export function Dialog({
   const closeRef = useRef<HTMLButtonElement>(null);
   useOverlayFocus(open, onClose, panelRef, closeRef);
 
-  if (!open) {
+  if (!open || typeof document === "undefined") {
     return null;
   }
 
@@ -38,7 +39,7 @@ export function Dialog({
     lg: "max-w-3xl",
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
       <button
         type="button"
@@ -55,7 +56,7 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "relative m-0 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-raised",
+          "relative m-0 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-card border border-line bg-surface p-0 shadow-raised",
           widths[size],
         )}
       >
@@ -92,6 +93,7 @@ export function Dialog({
           </div>
         ) : null}
       </dialog>
-    </div>
+    </div>,
+    document.body,
   );
 }
