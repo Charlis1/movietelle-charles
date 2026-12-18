@@ -333,7 +333,7 @@ function PublicHeaderContent({
                         <Link
                           href={activeNav.href}
                           onClick={() => setHoveredNav(null)}
-                          className="mt-2.5 inline-flex items-center gap-1 bg-linear-to-r from-primary to-primary bg-size[0%_1px] bg-bottom-left bg-no-repeat pb-0.5 text-xs font-semibold text-primary transition-[color,background-size] duration-300 hover:bg-size-[100%_1px] hover:text-white"
+                          className="mt-2.5 inline-flex items-center gap-1 bg-linear-to-r from-primary to-primary bg-size-[0%_1px] bg-bottom-left bg-no-repeat pb-0.5 text-xs font-semibold text-primary transition-[color,background-size] duration-300 hover:bg-size-[100%_1px] hover:text-white"
                         >
                           <span>{activeNav.cta}</span>
                           <ChevronRight
