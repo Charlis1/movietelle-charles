@@ -9,7 +9,6 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -43,6 +42,8 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
+import { DetailRow as DetailLine } from "@/components/ui/detail-list";
+import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -178,23 +179,6 @@ function ReservationStayEditDialog({
         <p className="mt-3 text-xs leading-5 text-danger">{error}</p>
       ) : null}
     </Dialog>
-  );
-}
-
-function DetailLine({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-line py-2.5 last:border-0">
-      <p className="text-xs text-muted">{label}</p>
-      <div className="max-w-[65%] text-right text-xs font-medium text-ink">
-        {value}
-      </div>
-    </div>
   );
 }
 
@@ -334,7 +318,14 @@ export function ReservationsView({
             className="w-full lg:w-72"
           />
         </div>
-        {list.totalItems ? (
+        {list.error ? (
+          <ListErrorState
+            title="Could not load reservations"
+            error={list.error}
+            fallbackDescription="Something went wrong while fetching reservations."
+            onRetry={() => void list.refetch()}
+          />
+        ) : list.totalItems ? (
           <>
             <Table>
               <Thead>
@@ -426,10 +417,18 @@ export function ReservationsView({
             />
           </>
         ) : (
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No reservations match"
-            description="Adjust the filters or search for a different booking reference or guest."
+          <DataEmptyState
+            hasFilters={Boolean(query.trim()) || status !== "all"}
+            onResetFilters={() => {
+              setQuery("");
+              setStatus("all");
+            }}
+            emptyIcon={<CalendarDays className="size-4" aria-hidden />}
+            emptyTitle="No reservations yet"
+            emptyDescription="New bookings will appear here once guests complete checkout."
+            filteredIcon={<Search className="size-4" aria-hidden />}
+            filteredTitle="No reservations match"
+            filteredDescription="Adjust the filters or search for a different booking reference or guest."
           />
         )}
       </Card>

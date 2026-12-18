@@ -7,7 +7,7 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatCard } from "@/components/ui/stat-card";
+import { StatCard, StatCardGroup } from "@/components/ui/stat-card";
 import {
   ArrowRight,
   CircleCheck,
@@ -77,7 +77,7 @@ export function CheckInPageView() {
         }
       />
 
-      <Card className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
+      <StatCardGroup columns={4}>
         <StatCard
           compact
           label="Needs attention"
@@ -106,7 +106,7 @@ export function CheckInPageView() {
           icon={ShieldCheck}
           tone="info"
         />
-      </Card>
+      </StatCardGroup>
 
       <Card>
         <CardHeader>

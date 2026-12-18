@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/drawer";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -535,7 +535,14 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
             className="w-full sm:w-64"
           />
         </div>
-        {list.totalItems ? (
+        {list.error ? (
+          <ListErrorState
+            title="Could not load guests"
+            error={list.error}
+            fallbackDescription="Something went wrong while fetching guests."
+            onRetry={() => void list.refetch()}
+          />
+        ) : list.totalItems ? (
           <>
             <Table>
               <Thead>
@@ -626,10 +633,17 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
             />
           </>
         ) : (
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No guests found"
-            description="Adjust the identity filter, search term, or property scope."
+          <DataEmptyState
+            hasFilters={Boolean(query.trim()) || idStatus !== "all"}
+            onResetFilters={() => {
+              setQuery("");
+              setIdStatus("all");
+            }}
+            emptyTitle="No guests yet"
+            emptyDescription="Guest profiles will appear here after their first booking."
+            filteredIcon={<Search className="size-4" aria-hidden />}
+            filteredTitle="No guests found"
+            filteredDescription="Adjust the identity filter, search term, or property scope."
           />
         )}
       </Card>

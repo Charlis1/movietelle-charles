@@ -403,62 +403,73 @@ export function CalendarView() {
         <CardHeader>
           <CardTitle>Upcoming movement</CardTitle>
         </CardHeader>
-        <Table>
-          <Thead>
-            <tr>
-              <Th>Date</Th>
-              <Th>Movement</Th>
-              <Th>Guest</Th>
-              <Th>Property</Th>
-              <Th>Status</Th>
-              <Th className="text-right">Open</Th>
-            </tr>
-          </Thead>
-          <Tbody>
-            {scopedReservations
-              .filter(
-                (reservation) =>
-                  reservation.checkIn >= todayValue &&
-                  reservation.checkIn <=
-                    new Date(Date.UTC(view.year, view.month + 1, 0))
-                      .toISOString()
-                      .slice(0, 10),
-              )
-              .toSorted((a, b) => a.checkIn.localeCompare(b.checkIn))
-              .slice(0, 6)
-              .map((reservation) => {
-                const enriched = enrichReservation(data, reservation);
-                return (
-                  <Tr key={reservation.id}>
-                    <Td className="text-[13px] text-ink">
-                      {formatDate(reservation.checkIn)}
-                    </Td>
-                    <Td>
-                      <Badge tone="success">Arrival</Badge>
-                    </Td>
-                    <Td className="text-[13px] text-ink">
-                      {enriched?.guest.fullName ?? "—"}
-                    </Td>
-                    <Td className="text-[13px] text-muted">
-                      {enriched?.property.name ?? "—"} ·{" "}
-                      {enriched?.room.name ?? ""}
-                    </Td>
-                    <Td>
-                      <StatusBadge status={reservation.operationalStatus} />
-                    </Td>
-                    <Td className="text-right">
-                      <Link
-                        href={`/reservations?reservation=${reservation.id}`}
-                        className="text-xs font-medium text-primary hover:underline"
-                      >
-                        View
-                      </Link>
-                    </Td>
-                  </Tr>
-                );
-              })}
-          </Tbody>
-        </Table>
+        {(() => {
+          const upcoming = scopedReservations
+            .filter(
+              (reservation) =>
+                reservation.checkIn >= todayValue &&
+                reservation.checkIn <=
+                  new Date(Date.UTC(view.year, view.month + 1, 0))
+                    .toISOString()
+                    .slice(0, 10),
+            )
+            .toSorted((a, b) => a.checkIn.localeCompare(b.checkIn))
+            .slice(0, 6);
+
+          return upcoming.length ? (
+            <Table>
+              <Thead>
+                <tr>
+                  <Th>Date</Th>
+                  <Th>Movement</Th>
+                  <Th>Guest</Th>
+                  <Th>Property</Th>
+                  <Th>Status</Th>
+                  <Th className="text-right">Open</Th>
+                </tr>
+              </Thead>
+              <Tbody>
+                {upcoming.map((reservation) => {
+                  const enriched = enrichReservation(data, reservation);
+                  return (
+                    <Tr key={reservation.id}>
+                      <Td className="text-[13px] text-ink">
+                        {formatDate(reservation.checkIn)}
+                      </Td>
+                      <Td>
+                        <Badge tone="success">Arrival</Badge>
+                      </Td>
+                      <Td className="text-[13px] text-ink">
+                        {enriched?.guest.fullName ?? "—"}
+                      </Td>
+                      <Td className="text-[13px] text-muted">
+                        {enriched?.property.name ?? "—"} ·{" "}
+                        {enriched?.room.name ?? ""}
+                      </Td>
+                      <Td>
+                        <StatusBadge status={reservation.operationalStatus} />
+                      </Td>
+                      <Td className="text-right">
+                        <Link
+                          href={`/reservations?reservation=${reservation.id}`}
+                          className="text-xs font-medium text-primary hover:underline"
+                        >
+                          View
+                        </Link>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </Tbody>
+            </Table>
+          ) : (
+            <EmptyState
+              icon={<CalendarDays className="size-4" aria-hidden />}
+              title="No upcoming arrivals this month"
+              description="Arrivals scheduled for the rest of this month will appear here."
+            />
+          );
+        })()}
       </Card>
 
       <div className="flex items-center justify-center gap-2 text-[11px] text-muted">
