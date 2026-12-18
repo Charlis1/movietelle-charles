@@ -199,7 +199,6 @@ export function RegistrationWizard({ token }: { token: string }) {
           }
         }
       } catch {
-        // Ignore an unreadable draft and continue with server-side values.
       }
       reset(initial);
       setInitialized(true);
@@ -218,7 +217,6 @@ export function RegistrationWizard({ token }: { token: string }) {
           JSON.stringify({ values, step }),
         );
       } catch {
-        // Storage may be unavailable; the in-memory form still works.
       }
     };
     const timer = window.setTimeout(saveDraft, 350);
@@ -250,7 +248,6 @@ export function RegistrationWizard({ token }: { token: string }) {
     try {
       window.localStorage.removeItem(draftKey(normalizedToken));
     } catch {
-      // Storage may be unavailable; reset the in-memory form regardless.
     }
     if (guest && reservation) {
       reset(buildRegistrationValues({ guest, reservation }));
@@ -289,15 +286,10 @@ export function RegistrationWizard({ token }: { token: string }) {
     try {
       window.localStorage.removeItem(draftKey(normalizedToken));
     } catch {
-      // Storage may be unavailable; submission already succeeded.
     }
     setSubmitted(true);
   });
 
-  // Keep one stable button type for the whole wizard. Switching a button from
-  // type="button" to type="submit" between mousedown and mouseup lets the
-  // browser submit the form from the replacement element, so the final step
-  // calls the RHF handler directly instead.
   const onPrimaryAction = useCallback(
     (event?: React.SyntheticEvent) => {
       event?.preventDefault();

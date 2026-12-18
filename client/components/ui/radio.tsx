@@ -8,7 +8,6 @@ export interface RadioProps
   description?: React.ReactNode;
 }
 
-/** Standard radio control with the same label, description, and focus rules. */
 export function Radio({
   label,
   description,
@@ -42,11 +41,6 @@ export function Radio({
   );
 }
 
-/**
- * Selectable card used for a small set of mutually exclusive options such as
- * payment method choices. The caller owns the selected state so the card works
- * with both controlled forms and React Hook Form.
- */
 export function RadioCard({
   selected,
   label,

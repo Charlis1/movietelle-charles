@@ -42,7 +42,6 @@ export interface PaginationProps {
   className?: string;
 }
 
-/** Table/card footer with page navigation, a range summary, and page sizing. */
 export function Pagination({
   page,
   totalPages,

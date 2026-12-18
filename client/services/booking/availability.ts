@@ -32,7 +32,6 @@ export interface StayValidation {
   message?: string;
 }
 
-/** ISO date strings compare lexicographically, which is enough here. */
 export function stayOverlaps(
   firstCheckIn: string,
   firstCheckOut: string,
@@ -46,7 +45,6 @@ function isCalendarDate(value: string): boolean {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
   }
-  // Parsing can roll impossible dates such as February 30 into March.
   const date = new Date(value);
   return (
     !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
@@ -93,10 +91,6 @@ export function isReservationBlocking(reservation: Reservation): boolean {
   return !["cancelled", "expired"].includes(reservation.operationalStatus);
 }
 
-/**
- * A physical room is blocked when it is out of service, already reserved for
- * overlapping dates, or held by another active booking session.
- */
 export function isPhysicalRoomAvailable(
   data: AppData,
   roomId: string,

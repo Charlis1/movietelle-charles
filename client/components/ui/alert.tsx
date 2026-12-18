@@ -24,10 +24,6 @@ const defaultIcons = {
   danger: CircleAlert,
 } as const;
 
-/**
- * Shared inline feedback pattern for notes, validation summaries, permission
- * explanations, and success messages. Toasts remain the transient counterpart.
- */
 export function Alert({
   tone = "info",
   title,

@@ -84,7 +84,6 @@ export function AdminLiveSync() {
                   await subscription.renew(replacement);
                 }
               } catch {
-                // Snapshot polling still works via manual desk actions; reconnect on next mount.
               } finally {
                 renewing = false;
               }
@@ -112,7 +111,6 @@ export function AdminLiveSync() {
         subscription = client.subscribe(sealed);
         attachListener(subscription);
       } catch {
-        // Realtime is optional; desk data stays correct after explicit actions.
       }
     };
 

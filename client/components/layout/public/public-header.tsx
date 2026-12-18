@@ -51,15 +51,8 @@ const FLOATING_PILL_SHADOW = "0 14px 36px rgba(28, 23, 23, 0.24)";
 export function PublicHeader({
   reserveSpace = false,
 }: {
-  /**
-   * Reserve in-flow height for the fixed header (PublicShell). The guest
-   * shell renders this header too but reserves its own padding instead, so
-   * the spacer must stay off there to avoid double clearance.
-   */
   reserveSpace?: boolean;
 }) {
-  // usePathname() is only available at runtime, so the route-aware header
-  // streams in behind Suspense; the prerendered fallback matches the homepage.
   return (
     <Suspense
       fallback={
@@ -119,7 +112,6 @@ function PublicHeaderContent({
           onMouseLeave={() => setHoveredNav(null)}
           className="pointer-events-auto relative flex w-full items-start justify-center md:w-auto"
         >
-          {/* Floating glass pill (static layout — no scroll-driven morph) */}
           <motion.div
             style={{
               backgroundColor: mobileOpen
@@ -347,7 +339,6 @@ function PublicHeaderContent({
                 </motion.div>
               ) : null}
             </AnimatePresence>
-            {/* Desktop Hover Info Morph (inside pill) */}
             <AnimatePresence initial={false}>
               {activeNav && !mobileOpen ? (
                 <motion.div

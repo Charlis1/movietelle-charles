@@ -1,6 +1,5 @@
 import { env } from "./env.js";
 
-/** When true, admin snapshot/staff/admin-resource routes require a valid JWT. */
 export function isAdminAuthRequired(): boolean {
   const flag = process.env.ADMIN_AUTH_REQUIRED?.trim().toLowerCase();
   if (flag === "true") {

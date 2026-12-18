@@ -1,8 +1,3 @@
-/**
- * Summary section used by the registration review step. It owns the shared
- * header, edit affordance, and divider treatment so every reviewed group looks
- * and behaves the same.
- */
 export function ReviewSection({
   title,
   onEdit,

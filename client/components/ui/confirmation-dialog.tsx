@@ -5,10 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { CircleAlert } from "lucide-react";
 
-/**
- * Shared destructive-confirmation overlay. Features provide the consequence
- * copy and the action to run; focus management and footer layout stay shared.
- */
 export function ConfirmationDialog({
   open,
   onClose,

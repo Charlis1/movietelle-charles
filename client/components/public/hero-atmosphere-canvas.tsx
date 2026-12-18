@@ -1,8 +1,3 @@
-/**
- * Zero-JS GPU-composited Blush Atelier atmospheric light veils.
- * Replaces the 60fps canvas repaint loop that caused compositor thrashing
- * underneath frosted-glass backdrop-blur layers.
- */
 export function HeroAtmosphereCanvas() {
   return (
     <div

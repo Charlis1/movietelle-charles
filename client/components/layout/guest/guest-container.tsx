@@ -9,10 +9,6 @@ const widths = {
 
 export type GuestContainerWidth = keyof typeof widths;
 
-/**
- * Shared content container for the guest portal. The portal is intentionally
- * narrower and calmer than the public booking website.
- */
 export function GuestContainer({
   children,
   width = "default",

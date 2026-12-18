@@ -24,11 +24,6 @@ function subscribe(callback: () => void): () => void {
   return () => window.clearInterval(timer);
 }
 
-/**
- * A coarse clock for hold expiry checks. Availability and payment operations
- * still compare the real timestamp at the moment they run; this value only
- * refreshes what the page displays and recalculates.
- */
 export function useNow(): string {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

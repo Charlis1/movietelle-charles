@@ -1,9 +1,5 @@
 import { cn } from "@/lib/cn";
 
-/**
- * Shared key/value presentation used by reservation, guest, and confirmation
- * summaries. It replaces several near-identical local DetailLine components.
- */
 export function DetailList({
   children,
   className,
