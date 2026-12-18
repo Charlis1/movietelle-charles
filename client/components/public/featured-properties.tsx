@@ -36,13 +36,15 @@ export function FeaturedProperties() {
           </p>
           <Link
             href="/properties"
-            className="group mt-5 inline-flex items-center gap-2 text-base font-semibold text-primary transition-colors hover:text-primary/80"
+            className="group mt-5 inline-flex h-11 items-center gap-3 rounded-control border border-primary/20 bg-primary/[0.07] px-4 text-sm font-semibold text-primary shadow-subtle transition-[gap,background-color,border-color,transform] hover:gap-4 hover:border-primary/35 hover:bg-primary/12 active:translate-y-px"
           >
             All properties
-            <ArrowRight
-              className="size-4 transition-transform duration-200 group-hover:translate-x-1"
-              aria-hidden
-            />
+            <span className="flex size-7 items-center justify-center rounded-full border border-primary/20 bg-surface/70 transition-colors duration-200 group-hover:border-primary/35 group-hover:bg-surface">
+              <ArrowRight
+                className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </span>
           </Link>
         </div>
 
