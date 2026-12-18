@@ -9,7 +9,6 @@ import type {
   Room,
 } from "@/types/domain";
 
-/** Contract for the Express + TypeScript API. */
 export interface CheckInContext {
   reservation: Reservation;
   guest: Guest;

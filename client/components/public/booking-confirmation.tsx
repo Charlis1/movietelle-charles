@@ -174,7 +174,6 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
     try {
       await navigator.clipboard.writeText(link);
     } catch {
-      // Clipboard access can be blocked; the link below remains selectable.
     }
   };
 

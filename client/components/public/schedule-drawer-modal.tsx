@@ -36,10 +36,8 @@ export interface HeroLocation {
   }[];
 }
 
-// Open 24/7 — every hour of the selected day is listed.
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const AUTOPLAY_MS = 4000;
-/** Shared section-label style so the Location and Room type pickers match. */
 const PICKER_LABEL_CLASS =
   "text-xs font-medium tracking-[0.14em] text-canvas/45 uppercase";
 
@@ -59,9 +57,6 @@ export function ScheduleDrawerModal({
   onClose: () => void;
   location: HeroLocation;
 }) {
-  // Mandated multi-select split: coarse pointers (touch/mobile) toggle by
-  // tap only — drag-painting fights sheet scrolling there — while fine
-  // pointers (web/desktop) keep tap + drag-paint.
   const coarsePointer = useSyncExternalStore(
     (onStoreChange) => {
       const query = window.matchMedia("(pointer: coarse)");
@@ -74,8 +69,6 @@ export function ScheduleDrawerModal({
   const [selectedRoomId, setSelectedRoomId] = useState(
     location.rooms[0]?.id ?? "",
   );
-  // Multi-select: committed hour set, plus a drag preview computed from a
-  // snapshot (base) so tap toggles and drag-paint both work across ranges.
   const [selectedSlots, setSelectedSlots] = useState<ReadonlySet<number>>(
     new Set(),
   );
@@ -126,9 +119,6 @@ export function ScheduleDrawerModal({
     setImageIndex(nextIndex % images.length);
   };
 
-  // Autoplay the photo carousel while the drawer is open: advance every
-  // AUTOPLAY_MS since the last manual navigation, pausing on hover/focus
-  // or when the user prefers reduced motion.
   useEffect(() => {
     if (!open || carouselPaused || reduceMotion || images.length <= 1) return;
     lastInteractionRef.current = Date.now();
@@ -141,8 +131,6 @@ export function ScheduleDrawerModal({
     return () => window.clearInterval(id);
   }, [open, carouselPaused, reduceMotion, images.length]);
 
-  // Effective selection: committed slots with the active drag range applied
-  // (add paints in, remove paints out, always skipping booked/past hours).
   const selectedHours = useMemo(() => {
     const base = dragBase ?? selectedSlots;
     if (dragStart === null || dragEnd === null) {
@@ -167,10 +155,6 @@ export function ScheduleDrawerModal({
     nowHour,
   ]);
 
-  // Commit the drag preview on pointer-up (fine pointers); a plain click is
-  // a one-hour drag, so it toggles that slot via the add/remove mode.
-  // pointercancel (scroll takeover) commits the same way instead of leaving
-  // a stuck drag state behind.
   useEffect(() => {
     if (!open) return;
     const commitDrag = () => {
@@ -207,7 +191,6 @@ export function ScheduleDrawerModal({
     setIsDragging(false);
   };
 
-  // Contiguous ranges for the estimate summary, e.g. ["10:00 AM – 12:00 PM", ...]
   const slotRanges = useMemo(() => {
     const ranges: [number, number][] = [];
     for (const hour of selectedHours) {
@@ -241,7 +224,6 @@ export function ScheduleDrawerModal({
           className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-end gap-3 p-0 lg:flex-row lg:items-stretch lg:justify-between lg:p-5 lg:pt-20"
           aria-label={`Room schedule for ${location.name}, open 24/7`}
         >
-          {/* Subtle click-outside backdrop inside the hero */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -251,7 +233,6 @@ export function ScheduleDrawerModal({
             className="pointer-events-auto absolute inset-0 bg-ink/25 backdrop-blur-[2px]"
           />
 
-          {/* LEFT SLIDE-IN PANEL (Mobile: bottom sheet 3/4 height, no liquid glass; Desktop: Left Schedule Panel) */}
           <motion.aside
             initial={isMobile ? { y: "100%" } : { x: "-108%", opacity: 0 }}
             animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
@@ -265,7 +246,6 @@ export function ScheduleDrawerModal({
           >
             <div className="scrollbar-dark flex flex-1 flex-col justify-between overflow-y-auto rounded-t-3xl rounded-b-none border-0 bg-ink p-4 text-left text-canvas shadow-inner sm:p-5 lg:rounded-2xl lg:border lg:border-white/12 lg:bg-ink/95">
               <div>
-                {/* Mobile drag handle */}
                 <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 lg:hidden" />
 
                 <div className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center justify-between gap-3 rounded-t-3xl bg-ink px-4 pt-4 pb-2 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5 lg:static lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0">
@@ -286,7 +266,6 @@ export function ScheduleDrawerModal({
                   Select hours to estimate your stay
                 </h2>
 
-                {/* Mobile-only Tab Switcher: Schedule | Photos */}
                 <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/8 p-1 lg:hidden">
                   <button
                     type="button"
@@ -312,8 +291,6 @@ export function ScheduleDrawerModal({
                   </button>
                 </div>
 
-                {/* Room type picker — equal-width cells, uniform with the
-                    date picker below (same label, height, radius, tokens). */}
                 <div className="mt-3.5">
                   <p className={PICKER_LABEL_CLASS}>Room type</p>
                   <div
@@ -354,7 +331,6 @@ export function ScheduleDrawerModal({
                   </div>
                 </div>
 
-                {/* Mobile Photos View (when Photos tab active on < lg) */}
                 {mobileTab === "photos" ? (
                   <div
                     className="mt-4 lg:hidden"
@@ -429,7 +405,6 @@ export function ScheduleDrawerModal({
                   </div>
                 ) : null}
 
-                {/* Drag-to-Select Multi-Box Hourly Grid (always visible on lg+, toggled on mobile) */}
                 <div
                   className={`mt-4 ${mobileTab === "photos" ? "hidden lg:block" : "block"}`}
                 >
@@ -481,9 +456,6 @@ export function ScheduleDrawerModal({
                             setDragEnd(hour);
                           }}
                           onClick={(event: MouseEvent<HTMLButtonElement>) => {
-                            // Coarse pointers (mobile/touch) always tap-to-toggle so
-                            // sheet scrolling is unobstructed; fine pointers use drag
-                            // above, with detail === 0 for keyboard activation.
                             if (
                               (coarsePointer || event.detail === 0) &&
                               !isUnavailable
@@ -515,7 +487,6 @@ export function ScheduleDrawerModal({
                 </div>
               </div>
 
-              {/* Auto-Estimation Footer */}
               <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-3.5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -570,7 +541,6 @@ export function ScheduleDrawerModal({
             </div>
           </motion.aside>
 
-          {/* RIGHT SLIDE-IN PANEL: Frosted-Glass Paired Image Carousel (matches search room container) */}
           <motion.aside
             initial={{ x: "108%", opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
@@ -656,7 +626,6 @@ export function ScheduleDrawerModal({
               ) : null}
             </div>
 
-            {/* Frosted-Glass Thumbnail Strip */}
             {images.length > 1 ? (
               <div className="mt-2.5 grid grid-cols-3 gap-2">
                 {images.map((img, idx) => (

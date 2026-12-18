@@ -264,8 +264,6 @@ export function applyAction(data: AppData, action: DataAction): AppData {
         (item) => item.id === action.attemptId,
       );
       const hold = data.bookingHolds.find((item) => item.id === action.holdId);
-      // Idempotency and state-layer inventory guard. A confirmation can never
-      // be written twice or for a hold/room that is no longer available.
       if (
         !attempt ||
         attempt.reservationId ||

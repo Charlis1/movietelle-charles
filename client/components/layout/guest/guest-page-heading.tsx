@@ -1,9 +1,5 @@
 import { cn } from "@/lib/cn";
 
-/**
- * Centered page heading shared by every guest portal screen. Previously each
- * screen reimplemented the eyebrow/title/description stack by hand.
- */
 export function GuestPageHeading({
   eyebrow,
   title,

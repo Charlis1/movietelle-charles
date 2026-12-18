@@ -76,8 +76,6 @@ export function Switch({
       } else if (ref) {
         ref.current = element;
       }
-      // React Hook Form sets the initial checkbox state through its ref, so
-      // read the DOM after forwarding it to keep aria-checked in sync.
       if (element) {
         setIsChecked(element.checked);
       }

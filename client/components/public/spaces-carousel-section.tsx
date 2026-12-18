@@ -25,8 +25,6 @@ import {
 
 export type { SpacesCarouselSlide };
 
-// 7 slots: -3 and +3 act as invisible pre-mounted staging buffers so cards
-// always glide in/out smoothly from the edges with zero AnimatePresence glitches.
 const SLOT_OFFSETS = [-3, -2, -1, 0, 1, 2, 3] as const;
 const AUTOPLAY_MS = 4500;
 const DRAG_DEADZONE_PX = 8;
@@ -138,7 +136,6 @@ export function SpacesCarouselSection({
     [stepBy],
   );
 
-  // Clean pointer drag with deadzone so clicks never jiggle or get swallowed
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (event.button !== 0) return;
@@ -215,7 +212,6 @@ export function SpacesCarouselSection({
     [dragX, stepBy],
   );
 
-  // Trackpad horizontal two-finger scroll (never hijacks vertical page scroll)
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -235,8 +231,6 @@ export function SpacesCarouselSection({
     return () => stage.removeEventListener("wheel", onWheel);
   }, [stepBy]);
 
-  // Pause auto-play off-screen OR when the browser tab is hidden/backgrounded
-  // (prevents setTimeout from advancing while requestAnimationFrame springs are throttled)
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
@@ -268,7 +262,6 @@ export function SpacesCarouselSection({
     isTabVisible &&
     !isDragging;
 
-  // Continuous 4.5s auto-play while visible, resetting cleanly after manual interaction
   useEffect(() => {
     if (!autoPlayActive) return;
     const nextStep = step + 1;
@@ -286,7 +279,6 @@ export function SpacesCarouselSection({
       aria-label="Ways to stay in Maribago"
       className="relative isolate flex min-h-svh flex-col justify-between overflow-hidden border-y border-line bg-canvas pt-24 pb-12 sm:pt-28 sm:pb-14 lg:h-svh"
     >
-      {/* Static pure CSS radial veil + minimalist concentric isochrone rings (zero scroll JS) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
@@ -352,7 +344,6 @@ export function SpacesCarouselSection({
         </svg>
       </div>
 
-      {/* Top header row: consistent left pill + headline matching Sections 3 & 4 */}
       <PublicContainer padding={false} className="pb-6 md:pb-4">
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
@@ -387,7 +378,6 @@ export function SpacesCarouselSection({
         </motion.div>
       </PublicContainer>
 
-      {/* Carousel centerpiece: clear 3-tier hierarchy (serif title -> photo -> category/details) */}
       <motion.div
         initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -409,7 +399,6 @@ export function SpacesCarouselSection({
           {activeSlide?.title}
         </motion.h3>
 
-        {/* Critically damped 7-slot coverflow stage (pure 2D GPU transforms to prevent backdrop-blur artifacts) */}
         <div
           ref={stageRef}
           aria-roledescription="carousel"
@@ -507,7 +496,6 @@ export function SpacesCarouselSection({
           </motion.div>
         </div>
 
-        {/* Navigation + stay duration + description + pagination + CTA below carousel */}
         <div
           aria-live={autoPlayActive ? "off" : "polite"}
           aria-atomic="true"
@@ -553,7 +541,6 @@ export function SpacesCarouselSection({
             </p>
           </motion.div>
 
-          {/* Clean pagination pills (no per-frame scaleX loop to keep frosted topbar crisp) */}
           <div
             aria-label="Choose a stay moment"
             className="mt-1 flex items-center"
@@ -595,7 +582,6 @@ export function SpacesCarouselSection({
         </div>
       </motion.div>
 
-      {/* Semantic SSR list so all 6 stay moments remain indexable with full descriptions */}
       <ul className="sr-only">
         {slides.map((slide) => (
           <li key={slide.id}>

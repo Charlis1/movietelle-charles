@@ -44,7 +44,6 @@ adminResourcesRouter.post(
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      // Serialize staff edits for this room before checking for overlaps.
       const room = await client.query(
         "SELECT id FROM rooms WHERE id = $1 FOR UPDATE",
         [roomId],

@@ -1,10 +1,5 @@
 import { cn } from "@/lib/cn";
 
-/**
- * Shared illustrated backdrop used wherever a property or room photo is not
- * available yet. Keeps the gradient treatment identical across property cards,
- * room cards, galleries, and checkout summaries.
- */
 export function PropertyBackdrop({
   accent,
   angle = 140,

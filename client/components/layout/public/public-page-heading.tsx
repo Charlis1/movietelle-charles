@@ -1,10 +1,5 @@
 import { cn } from "@/lib/cn";
 
-/**
- * Editorial page heading used by public booking pages. It intentionally
- * differs from the denser admin PageHeader while keeping the eyebrow, title,
- * description, and action layout consistent across the booking journey.
- */
 export function PublicPageHeading({
   eyebrow,
   title,

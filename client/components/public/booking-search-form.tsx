@@ -51,8 +51,6 @@ export function BookingSearchForm({
     children: initial?.children ?? 0,
   });
   const [error, setError] = useState("");
-  // Dates are derived until the guest edits them. This keeps the form stable
-  // during prerender, when the current day is not yet available.
   const effectiveValues: BookingSearchValues = {
     ...values,
     checkIn: values.checkIn || (today ? addDays(today, 1) : ""),

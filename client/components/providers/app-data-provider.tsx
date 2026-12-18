@@ -163,7 +163,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
         }
       } catch {
-        // Workspace stays empty until the API is reachable.
       }
       if (!cancelled) {
         setReady(true);

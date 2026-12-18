@@ -88,7 +88,6 @@ export function CheckOutFlow({ token }: { token: string }) {
         `movietelle:registration-draft:${normalizedToken}`,
       );
     } catch {
-      // Storage may be unavailable; nothing else to clear.
     }
   }, [normalizedToken]);
 

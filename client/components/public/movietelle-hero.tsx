@@ -278,7 +278,6 @@ export function MovietelleHero() {
       href: `/book/${r.id}`,
     }));
     const baseCards = [...roomCards, ...SPACE_CARDS];
-    // Temporary 20-image test set for horizontal scroll testing
     const extraCards: ShowcaseCard[] = Array.from(
       { length: Math.max(0, 20 - baseCards.length) },
       (_, idx) => {
@@ -308,9 +307,7 @@ export function MovietelleHero() {
 
   return (
     <section className="bg-hero px-3 py-3 sm:px-4 sm:py-4">
-      {/* Full-viewport floating hero card (gutter matches sky tone — no light rim) */}
       <div className="relative mx-auto flex min-h-hero-frame w-full flex-col justify-between overflow-hidden rounded-3xl bg-hero pt-20 shadow-hero transform-[translateZ(0)] sm:rounded-3xl sm:pt-28">
-        {/* Backdrop: oversized fill image so the clip has no hairline rim */}
         <div
           aria-hidden
           className="pointer-events-none absolute -inset-px overflow-hidden rounded-[inherit]"
@@ -333,9 +330,7 @@ export function MovietelleHero() {
           <HeroAtmosphereCanvas />
         </div>
 
-        {/* Center Hero Copy & Inline Expanding Location Picker */}
         <div className="relative mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-5 text-center sm:px-8 sm:py-8">
-          {/* Liquid-Glass Overlay Location Picker (fixed 18px radius = pill when closed, clean card when open) */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -466,7 +461,6 @@ export function MovietelleHero() {
           </motion.p>
         </div>
 
-        {/* Bottom Translucent Glass Frame + Attached Dark Notch Shelf */}
         <motion.div
           initial={{ opacity: 0, y: 36 }}
           animate={{ opacity: 1, y: 0 }}
@@ -475,7 +469,6 @@ export function MovietelleHero() {
         >
           <div className="relative overflow-hidden rounded-t-[22px] sm:rounded-t-[26px]">
             <div className="mx-auto w-full bg-ink p-3 text-left text-canvas shadow-float sm:max-w-3xl sm:rounded-2xl sm:bg-ink/95 sm:p-3.5">
-              {/* Shelf Search Bar + Schedule Modal Trigger */}
               <div className="flex items-center justify-between gap-2.5 border-b border-white/10 pb-2.5 sm:gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5 text-xs text-canvas/60 sm:gap-2">
                   <Search className="size-4 shrink-0 sm:size-3.5" aria-hidden />
@@ -518,7 +511,6 @@ export function MovietelleHero() {
                 </div>
               </div>
 
-              {/* Category Filter Pills + Carousel Controls */}
               <div className="mt-2.5 flex items-center justify-between gap-2 sm:mt-3">
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin sm:pb-0">
                   {CATEGORIES.map((cat) => {
@@ -577,7 +569,6 @@ export function MovietelleHero() {
                 </div>
               </div>
 
-              {/* Horizontal Swipe Carousel on Mobile -> 5-Column Grid on Desktop */}
               <div className="min-h-32 sm:min-h-28">
                 {filteredCards.length === 0 ? (
                   <div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-5 text-xs text-canvas/75">
@@ -643,7 +634,6 @@ export function MovietelleHero() {
           </div>
         </motion.div>
 
-        {/* Lazy-Loaded Left & Right Slide-In Schedule & Frosted-Glass Carousel Panels */}
         {scheduleMounted ? (
           <LazyScheduleDrawerModal
             key={activeLocation.id}

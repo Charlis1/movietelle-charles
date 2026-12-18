@@ -2,11 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-/**
- * Ticks once a second while a hold is active. The booking operations still
- * validate the real expiry timestamp; this only keeps the visible countdown
- * and the UI controls in step with it.
- */
 export function useHoldCountdown(expiresAt: string | null | undefined): number {
   const [now, setNow] = useState(() => Date.now());
 
