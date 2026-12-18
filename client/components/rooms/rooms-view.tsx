@@ -9,7 +9,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu } from "@/components/ui/dropdown";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DataEmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select, Textarea } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -562,10 +562,17 @@ export function RoomsView() {
             />
           </>
         ) : (
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No rooms match"
-            description="Adjust the status or search term to see more rooms."
+          <DataEmptyState
+            hasFilters={Boolean(query.trim()) || status !== "all"}
+            onResetFilters={() => {
+              setQuery("");
+              setStatus("all");
+            }}
+            emptyTitle="No rooms yet"
+            emptyDescription="Rooms added to your properties will appear here."
+            filteredIcon={<Search className="size-4" aria-hidden />}
+            filteredTitle="No rooms match"
+            filteredDescription="Adjust the status or search term to see more rooms."
           />
         )}
       </Card>

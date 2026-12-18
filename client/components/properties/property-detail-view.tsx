@@ -8,7 +8,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatCard } from "@/components/ui/stat-card";
+import { StatCard, StatCardGroup } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
@@ -92,7 +92,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCardGroup columns={4}>
         <StatCard
           compact
           label="Rooms"
@@ -128,7 +128,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
           icon={KeyRound}
           tone="warning"
         />
-      </div>
+      </StatCardGroup>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

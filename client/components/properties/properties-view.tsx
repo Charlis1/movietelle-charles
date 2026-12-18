@@ -6,7 +6,6 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +20,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { DataEmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -221,10 +221,18 @@ export function PropertiesView() {
         </>
       ) : (
         <Card>
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No properties found"
-            description="Try another search term or switch the property scope in the header."
+          <DataEmptyState
+            hasFilters={Boolean(query.trim()) || selectedPropertyId !== "all"}
+            onResetFilters={() => {
+              setQuery("");
+              setSelectedPropertyId("all");
+            }}
+            emptyIcon={<Building2 className="size-4" aria-hidden />}
+            emptyTitle="No properties yet"
+            emptyDescription="Create your first property to start managing rooms and bookings."
+            filteredIcon={<Search className="size-4" aria-hidden />}
+            filteredTitle="No properties found"
+            filteredDescription="Try another search term or switch the property scope in the header."
           />
         </Card>
       )}

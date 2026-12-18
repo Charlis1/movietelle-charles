@@ -9,7 +9,11 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu } from "@/components/ui/dropdown";
-import { EmptyState } from "@/components/ui/empty-state";
+import {
+  DataEmptyState,
+  EmptyState,
+  ListErrorState,
+} from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -442,7 +446,14 @@ export function PaymentsView() {
             className="w-full lg:w-72"
           />
         </div>
-        {list.totalItems ? (
+        {list.error ? (
+          <ListErrorState
+            title="Could not load payments"
+            error={list.error}
+            fallbackDescription="Something went wrong while fetching payments."
+            onRetry={() => void list.refetch()}
+          />
+        ) : list.totalItems ? (
           <>
             <Table>
               <Thead>
@@ -587,10 +598,21 @@ export function PaymentsView() {
             />
           </>
         ) : (
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No payments found"
-            description="Adjust the status, method, search term, or property scope."
+          <DataEmptyState
+            hasFilters={
+              Boolean(query.trim()) || status !== "all" || method !== "all"
+            }
+            onResetFilters={() => {
+              setQuery("");
+              setStatus("all");
+              setMethod("all");
+            }}
+            emptyIcon={<Receipt className="size-4" aria-hidden />}
+            emptyTitle="No payments yet"
+            emptyDescription="Recorded booking payments and balances will appear here."
+            filteredIcon={<Search className="size-4" aria-hidden />}
+            filteredTitle="No payments found"
+            filteredDescription="Adjust the status, method, search term, or property scope."
           />
         )}
       </Card>

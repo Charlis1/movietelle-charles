@@ -25,6 +25,7 @@ import {
   TrendingUp,
   UserCheck,
 } from "lucide-react";
+import { StatCardGroup } from "@/components/ui/stat-card";
 import Link from "next/link";
 import { useMemo } from "react";
 
@@ -138,7 +139,7 @@ export function DashboardView() {
         />
       </div>
 
-      <Card className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <StatCardGroup columns={3}>
         <StatCard
           compact
           label="Pre-registered guests"
@@ -160,7 +161,7 @@ export function DashboardView() {
           icon={CalendarCheck}
           tone="danger"
         />
-      </Card>
+      </StatCardGroup>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">

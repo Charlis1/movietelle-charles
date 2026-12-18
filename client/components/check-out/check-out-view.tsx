@@ -8,11 +8,12 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DetailRow as DetailLine } from "@/components/ui/detail-list";
+import { DataEmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatCard } from "@/components/ui/stat-card";
+import { StatCard, StatCardGroup } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
@@ -43,23 +44,6 @@ const statusTabs = [
   { value: "in_house", label: "In house" },
   { value: "completed", label: "Completed" },
 ];
-
-function DetailLine({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-line py-2.5 last:border-0">
-      <p className="text-xs text-muted">{label}</p>
-      <div className="max-w-[65%] text-right text-xs font-medium text-ink">
-        {value}
-      </div>
-    </div>
-  );
-}
 
 export function CheckOutView() {
   const { data, ready, completeCheckout } = useAppData();
@@ -157,7 +141,7 @@ export function CheckOutView() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <StatCardGroup columns={3}>
         <StatCard
           compact
           label="Due today"
@@ -179,7 +163,7 @@ export function CheckOutView() {
           icon={Check}
           tone="success"
         />
-      </div>
+      </StatCardGroup>
 
       <Card>
         <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -282,10 +266,18 @@ export function CheckOutView() {
             />
           </>
         ) : (
-          <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
-            title="No departures found"
-            description="Try another status tab, property, or search term."
+          <DataEmptyState
+            hasFilters={Boolean(query.trim()) || status !== "all"}
+            onResetFilters={() => {
+              setQuery("");
+              setStatus("all");
+            }}
+            emptyIcon={<LogOut className="size-4" aria-hidden />}
+            emptyTitle="No departures yet"
+            emptyDescription="Checked-in and upcoming departures will appear here."
+            filteredIcon={<Search className="size-4" aria-hidden />}
+            filteredTitle="No departures found"
+            filteredDescription="Try another status tab, property, or search term."
           />
         )}
       </Card>

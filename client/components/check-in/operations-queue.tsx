@@ -6,7 +6,7 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DataEmptyState } from "@/components/ui/empty-state";
 import { SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Progress } from "@/components/ui/progress";
@@ -190,10 +190,18 @@ export function OperationsQueue({
           </Tbody>
         </Table>
       ) : (
-        <EmptyState
-          icon={<Search className="size-4" aria-hidden />}
-          title="No reservations found"
-          description="Try a different search term, status, or property."
+        <DataEmptyState
+          hasFilters={Boolean(query.trim()) || status !== "all"}
+          onResetFilters={() => {
+            setQuery("");
+            setStatus("all");
+          }}
+          emptyIcon={<ClipboardCheck className="size-4" aria-hidden />}
+          emptyTitle="No arrivals in queue"
+          emptyDescription="Upcoming and active reservations will appear here."
+          filteredIcon={<Search className="size-4" aria-hidden />}
+          filteredTitle="No reservations found"
+          filteredDescription="Try a different search term, status, or property."
         />
       )}
       {!compact && rows.length ? (

@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import type { LucideIcon } from "lucide-react";
 
@@ -129,4 +130,30 @@ export function StatCard({
   }
 
   return <div className={cn(base, className)}>{content}</div>;
+}
+
+const groupColumns: Record<2 | 3 | 4, string> = {
+  2: "sm:grid-cols-2 sm:divide-x sm:divide-y-0",
+  3: "sm:grid-cols-3 sm:divide-x sm:divide-y-0",
+  4: "sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4",
+};
+
+/**
+ * Shared card container for `StatCard` items using `compact`.
+ * Ensures compact stat rows always have a surface, border, and dividers.
+ */
+export function StatCardGroup({
+  columns = 3,
+  className,
+  children,
+}: {
+  columns?: 2 | 3 | 4;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card className={cn("grid divide-y divide-line", groupColumns[columns], className)}>
+      {children}
+    </Card>
+  );
 }
