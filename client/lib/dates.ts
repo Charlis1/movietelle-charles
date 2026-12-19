@@ -65,6 +65,12 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
   return Math.max(1, Math.round((end - start) / DAY_MS));
 }
 
+export function calendarDaysUntil(fromDate: string, toDate: string): number {
+  const start = new Date(`${fromDate}T12:00:00Z`).getTime();
+  const end = new Date(`${toDate}T12:00:00Z`).getTime();
+  return Math.max(0, Math.round((end - start) / DAY_MS));
+}
+
 export function isToday(isoDate: string): boolean {
   return isoDate === todayISO();
 }

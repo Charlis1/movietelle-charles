@@ -1,4 +1,4 @@
-import { addDays, nightsBetween } from "@/lib/dates";
+import { addDays, calendarDaysUntil, nightsBetween } from "@/lib/dates";
 import type {
   AppData,
   Guest,
@@ -163,7 +163,8 @@ export function accessEligibility(
     reasons.push("Payment must be cleared.");
   }
   if (conditions.hoursBeforeArrival > 0) {
-    const hoursUntilArrival = nightsBetween(today, reservation.checkIn) * 24;
+    const hoursUntilArrival =
+      calendarDaysUntil(today, reservation.checkIn) * 24;
     if (hoursUntilArrival > conditions.hoursBeforeArrival) {
       reasons.push(
         `Access releases ${conditions.hoursBeforeArrival} hours before arrival.`,

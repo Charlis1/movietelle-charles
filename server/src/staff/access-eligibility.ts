@@ -1,5 +1,5 @@
 import { pool } from "../db.js";
-import { nightsBetween } from "../lib/dates.js";
+import { calendarDaysUntil } from "../lib/dates.js";
 
 type ReleaseConditions = {
   requireRegistrationSubmitted?: boolean;
@@ -52,7 +52,7 @@ export function evaluateAccessEligibility(input: {
     reasons.push("Payment must be cleared.");
   }
   if ((conditions.hoursBeforeArrival ?? 0) > 0 && checkIn) {
-    const hoursUntilArrival = nightsBetween(today, checkIn) * 24;
+    const hoursUntilArrival = calendarDaysUntil(today, checkIn) * 24;
     if (hoursUntilArrival > (conditions.hoursBeforeArrival ?? 0)) {
       reasons.push(
         `Access releases ${conditions.hoursBeforeArrival} hours before arrival.`,
