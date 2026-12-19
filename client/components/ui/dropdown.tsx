@@ -22,15 +22,19 @@ export function DropdownMenu({
   size = "sm",
   align = "right",
   side = "bottom",
+  menuClassName,
+  triggerClassName,
 }: {
   items: DropdownItem[];
-  label?: string;
+  label?: React.ReactNode;
   ariaLabel?: string;
   icon?: React.ReactNode;
   variant?: "secondary" | "ghost" | "outline";
   size?: "sm" | "md" | "icon";
   align?: "left" | "right";
   side?: "top" | "bottom";
+  menuClassName?: string;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -103,6 +107,7 @@ export function DropdownMenu({
       <Button
         variant={variant}
         size={size}
+        className={triggerClassName}
         aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -132,6 +137,7 @@ export function DropdownMenu({
             "absolute z-40 min-w-45 overflow-hidden rounded-control border border-line bg-surface p-1 shadow-raised",
             side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
             align === "right" ? "right-0" : "left-0",
+            menuClassName,
           )}
         >
           {items.map((item, index) => (

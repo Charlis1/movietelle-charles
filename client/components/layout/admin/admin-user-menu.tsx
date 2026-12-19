@@ -3,7 +3,7 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { DropdownMenu } from "@/components/ui/dropdown";
-import { ArrowUpRight, ChevronDown, Settings2 } from "lucide-react";
+import { ArrowUpRight, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export function AdminUserMenu() {
@@ -12,17 +12,28 @@ export function AdminUserMenu() {
   const workspaceName = data.settings.propertyName;
 
   return (
-    <div className="mt-2 flex items-center gap-2.5 rounded-control px-1 py-1.5">
-      <Avatar name={workspaceName} size="sm" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-medium text-ink">{workspaceName}</p>
-        <p className="truncate text-[11px] text-muted">Workspace</p>
-      </div>
+    <div className="mt-2">
       <DropdownMenu
         ariaLabel="Workspace menu"
         variant="ghost"
-        size="icon"
-        icon={<ChevronDown className="size-3.5 text-muted" aria-hidden />}
+        size="sm"
+        side="top"
+        align="left"
+        triggerClassName="h-auto w-full justify-between px-1.5 py-1.5 text-left"
+        menuClassName="w-full min-w-0"
+        label={
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Avatar name={workspaceName} size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-medium text-ink">
+                {workspaceName}
+              </span>
+              <span className="block truncate text-[11px] font-normal text-muted">
+                Workspace
+              </span>
+            </span>
+          </span>
+        }
         items={[
           {
             label: "Settings",
