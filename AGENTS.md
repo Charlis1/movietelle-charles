@@ -62,7 +62,7 @@ curl http://localhost:3001/api/neon/smoke
 
 ## Code Conventions & Common Patterns
 
-- **Formatting:** Biome formatter (root `biome.json`, 2 spaces, width 80, double quotes). **Lint:** oxlint per workspace; Biome linter disabled at root.
+- **Formatting:** Biome formatter (root `biome.json`, 2 spaces, width 80, double quotes); run `format` / `format:check` from repo root only. **Lint:** oxlint per workspace (`client/.oxlintrc.json`, `server/.oxlintrc.json` extend `oxlint.base.json`); Biome linter disabled at root.
 - **Naming:** `kebab-case` files; React components PascalCase; API types in `contracts.ts` / `domain.ts`. Commits: `type(scope): summary` (`feat(api)`, `feat(auth)`, `docs`, …).
 - **Next.js:** Pages in `app/**/page.tsx` stay Server Components; add `"use client"` only on interactive modules. Read Next 16 rules in `client/AGENTS.md` (generated block — don’t strip in dev).
 - **Imports:** Client uses `@/*` → `client/*`. Server is **ESM** (`"type": "module"`): use **`.js` extensions** in TypeScript imports (e.g. `import app from "./app.js"`).
