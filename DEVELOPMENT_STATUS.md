@@ -1,12 +1,14 @@
 # Development status
 
-Last updated: 11 December 2026 — HTTP-only client, staff ID review, paginated
-admin lists, stay reassignment (`123b97b`…`ba47f50`)
+Last updated: 20 December 2026 — Postgres-only snapshot, Blush Atelier public
+brand, booking/availability fixes, shared empty/error states, tooling docs
+(`56a313b`…`abbf85f`)
 
 ## Current state
 
-Frontend milestones 1–8 remain complete (public booking website, Playwright
-acceptance, shared shells, and API-backed admin). **Milestone 9** (commits
+Frontend milestones 1–8 remain complete (public booking website, historical
+Playwright acceptance since removed, shared shells, and API-backed admin).
+**Milestone 9** (commits
 `42c0114`…`30f7916`) implements the Express API on Neon and wires the client
 guest portal plus staff check-in/check-out queue to HTTP.
 
@@ -14,10 +16,10 @@ Delivered in milestone 9:
 
 - Neon IaC and service wiring in `server/` (Postgres, Auth, object storage,
   Functions smoke, AI Gateway catalog, Realtime smoke).
-- Postgres schema and demo seed for guest check-in by token.
+- Postgres schema for guests, properties, rooms, reservations, and registrations.
 - Guest API: check-in context, registration persist, booking verify, guest
   check-out, ID document presigned upload.
-- Admin read model: `GET /api/snapshot` with JSON seed overlaid by live rows.
+- Admin read model: `GET /api/snapshot` (later milestone 12: Postgres rows only).
 - Staff API: under-review, approve, confirm arrival, and staff check-out on
   `/api/staff/reservations/:id/*`.
 - Neon Auth on the Next.js client (`@neon/auth`), staff route protection,
@@ -40,8 +42,7 @@ Delivered in milestone 11 (commits `123b97b`…`ba47f50`):
 
 - **HTTP-only client:** removed in-browser `mockApi`, local prototype
   `localStorage`, and `MockDataProvider`; `AppDataProvider` always hydrates
-  from `GET /api/snapshot`. Acceptance tests start API + production client
-  (`playwright.acceptance.config.ts`).
+  from `GET /api/snapshot` (Playwright acceptance removed in milestone 12).
 - **Staff ID review:** separate identity **approve** / **reject** (with note)
   and **release access** staff endpoints; server-side `accessEligibility` on
   release; presigned **ID document download** for desk review.
@@ -51,6 +52,32 @@ Delivered in milestone 11 (commits `123b97b`…`ba47f50`):
 - **Stay reassignment:** `PATCH /api/admin/reservations/:id` validates dates,
   same-property room, holds/blocks/overlaps, and recalculates
   pricing/balance; reservations UI **Edit stay** dialog.
+
+Delivered in milestone 12 (commits `56a313b`…`abbf85f`):
+
+- **Production data model:** removed demo seed overlay and server bootstrap seed;
+  `GET /api/snapshot` builds from Postgres rows only (`buildAppSnapshot`). New
+  branches start empty until properties/rooms/reservations are created via admin
+  API.
+- **QA gate:** removed Playwright acceptance (`playwright.acceptance.config.ts`,
+  `tests/acceptance/`). **`npm run check`** (oxlint + Biome format + typecheck)
+  is the automated gate; browser QA is manual/local.
+- **Blush Atelier brand:** MovieTelle wordmark, rose/cream tokens, Montserrat /
+  Playfair Display / Inter typography, and property photography on the public
+  site (`globals.css`, public shell).
+- **Public UX:** hero overhaul, morphing notch header, landing carousel, schedule
+  drawer/modal, and mobile performance fixes (no canvas animation loop).
+- **Booking correctness:** load room types for availability; exclude blocked
+  rooms; enforce scheduled room blocks on server checkout; guard invalid search
+  dates in the UI.
+- **Shared UI:** `StatCardGroup`, `DataEmptyState`, `ListErrorState`; `Dialog` /
+  `Drawer` portaled to `document.body`.
+- **Client ops:** persist global property filter; surface snapshot hydration
+  errors; align staff access-release window with server eligibility.
+- **Removed** static `/qr/[propertyId]` guest route (check-in lookup remains at
+  `/check-in`).
+- **Tooling/docs:** `CONTRIBUTING.md`, workspace `oxlint` configs +
+  `oxlint.base.json`, `AGENTS.md` commit notes.
 
 Still partial:
 
@@ -65,10 +92,14 @@ Verification (milestone 9):
 - Guest/staff HTTP flows exercised with curl and production `next start` +
   `npm run start` (registration, verify, snapshot JWT gate when auth required)
 
-Earlier acceptance (unchanged baseline):
+Automated gate (20 December 2026):
 
-- Playwright acceptance suite: **98 passed, 0 failed** (49 desktop + 49 mobile)
-- `npm run typecheck --workspace=@movietelle/client` — pass
+- `npm run check` — pass (client + server lint, Biome format on 223 files,
+  strict typecheck)
+- `npm run build` — pass when last exercised with API env configured
+
+Historical note: milestone 7 recorded **98 passed / 0 failed** Playwright
+acceptance tests; the suite was removed in `56a313b` (see milestone 12).
 
 ## Milestone 0 — repository audit (complete)
 
@@ -299,7 +330,7 @@ Committed as nine atomic milestones from `42c0114` through `30f7916`:
    Neon CLI config under `server/` only; `parseEnv`, Postgres pool, object
    storage client, smoke/config routes, ESM server build.
 2. **`cd51090` — `feat(api): add check-in context endpoint and wire guest wizard`** —
-   Migrations + demo seed; `GET /api/guest/check-in/:token`; HTTP client and
+   Migrations; `GET /api/guest/check-in/:token`; HTTP client and
    registration wizard hydration.
 3. **`08cdb6a` — `feat(api): persist guest registration submissions on check-in`** —
    `registrations` table; `POST …/registration`; GET context includes registration.
@@ -350,6 +381,24 @@ and JWT-gated snapshot when `ADMIN_AUTH_REQUIRED=true`.
 11. `refactor(client)` through `feat(admin)` — HTTP-only client, staff ID
     review + access release, paginated admin lists, stay reassignment
     (`123b97b`…`ba47f50`; see milestone 11 in Current state).
+12. `refactor` through `docs` — Postgres-only snapshot, brand/public UX, booking
+    fixes, shared empty states, Playwright removal, contribution guide
+    (`56a313b`…`abbf85f`; see milestone 12 in Current state).
+
+## Milestone 12 — production polish (complete)
+
+Committed from `56a313b` through `abbf85f` (summary):
+
+1. **`56a313b` — `refactor: remove demo seed data and Playwright acceptance suite`**
+2. **`de48c2c` — `feat(client): apply Blush Atelier brand kit, typography, and property photos`**
+3. **`4d013d1`…`5261e77` — public hero, header morph, carousel, and shelf styling**
+4. **`a9fbc7f`, `835ff01`, `5644c2d` — booking availability, blocks, and search-date guards**
+5. **`fb58af9`, `1e5b85a` — `StatCardGroup`, empty/error states, portaled overlays**
+6. **`ba1bf9d`, `880e732` — property scope persistence, snapshot errors, access window**
+7. **`d1b5ada` — remove QR landing route and refresh admin/public pages**
+8. **`e7533d5`, `abbf85f` — oxlint workspace split; `CONTRIBUTING.md`**
+
+Verification: `npm run check` pass; manual HTTP smoke with populated Postgres.
 
 ## Preserved business rules
 
@@ -359,27 +408,25 @@ and JWT-gated snapshot when `ADMIN_AUTH_REQUIRED=true`.
   check-out separately.
 - Manual access release stays gated by registration, identity, payment,
   arrival-window, and staff confirmation conditions.
-- Property QR pages only start a lookup and never grant room access.
+- Booking lookup by reference/email is the only guest entry path (no QR landing).
 - Calendar occupancy and room-overlap detection.
 - Payment edits keep reservation balances synchronized.
 - Guarded settings save and form reset (persisted via admin API).
 
 ## Verification log
 
-| Check                                                    | Result                                                                 |
-| -------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `npx playwright test -c playwright.acceptance.config.ts` | pass — 98 tests (49 desktop + 49 mobile), 0 failed                     |
-| `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                                               |
-| `npm run lint`                                           | pass — client and server                                               |
-| `npm run build --workspace=@movietelle/client`           | pass — 28 routes (incl. auth API)                                      |
-| `npm run build --workspace=@movietelle/server`           | pass — TypeScript compile                                              |
-| `npm run format:check`                                   | limited — 2 ignored/generated files fail                               |
-| Production HTTP smoke check                              | pass — all sampled routes HTTP 200                                     |
-| `GET /api/neon/smoke` (deployed branch)                  | pass — postgres, auth, storage, functions, AI catalog, realtime        |
-| Guest/staff API (HTTP mode, manual/curl)                 | pass — check-in, registration, verify, checkout, snapshot, staff queue |
-| `npm run check` (post–`ba47f50`)                         | pass — lint, format:check, typecheck (both workspaces)                 |
+| Check                                              | Result                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run check` (20 December 2026)                 | pass — lint, format:check (223 files), typecheck (both workspaces)       |
+| `npm run typecheck --workspace=@movietelle/client` | pass — strict TypeScript (included in `check`)                           |
+| `npm run lint`                                     | pass — client and server oxlint (included in `check`)                    |
+| `npm run build --workspace=@movietelle/client`     | pass when last run with env configured (auth API routes)                 |
+| `npm run build --workspace=@movietelle/server`     | pass — TypeScript compile                                                |
+| Production HTTP smoke check                        | manual — routes require API + populated Postgres                         |
+| `GET /api/neon/smoke` (deployed branch)            | manual — postgres, auth, storage, functions, AI catalog, realtime        |
+| Guest/staff API (HTTP mode, manual/curl)           | manual — check-in, registration, verify, checkout, snapshot, staff queue |
+| Playwright acceptance (removed in `56a313b`)       | historical — 98 passed / 0 failed before removal (milestone 7)           |
 
-Browser automation was available for frontend milestones; milestone 9 adds API
-verification via build output and HTTP smoke. Milestone 11 runs acceptance with
-API + client webServers. Formal assistive-technology testing remains a reported
-limitation; re-run Playwright after desk, paginated list, or stay-patch changes.
+Milestone 9+ API verification uses build output and HTTP smoke. Milestone 12
+drops automated browser coverage; use manual QA for desk, lists, and public UX.
+Formal assistive-technology testing remains outstanding.

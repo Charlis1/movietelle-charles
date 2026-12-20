@@ -1,11 +1,12 @@
 # Development report
 
-Date: 11 December 2026  
-Status: Frontend prototype complete; Express API on Neon with guest/staff HTTP slice,
-public booking persistence, HTTP-only client, paginated admin lists, staff ID review,
-and stay reassignment (commits `42c0114`…`ba47f50`; see `DEVELOPMENT_STATUS.md`)
+Date: 20 December 2026  
+Status: Neon-backed Express API with HTTP-only client; Postgres-only admin snapshot;
+paginated lists, staff ID review, stay edits; Blush Atelier public brand and hero;
+shared empty/error states; manual browser QA (`npm run check` gate). Commits
+`42c0114`…`abbf85f` (see `DEVELOPMENT_STATUS.md`).
 
-This report is organized as an A–R handoff: project context, implementation,
+This report is organized as an A–S handoff: project context, implementation,
 shared architecture, verification, limitations, the public booking milestone,
 the Neon/API milestone, and the complete commit trail. Milestone-level progress
 is kept separately in `DEVELOPMENT_STATUS.md`.
@@ -21,13 +22,14 @@ The delivered prototype includes:
 - A customer-facing booking website with property browsing, availability search,
   room-type comparison, simulated checkout, holds, payment outcomes, and
   confirmation.
-- A public guest portal for booking lookup, five-step registration, QR entry,
-  and self check-out.
+- A public guest portal for booking lookup, five-step registration, and self
+  check-out.
 - A desktop-first administrator workspace with every requested navigation
   destination implemented.
 - A foundation for staff operations through dashboard readiness, check-in and
   check-out desks, tasks, and confirmation records.
-- Realistic Philippine demo data, PHP formatting, and Neon-backed persistence.
+- Philippine locale formatting (PHP, `en-PH`, `Asia/Manila`) and Neon-backed
+  persistence from Postgres (no bundled demo seed on deploy).
 - One shared shell per audience, a single custom primitive library, and no
   duplicated page chrome or ad-hoc loading/stat/button styling.
 
@@ -54,7 +56,6 @@ Delivered routes:
 | `/check-in/[token]`              | Five-step registration with save/resume                 |
 | `/check-out`                     | Guest departure lookup                                  |
 | `/check-out/[token]`             | Departure checklist and confirmation                    |
-| `/qr/[propertyId]`               | Static property QR landing page                         |
 | `/dashboard`                     | Operational overview                                    |
 | `/reservations`                  | Server-paginated list, filters, stay edit, cancellation |
 | `/admin/check-in`                | Registration review and arrival desk                    |
@@ -71,8 +72,8 @@ Staff property management now lives under `/admin/properties` so the required
 public `/properties` route can coexist with it. Guest registration and arrival
 remain intentionally separate events. Submission never checks in a guest;
 manual access remains conditional on registration, identity review, payment
-status, property release windows, and staff review. A static property QR code
-only starts a lookup and never grants access.
+status, property release windows, and staff review. Guests reach check-in only
+through booking lookup or token links—not via removed QR landing routes.
 
 ## C. Repository and workspace layout
 
@@ -111,7 +112,6 @@ services/
   contracts.ts    MovietelleApi contract (guest, staff, snapshot)
   http/           movietelle-api, admin-lists-api, admin Bearer helper, ID upload
   app-data/       Client reducer cache over API snapshot
-  seed/           Baseline dataset exported to server app-snapshot.json
 lib/auth/         Neon Auth (staff sign-in proxy and client)
 types/domain.ts   Canonical domain interfaces
 
@@ -120,7 +120,7 @@ server/
   migrations/     Postgres schema for guests, reservations, registrations
   src/routes/     Guest, snapshot, staff, admin lists, admin CRUD
   src/admin/      List queries, reservation stay patch merge
-  seed/data/      app-snapshot.json baseline for admin read model
+  snapshot/       buildAppSnapshot — Postgres rows → AppData JSON
 ```
 
 All pages under `client/app` remain Server Components; interactivity lives in
@@ -145,20 +145,22 @@ library is used. Every UI primitive was implemented in `client/components/ui/`.
 Design tokens are defined in `client/app/globals.css` and exposed as Tailwind
 utilities:
 
-| Token     | Value     | Example                      |
-| --------- | --------- | ---------------------------- |
-| Primary   | `#334B3B` | `bg-primary`, `text-primary` |
-| Secondary | `#687D68` | `text-secondary`             |
-| Canvas    | `#F6F5F0` | `bg-canvas`                  |
-| Surface   | `#FFFFFF` | `bg-surface`                 |
-| Ink       | `#242B25` | `text-ink`                   |
-| Muted     | `#777D75` | `text-muted`                 |
-| Line      | `#E7E7DF` | `border-line`                |
-| Success   | `#38845B` | `text-success`               |
-| Warning   | `#C28A3D` | `text-warning`               |
-| Danger    | `#C45D55` | `text-danger`                |
+| Token     | Value     | Example                             |
+| --------- | --------- | ----------------------------------- |
+| Primary   | `#D2A09F` | `bg-primary`, `text-primary` (rose) |
+| Secondary | `#B88E8D` | `text-secondary` (rose deep)        |
+| Canvas    | `#FAF7F2` | `bg-canvas`                         |
+| Surface   | `#FFFFFF` | `bg-surface`                        |
+| Ink       | `#1C1717` | `text-ink`                          |
+| Muted     | `#6E6260` | `text-muted`                        |
+| Line      | `#E8E0DC` | `border-line`                       |
+| Success   | `#38845B` | `text-success`                      |
+| Warning   | `#C28A3D` | `text-warning`                      |
+| Danger    | `#C45D55` | `text-danger`                       |
 
-Typography uses Geist Sans with an Inter fallback. The visual language uses
+Typography uses Montserrat (brand), Playfair Display (headings), and Inter
+(body) on the public site; admin views retain the shared `--m-*` token mapping.
+The visual language uses
 subtle borders, restrained shadows, 8px control radii, 12px card radii, and a
 consistent 4px spacing rhythm. The guest portal is mobile-first; the admin
 workspace is desktop-first with a responsive mobile navigation drawer.
@@ -168,14 +170,14 @@ now consumes the CSS custom properties (`--m-primary`, `--m-line`, `--m-muted`,
 `--m-surface`, `--m-shadow-raised`) for strokes, ticks, gradient stops, active
 dots, and tooltip styling.
 
-## F. Domain model and seed data
+## F. Domain model and data
 
 `client/types/domain.ts` defines properties, rooms, guests, occupants,
 registrations, reservations, payments, check-in/out records, activities, staff
-tasks, and workspace settings. `client/services/seed/data.ts` provides the
-Philippine baseline dataset (exported to `server/seed/data/app-snapshot.json`)
-with dynamic arrival/departure dates and fictional tokens, emails, IDs, and
-addresses.
+tasks, and workspace settings. **`GET /api/snapshot`** assembles live `AppData`
+from Postgres via `server/src/snapshot/build-app-snapshot.ts` with no bundled
+seed overlay—create properties, rooms, and reservations through the admin API
+first.
 
 Shared selectors in `client/services/selectors.ts` provide:
 
@@ -192,10 +194,9 @@ Shared selectors in `client/services/selectors.ts` provide:
 `AppDataProvider` hydrates from `GET /api/snapshot` and delegates persisted
 guest, staff, booking, and admin actions to the HTTP layer.
 
-Demo hints are derived from seed data rather than duplicated in views: the
-navigation badge comes from the property-scoped `needs_attention` count, the
-notification feed comes from recent activity, and booking-lookup hints come
-from `client/lib/demo-bookings.ts`.
+Operational chrome is derived from live app state: the navigation badge comes
+from the property-scoped `needs_attention` count and the notification feed from
+recent activity. Guest lookup forms no longer ship hardcoded demo booking hints.
 
 ## G. Guest workflows
 
@@ -216,9 +217,6 @@ registrations show a confirmation state but do not activate access.
 checklist, and confirmation. Guest check-out is only available after a
 reservation is `checked_in`. The lookup form adapts its submit label and demo
 hint to the selected registration or check-out flow.
-
-`/qr/[propertyId]` is a static landing page that starts the lookup flow. It
-does not authenticate a guest or release access.
 
 ## H. Administrator workflows
 
@@ -243,8 +241,8 @@ Key flows:
   that never expose registration documents.
 - Payment ledger with status/method filters, record edits, quick updates,
   refunds, and reservation balance recalculation.
-- Settings with Zod-validated save/reset flows, notification preferences,
-  policy messaging, and a confirmed seed-data restoration.
+- Settings with Zod-validated save/reset flows, notification preferences, and
+  policy messaging (reset restores the last saved workspace snapshot).
 
 ## I. State, services, and persistence
 
@@ -275,7 +273,7 @@ Hydration and time reads happen after mount to keep prerendering safe.
   conditions.
 - Registration, identity approval, access release, arrival confirmation, and
   check-out are separate events.
-- Static property QR codes never grant access.
+- There is no QR landing route; lookup never grants access by itself.
 - ID files upload to Neon object storage via presigned URLs; registration stores
   `documentKey`. Staff fetch a presigned download via
   `GET /api/staff/reservations/:id/id-document` and approve, reject, or release
@@ -336,7 +334,10 @@ longer restyle them locally:
   `useOverlayFocus` hook.
 - Forms and feedback: `Field`, `FormControls`, `Input`/`SearchInput`/`Select`/
   `Textarea`, `FileDropzone`, `Progress`, `Toast`, `Badge`/`StatusBadge`,
-  `Card`, `Table`, `Avatar`, and `EmptyState`.
+  `Card`, `Table`, `Avatar`, `EmptyState`, `DataEmptyState`, and
+  `ListErrorState`.
+- `StatCardGroup` for aligned KPI rows; `Dialog`/`Drawer` render through a portal
+  on `document.body` with `useOverlayFocus`.
 
 Content that used to be embedded in views is now derived or explicitly labeled
 as prototype data, including search hints, notification events, navigation
@@ -369,37 +370,24 @@ Responsive improvements:
   longer compress day cells.
 - Loading, empty, and error states share the same primitives across views.
 
-A production browser acceptance suite now exercises keyboard and ARIA
-behavior (see section N), but no formal assistive-technology audit was added.
-Screenshots are captured, yet rendered output could not be visually inspected
-in this environment, so visual appearance remains unverified.
+Milestone 7 added a Playwright acceptance suite (section N.2, historical).
+Milestone 12 removed it; keyboard and ARIA behavior are no longer exercised in
+CI. Manual browser QA and a formal assistive-technology audit remain outstanding.
 
 ## N. Verification and QA
 
-### N.1 Commands and results
+### N.1 Commands and results (current)
 
-| Command                                                  | Result                                             |
-| -------------------------------------------------------- | -------------------------------------------------- |
-| `npm run build --workspace=@movietelle/client`           | pass — 25 routes, Cache Components enabled         |
-| `npx playwright test -c playwright.acceptance.config.ts` | pass — 98 tests, 0 failed (49 desktop + 49 mobile) |
-| `npm run typecheck --workspace=@movietelle/client`       | pass — strict TypeScript                           |
-| `npm run lint`                                           | pass — client and server workspaces                |
-| `npm run format:check`                                   | limited — see below                                |
+| Command                           | Result (20 December 2026)                          |
+| --------------------------------- | -------------------------------------------------- |
+| `npm run check`                   | pass — lint, `biome format` (223 files), typecheck |
+| `npm run build` (both workspaces) | pass when API/auth env is configured for client    |
+| `GET /api/neon/smoke`             | manual on deployed branch                          |
+| Guest/staff/public booking (HTTP) | manual/curl with populated Postgres                |
 
-`format:check` reports two files outside tracked work:
-`tests/example.spec.ts` is a pre-existing ignored Playwright example, and
-`artifacts/test-results/.last-run.json` is generated by Playwright. Every
-committed file was formatted with Biome and produces no format errors. The
-ignored example was left untouched; the working tree is clean.
-
-The baseline acceptance run before fixes was 16 passed / 19 failed (35 tests).
-An expanded run after the first fix batch was 46 passed / 28 failed (74 tests).
-The final run against a fresh production build and server is 74 passed / 0
-failed. Final logs are retained at:
-
-- `/private/var/folders/8l/p6gc5dk536v2jtjf9fsm6bfr0000gn/T/opencode/baseline.log`
-- `/private/var/folders/8l/p6gc5dk536v2jtjf9fsm6bfr0000gn/T/opencode/acceptance-1.log`
-- `/private/var/folders/8l/p6gc5dk536v2jtjf9fsm6bfr0000gn/T/opencode/acceptance-final-verified-2.log`
+Lint runs per workspace via `client/.oxlintrc.json` and
+`server/.oxlintrc.json` extending root `oxlint.base.json`. Format runs once at
+the repo root with Biome (`biome.json`, 80-column width).
 
 Next.js 16 constraints handled during implementation:
 
@@ -411,28 +399,17 @@ Next.js 16 constraints handled during implementation:
 - Stale `.next/types` from route moves required clearing `client/.next` before
   verification.
 
-### N.2 Production browser acceptance coverage
+### N.2 Historical Playwright acceptance (removed in `56a313b`)
 
-The suite runs against `next start` on `http://localhost:3100`, not a dev
-server. It uses Playwright's Chromium at 1440×900 (desktop) and 390×844 with
-touch/mobile flags, with `en-PH` locale and `Asia/Manila` timezone.
+Before removal, `playwright.acceptance.config.ts` ran **98 tests** (49 desktop +
+49 mobile) against `next start` on port 3100 with the API on 3001. Coverage
+included guest registration and check-out, administrator desks and paginated
+lists, payments, public booking checkout, shared UI keyboard behavior, and all
+routed paths except the later-removed `/qr/[propertyId]` route.
 
-| Area          | Coverage                                                                                                                                                                                                                                                                                                                                                                                                                   | Final result    |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Guest portal  | Lookup validation, keyboard submit, whitespace trimming, uppercase tokens, invalid/expired/cancelled tokens, five-step registration with validation and draft resume/isolation/malformed-draft recovery, QR landing, check-out eligibility/checklist/confirmation, duplicate and invalid check-out tokens                                                                                                                  | 9/9 per project |
-| Administrator | Dashboard metrics/chart/queue, reservations search/filters/deep links/stay edit/guest-link copy/cancellation, server-paginated lists, persisted guest verification, check-in lifecycle (ID approve/reject, separate access release), approval release conditions, check-out completion and duplicate prevention, calendar navigation and overlap detection, settings validation/persistence, global search guest deep link | 9/9 per project |
-| Payments      | Ledger list/filter/search, mark partial paid, mark paid partial, refund and access gating, edit validation/persistence, property scoping                                                                                                                                                                                                                                                                                   | 6/6 per project |
-| Public site   | Landing browse, property collection and detail, availability search and pricing, date-blocked rooms, successful payment/confirmation, admin integration, failed/cancelled payment, hold expiry, refresh resume, responsive overflow, no console errors                                                                                                                                                                     | 8/8 per project |
-| Shared UI     | Dialog focus trap and Escape, dropdown Home/End, tabs arrow keys, switch `aria-checked`, mobile navigation Escape/focus trap, skip-link focus, no horizontal document overflow at 1440/768/390/320, no console errors on routed app                                                                                                                                                                                        | 9/9 per project |
-| Routed app    | `/`, `/properties`, `/properties/[slug]`, `/search`, `/dashboard`, `/reservations`, `/admin/check-in`, `/admin/check-out`, `/calendar`, `/admin/properties`, `/rooms`, `/guests`, `/payments`, `/settings`, `/check-in`, `/check-in/[token]`, `/check-out`, `/check-out/[token]`, `/qr/[propertyId]`, plus property detail and reservation deep links                                                                      | all 98 tests    |
-
-Screenshots were written to `artifacts/screenshots/` (exploratory route,
-workflow, dialog, property-scoped, public booking, and viewport captures).
-Public website screenshots were visually inspected during this milestone; the
-helper scrolls to the top before capture so sticky headers stay in place. Layout
-correctness was also checked through
-`document.documentElement.scrollWidth` and computed layout. Formal
-assistive-technology review remains outstanding.
+That suite is **not** part of the current repo. Reintroducing browser automation
+would need fresh configs, seed strategy (Postgres-only), and updated selectors
+for the Blush Atelier public shell.
 
 ### N.3 Confirmed defects and fixes
 
@@ -504,12 +481,12 @@ browser before a source change was made.
 
 ### N.4 Test status classification
 
-| Classification    | Scope                                                                                                                                           |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tested and passed | 74/74 production acceptance tests; 16 routed paths; guest/admin/payment workflows; shared interactions; 4 viewport widths; console monitoring   |
-| Tested and failed | 0 in the final run. Historical failures were reproduced, fixed, and converted into passing regression tests                                     |
-| Not tested        | Visual screenshot review, Firefox/WebKit execution, real mobile devices, assistive-technology audit, network throttling, multi-user concurrency |
-| Not applicable    | Real payment gateway, smart locks, production email/SMS (still out of scope)                                                                    |
+| Classification    | Scope                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| Tested and passed | `npm run check`; historical 98/98 Playwright acceptance (pre-`56a313b`)                                       |
+| Tested and failed | 0 in the final historical Playwright run                                                                      |
+| Not tested        | Current browser regressions, assistive-technology audit, multi-user concurrency, empty-database onboarding UX |
+| Not applicable    | Real payment gateway, smart locks, production email/SMS (still out of scope)                                  |
 
 ## O. Known limitations and next steps
 
@@ -523,8 +500,9 @@ Current limitations:
 - Staff task assignment beyond dashboard visibility is not implemented.
 - Registration drafts and property scope persist in `localStorage`; authoritative
   records live in Postgres via the API.
-- Automated production acceptance coverage exists (section N), but there is no
-  formal assistive-technology audit or screenshot visual review.
+- No automated browser suite (removed in milestone 12); formal
+  assistive-technology audit still outstanding.
+- Empty Neon branches show blank admin/public data until records are created.
 
 Recommended next steps:
 
@@ -533,7 +511,8 @@ Recommended next steps:
 2. Expand Neon Realtime usage beyond admin queue sync where live updates help.
 3. Run a formal accessibility audit with assistive technology.
 4. Add bulk staff actions and tighten list-cache invalidation after admin edits.
-5. Add CI (`npm run check` + acceptance with API) and optional Neon branch-per-PR.
+5. Add CI with `npm run check` and optional Neon branch-per-PR; restore targeted
+   Playwright or component tests if browser regression risk grows.
 
 ## P. Handoff and commit history
 
@@ -599,8 +578,22 @@ Post–milestone 11 additions (`123b97b`…`ba47f50`):
 ba47f50 feat(admin): reassign reservation stays with availability and pricing checks
 ```
 
-This documentation update records milestones 9–11. No push, history rewrite, or
-force push was performed.
+Milestone 12 additions (`56a313b`…`abbf85f`):
+
+```text
+56a313b refactor: remove demo seed data and Playwright acceptance suite
+de48c2c feat(client): apply Blush Atelier brand kit, typography, and property photos
+4d013d1 feat(client): overhaul hero section, notch navbar, and location schedule drawer
+a9fbc7f fix(booking): load room types and exclude blocked rooms from availability
+835ff01 fix(booking): enforce scheduled room blocks
+fb58af9 refactor(client): unify StatCardGroup, DataEmptyState, and ListErrorState
+1e5b85a fix(client): portal Dialog and Drawer to document.body
+d1b5ada chore(client): update UI components, pages, and remove QR landing
+e7533d5 chore(tooling): split oxlint by workspace and centralize Biome format
+abbf85f docs: add contribution guide and agent commit conventions
+```
+
+This documentation update records milestones 9–12.
 
 Start the prototype with `npm run dev:client` and open
 <http://localhost:3000>. The root page is the customer-facing booking website;
@@ -619,8 +612,8 @@ tokens. The guest self check-in portal at `/check-in` and the staff workspace
 under `/admin` are unchanged in purpose. Staff property routes moved from
 `/properties` to `/admin/properties` to resolve the URL collision.
 
-The storefront uses property artwork placeholders derived from each property's
-accent colour. No real photography was added, as requested.
+Milestone 12 (Blush Atelier) added property photography on the public storefront
+alongside rose/cream tokens and boutique typography in `PublicShell`.
 
 ### Q.2 Domain and state model
 
@@ -687,20 +680,12 @@ reservation details. Payments include the new records and a charge/refund
 transaction ledger; admin refunds append refund transactions while preserving
 the existing balance recalculation rules.
 
-### Q.6 Acceptance coverage
+### Q.6 Acceptance coverage (historical)
 
-`tests/acceptance/public.spec.ts` covers public browsing, property detail,
-availability search, date blocks, successful payment and confirmation, admin
-integration, failed payment, cancelled payment, hold expiry, refresh resume,
-responsive overflow, console errors, and screenshots in both desktop and mobile
-projects. `ui.spec.ts` now includes the public routes in its overflow and
-console-error sweeps. The calendar acceptance test now derives the current
-month instead of hardcoding November 2026.
-
-Screenshots were generated under `artifacts/screenshots/` and visually
-inspected. The only visual-review caveat is that full-page screenshots with
-sticky headers are scroll-position sensitive; the helper now scrolls to the top
-before capture to keep the header in place.
+Milestone 8 extended the Playwright suite (`tests/acceptance/public.spec.ts`,
+`ui.spec.ts`) with public browsing, checkout outcomes, hold expiry, and admin
+integration. Those specs were removed in `56a313b` (milestone 12). Validate
+public booking changes with `npm run check` and manual browser QA.
 
 ## R. Express API and Neon integration
 
@@ -724,16 +709,16 @@ deployed Functions, AI Gateway model catalog, and Realtime subscribe.
 | `POST …/id-upload`                | Presigned PUT to Neon `uploads` bucket       |
 
 Postgres tables: `guests`, `properties`, `rooms`, `reservations`, `registrations`
-(JSON payloads + operational columns). Demo seed includes check-in and check-out
-tokens documented in `server/.env.example`.
+(JSON payloads + operational columns). Create reservations via admin or public
+booking; guest tokens come from confirmed stays (no bundled demo seed).
 
 The client wires the registration wizard, booking lookup, check-out flow, and
 ID upload path through `httpMovietelleApi`.
 
 ### R.3 Admin read model and staff writes (`66e6462`, `abdd6e3`)
 
-- `GET /api/snapshot` returns `app-snapshot.json` with live overlays for
-  properties, rooms, guests, reservations, and registrations.
+- `GET /api/snapshot` returns `buildAppSnapshot()` JSON from Postgres rows only
+  (no static seed file overlay).
 - `POST /api/staff/reservations/:id/{under-review,approve,reject-identity,release-access,confirm-arrival,checkout}`
   mirrors the check-in desk lifecycle with 409 guards matching the UI.
 - `GET /api/staff/reservations/:id/id-document` returns a presigned download for
@@ -779,9 +764,35 @@ Client: `admin-lists-api.ts`, `useServerList`, reservations **Edit stay** dialog
 
 - Removed `NEXT_PUBLIC_API_URL=mock`, `services/mock/*`, and prototype
   `localStorage`; `movietelleApi` is always `httpMovietelleApi`.
-- Playwright acceptance starts server `:3001` and client `:3100` with
-  `ACCEPTANCE_TEST_HOOKS` for deterministic API seeding.
+- Historical Playwright config (removed in `56a313b`) started server `:3001` and
+  client `:3100` with acceptance hooks for seeded API data.
 
-Acceptance tests in `tests/acceptance/` start the API and client
-(`playwright.acceptance.config.ts`) and assert against live HTTP (snapshot and
-acceptance hooks).
+## S. Production polish milestone (12)
+
+### S.1 Data and QA
+
+- Removed server demo seed and Playwright acceptance assets; snapshot, lists,
+  and booking flows assume operators create data through admin/public APIs.
+- **`npm run check`** is the automated quality gate (`CONTRIBUTING.md` documents
+  contributor workflow and Conventional Commits).
+
+### S.2 Public brand and UX
+
+- **Blush Atelier** theme: rose/cream palette, boutique typography, property
+  photos, MovieTelle wordmark.
+- Landing hero, morphing public header, carousel section, and schedule
+  drawer/modal; performance pass on hero loading and iOS header behavior.
+
+### S.3 Booking and client fixes
+
+- Availability loads room types, excludes blocked inventory, and enforces
+  scheduled blocks at checkout; search UI guards invalid date ranges.
+- `AppDataProvider` persists property scope and surfaces snapshot load failures.
+- Staff desk access-release window matches server `accessEligibility`.
+
+### S.4 Routes and primitives
+
+- Removed `/qr/[propertyId]`; guest entry remains `/check-in` lookup and token
+  URLs.
+- Shared `DataEmptyState` / `ListErrorState` / `StatCardGroup`; overlays
+  portaled to `document.body`.
