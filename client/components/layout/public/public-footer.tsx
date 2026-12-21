@@ -6,8 +6,25 @@ import { useRouteHostSlug } from "@/hooks/use-public-href";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 export function PublicFooter() {
+  return (
+    <Suspense fallback={<PublicFooterFallback />}>
+      <PublicFooterContent />
+    </Suspense>
+  );
+}
+
+function PublicFooterFallback() {
+  return (
+    <footer className="mt-auto bg-primary text-white" aria-hidden>
+      <div className="mx-auto h-48 max-w-7xl px-5 sm:px-8" />
+    </footer>
+  );
+}
+
+function PublicFooterContent() {
   const today = useToday();
   const { data, ready } = useAppData();
   const hostSlug = useRouteHostSlug();

@@ -3,12 +3,18 @@
 import { ChevronRight, Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import { usePublicHref } from "@/hooks/use-public-href";
+import { usePublicHrefFromPath } from "@/hooks/use-public-href";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 
 const GLOBAL_HEADER_PATHS = new Set(["/explore", "/check-in"]);
+
+type HeaderLinkResolver = (path: string) => string;
+
+function headerHrefFor(publicHref: HeaderLinkResolver, path: string): string {
+  return GLOBAL_HEADER_PATHS.has(path) ? path : publicHref(path);
+}
 
 const links = [
   {
@@ -58,41 +64,61 @@ export function PublicHeader({
   reserveSpace?: boolean;
 }) {
   return (
-    <Suspense
-      fallback={
-        <PublicHeaderContent pathname="/" reserveSpace={reserveSpace} />
-      }
-    >
+    <Suspense fallback={<PublicHeaderFallback reserveSpace={reserveSpace} />}>
       <RoutedPublicHeader reserveSpace={reserveSpace} />
     </Suspense>
   );
 }
 
+function PublicHeaderFallback({ reserveSpace }: { reserveSpace: boolean }) {
+  const hrefFor = useCallback(
+    (path: string) => headerHrefFor((p) => p, path),
+    [],
+  );
+  return (
+    <PublicHeaderContent
+      pathname="/"
+      reserveSpace={reserveSpace}
+      hrefFor={hrefFor}
+      homeHref="/"
+    />
+  );
+}
+
 function RoutedPublicHeader({ reserveSpace }: { reserveSpace: boolean }) {
   const pathname = usePathname();
+  const publicHref = usePublicHrefFromPath();
+  const hrefFor = useCallback(
+    (path: string) => headerHrefFor(publicHref, path),
+    [publicHref],
+  );
+  const homeHref = useMemo(() => publicHref("/"), [publicHref]);
   return (
-    <PublicHeaderContent pathname={pathname} reserveSpace={reserveSpace} />
+    <PublicHeaderContent
+      pathname={pathname}
+      reserveSpace={reserveSpace}
+      hrefFor={hrefFor}
+      homeHref={homeHref}
+    />
   );
 }
 
 function PublicHeaderContent({
   pathname,
   reserveSpace,
+  hrefFor,
+  homeHref,
 }: {
   pathname: string | null;
   reserveSpace: boolean;
+  hrefFor: HeaderLinkResolver;
+  homeHref: string;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [expandedMobileNav, setExpandedMobileNav] = useState<string | null>(
     null,
   );
-  const publicHref = usePublicHref();
-  const hrefFor = useCallback(
-    (path: string) => (GLOBAL_HEADER_PATHS.has(path) ? path : publicHref(path)),
-    [publicHref],
-  );
-  const homeHref = publicHref("/");
   const activeNav = links.find((l) => l.label === hoveredNav) ?? null;
   const isHome = pathname === "/" || pathname === homeHref;
   const pillUsesBackdropBlur = !mobileOpen;
