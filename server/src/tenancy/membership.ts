@@ -4,14 +4,24 @@ import { isPlatformAdminUser } from "./platform-admin.js";
 
 export type OrganizationMemberRole = "owner" | "admin" | "staff";
 
-export async function countOrganizationMembers(
+declare global {
+  namespace Express {
+    interface Request {
+      organizationMemberRole?: OrganizationMemberRole;
+    }
+  }
+}
+
+export async function getOrganizationMemberRole(
+  userId: string,
   organizationId: string,
-): Promise<number> {
-  const result = await pool.query<{ count: string }>(
-    `SELECT COUNT(*)::text AS count FROM organization_members WHERE organization_id = $1`,
-    [organizationId],
+): Promise<OrganizationMemberRole | null> {
+  const result = await pool.query<{ role: OrganizationMemberRole }>(
+    `SELECT role FROM organization_members
+     WHERE user_id = $1 AND organization_id = $2`,
+    [userId, organizationId],
   );
-  return Number(result.rows[0]?.count ?? 0);
+  return result.rows[0]?.role ?? null;
 }
 
 export async function addOrganizationMember(
@@ -27,41 +37,12 @@ export async function addOrganizationMember(
   );
 }
 
-export async function listOrganizationsWithoutMembers(): Promise<
-  { id: string; slug: string }[]
-> {
-  const result = await pool.query<{ id: string; slug: string }>(
-    `SELECT o.id, o.slug
-     FROM organizations o
-     WHERE NOT EXISTS (
-       SELECT 1 FROM organization_members m
-       WHERE m.organization_id = o.id
-     )
-     ORDER BY o.slug`,
-  );
-  return result.rows;
-}
-
-/** Gives the signed-in user owner access to host workspaces that have no members yet. */
-export async function claimUnassignedOrganizations(
-  userId: string,
-): Promise<void> {
-  const orphans = await listOrganizationsWithoutMembers();
-  await Promise.all(
-    orphans.map((org) => addOrganizationMember(userId, org.id, "owner")),
-  );
-}
-
 export async function userHasOrganizationMembership(
   userId: string,
   organizationId: string,
 ): Promise<boolean> {
-  const result = await pool.query(
-    `SELECT 1 FROM organization_members
-     WHERE user_id = $1 AND organization_id = $2`,
-    [userId, organizationId],
-  );
-  return (result.rowCount ?? 0) > 0;
+  const role = await getOrganizationMemberRole(userId, organizationId);
+  return role !== null;
 }
 
 export function requireOrganizationMembership() {
@@ -87,28 +68,20 @@ export function requireOrganizationMembership() {
     }
 
     if (isPlatformAdminUser(admin.userId)) {
+      req.organizationMemberRole = "owner";
       next();
       return;
     }
 
-    const isMember = await userHasOrganizationMembership(
-      admin.userId,
-      organization.id,
-    );
-    if (isMember) {
-      next();
+    const role = await getOrganizationMemberRole(admin.userId, organization.id);
+    if (!role) {
+      res.status(403).json({
+        error: { message: "You do not have access to this host workspace." },
+      });
       return;
     }
 
-    const memberCount = await countOrganizationMembers(organization.id);
-    if (memberCount === 0) {
-      await addOrganizationMember(admin.userId, organization.id, "owner");
-      next();
-      return;
-    }
-
-    res.status(403).json({
-      error: { message: "You do not have access to this host workspace." },
-    });
+    req.organizationMemberRole = role;
+    next();
   };
 }
