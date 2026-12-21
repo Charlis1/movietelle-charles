@@ -1,3 +1,6 @@
 .DS_Store
 /artifacts
 /node_modules
+
+.cursor/*
+!.cursor/cli.json
