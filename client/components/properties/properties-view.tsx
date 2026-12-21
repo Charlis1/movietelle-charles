@@ -26,6 +26,35 @@ import { DataEmptyState } from "@/components/ui/empty-state";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import type { PropertyListingStatus } from "@/types/domain";
+
+function publicationBadgeTone(
+  status: PropertyListingStatus,
+): "neutral" | "primary" | "success" | "danger" {
+  if (status === "approved") {
+    return "success";
+  }
+  if (status === "pending") {
+    return "primary";
+  }
+  if (status === "rejected") {
+    return "danger";
+  }
+  return "neutral";
+}
+
+function publicationBadgeLabel(status: PropertyListingStatus): string {
+  if (status === "approved") {
+    return "Published";
+  }
+  if (status === "pending") {
+    return "In review";
+  }
+  if (status === "rejected") {
+    return "Rejected";
+  }
+  return "Draft";
+}
 
 export function PropertiesView() {
   const { data, ready } = useAppData();
@@ -154,7 +183,18 @@ export function PropertiesView() {
                           {property.city}, {property.province}
                         </p>
                       </div>
-                      <Badge tone="primary">{rooms.length} rooms</Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge
+                          tone={publicationBadgeTone(
+                            property.listingStatus ?? "draft",
+                          )}
+                        >
+                          {publicationBadgeLabel(
+                            property.listingStatus ?? "draft",
+                          )}
+                        </Badge>
+                        <Badge tone="primary">{rooms.length} rooms</Badge>
+                      </div>
                     </div>
 
                     <p className="mt-4 text-xs leading-6 text-muted">

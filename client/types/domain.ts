@@ -178,10 +178,19 @@ export interface ReleaseConditions {
   hoursBeforeArrival: number;
 }
 
+export type PropertyListingStatus =
+  | "draft"
+  | "pending"
+  | "approved"
+  | "rejected";
+
 export interface Property {
   id: string;
   slug: string;
   name: string;
+  listingStatus?: PropertyListingStatus;
+  listingReviewNote?: string;
+  listingSubmittedAt?: string;
   city: string;
   province: string;
   address: string;

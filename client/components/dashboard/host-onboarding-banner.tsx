@@ -55,7 +55,12 @@ export function HostOnboardingBanner() {
   const hasProperty = data.properties.length > 0;
   const hasRooms = data.rooms.length > 0;
 
-  if (hasProperty && hasRooms) {
+  const publishedCount = data.properties.filter(
+    (property) => property.listingStatus === "approved",
+  ).length;
+  const hasSubmittedCatalog = hasProperty && hasRooms && publishedCount > 0;
+
+  if (hasSubmittedCatalog) {
     return null;
   }
 
@@ -65,8 +70,18 @@ export function HostOnboardingBanner() {
     : hasProperty
       ? "current"
       : "upcoming";
+  const publicationState: StepState =
+    publishedCount > 0
+      ? "done"
+      : hasProperty && hasRooms
+        ? "current"
+        : "upcoming";
   const previewState: StepState =
-    hasProperty && hasRooms ? "current" : "upcoming";
+    publishedCount > 0
+      ? "current"
+      : hasProperty && hasRooms
+        ? "upcoming"
+        : "upcoming";
 
   const storefrontHref =
     publicBasePath.length > 0
@@ -128,9 +143,24 @@ export function HostOnboardingBanner() {
           }
         />
         <StepRow
+          state={publicationState}
+          title="Submit for marketplace review"
+          description="From property settings, submit each catalog when the checklist is complete. Platform review is required before guests can book."
+          action={
+            publicationState === "current" ? (
+              <Link
+                href={deskHref("/admin/properties")}
+                className={buttonStyles({ size: "sm" })}
+              >
+                Open properties
+              </Link>
+            ) : null
+          }
+        />
+        <StepRow
           state={previewState}
           title="Preview your storefront"
-          description="Open your host site, confirm properties appear, and test a booking flow."
+          description="After approval, open your host site and run through a test booking."
           action={
             previewState === "current" && storefrontHref ? (
               <Link

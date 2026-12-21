@@ -44,6 +44,55 @@ export async function httpListMarketplaceListingReviews(
   return body.listings ?? [];
 }
 
+export type MarketplacePropertyListingReview = {
+  propertyId: string;
+  organizationId: string;
+  hostSlug: string;
+  hostName: string;
+  propertyName: string;
+  city: string;
+  listingStatus: "pending" | "approved" | "rejected" | "draft";
+  listingReviewNote: string | null;
+  submittedAt: string | null;
+  readiness: { ready: boolean; issues: string[] };
+  inventory: { roomTypeCount: number; roomCount: number };
+};
+
+export async function httpListMarketplacePropertyListingReviews(
+  status: "pending" | "approved" | "rejected" = "pending",
+): Promise<MarketplacePropertyListingReview[]> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/marketplace/property-listings?status=${encodeURIComponent(status)}`,
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to load property listing reviews.");
+  }
+  const body = (await response.json()) as {
+    listings: MarketplacePropertyListingReview[];
+  };
+  return body.listings ?? [];
+}
+
+export async function httpReviewMarketplacePropertyListing(
+  propertyId: string,
+  input: {
+    listingStatus: "approved" | "rejected";
+    listingReviewNote?: string;
+  },
+): Promise<void> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/marketplace/property-listings/${encodeURIComponent(propertyId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to update property listing review.");
+  }
+}
+
 export async function httpReviewMarketplaceListing(
   organizationId: string,
   input: {

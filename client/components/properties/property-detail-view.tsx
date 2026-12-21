@@ -2,6 +2,7 @@
 
 import { PageHeader } from "@/components/layout/page-header";
 import { PropertyEditDialog } from "@/components/properties/property-edit-dialog";
+import { PropertyPublicationPanel } from "@/components/properties/property-publication-panel";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -93,6 +94,8 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
           </>
         }
       />
+
+      <PropertyPublicationPanel propertyId={property.id} />
 
       <StatCardGroup columns={4}>
         <StatCard
