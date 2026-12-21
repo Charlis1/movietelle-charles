@@ -5,6 +5,7 @@ import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { ArrivalDeparturePanel } from "@/components/dashboard/arrival-departure-panel";
 import { OccupancyChart } from "@/components/dashboard/occupancy-chart";
 import { StaffOperations } from "@/components/dashboard/staff-operations";
+import { HostListingStatusBanner } from "@/components/admin/host-listing-status-banner";
 import { HostOnboardingBanner } from "@/components/dashboard/host-onboarding-banner";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
@@ -112,6 +113,7 @@ export function DashboardView() {
         }
       />
 
+      <HostListingStatusBanner />
       <HostOnboardingBanner />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -56,7 +56,6 @@ export function BecomeAHostView() {
         slug: normalizedSlug,
         name: trimmedName,
         tagline: tagline.trim(),
-        listed: true,
       });
       router.replace(hostDeskHref(organization.slug, "/dashboard"));
     } catch (caught) {
@@ -78,9 +77,9 @@ export function BecomeAHostView() {
           List your units on MovieTelle
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted">
-          Create a host workspace for your portfolio. Guests discover you on the
-          marketplace, book on your branded storefront, and check in through the
-          same ops desk your team already uses.
+          Create a host workspace for your portfolio. After a quick marketplace
+          review, guests can discover you on Explore, book on your storefront,
+          and check in through your team desk.
         </p>
 
         {needsSignIn ? (
