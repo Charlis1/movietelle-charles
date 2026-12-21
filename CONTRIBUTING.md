@@ -97,7 +97,9 @@ curl http://localhost:3001/api/neon/smoke
 - **Staff transitions:** keep client guards aligned with server **409**
   responses in `server/src/routes/staff-reservations.ts`.
 - **Schema changes:** add numbered SQL under `server/migrations/` and ensure
-  the migration runner picks them up; test against a Neon branch.
+  the migration runner picks them up; test against a Neon branch. Apply pending
+  migrations with `npm run migrate` from the repo root (or `npm run migrate`
+  under `server/`); the API also runs them on startup.
 
 ## Commit messages
 

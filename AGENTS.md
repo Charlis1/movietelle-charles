@@ -42,6 +42,7 @@ npm install
 npm run dev              # client :3000 + server :3001
 npm run dev:client
 npm run dev:server       # tsx watch; needs server/.env.local after neon deploy
+npm run migrate          # apply pending server/migrations without starting HTTP
 
 npm run build            # both workspaces
 npm run lint             # oxlint per workspace
