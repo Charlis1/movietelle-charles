@@ -12,9 +12,11 @@ import { FormEvent, useState } from "react";
 
 export default function StaffSignUpPage() {
   const router = useRouter();
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -22,10 +24,32 @@ export default function StaffSignUpPage() {
     event.preventDefault();
     setPending(true);
     setError(null);
+
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
     const trimmedEmail = email.trim();
+
+    if (!trimmedFirst || !trimmedLast) {
+      setError("Enter your first and last name.");
+      setPending(false);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      setPending(false);
+      return;
+    }
+    if (password.length < 8) {
+      setError("Use a password of at least 8 characters.");
+      setPending(false);
+      return;
+    }
+
+    const name = `${trimmedFirst} ${trimmedLast}`;
+
     try {
       const { error: signUpError } = await authClient.signUp.email({
-        name: name.trim(),
+        name,
         email: trimmedEmail,
         password,
       });
@@ -55,15 +79,26 @@ export default function StaffSignUpPage() {
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <Field label="Name" htmlFor="name" required>
-          <Input
-            id="name"
-            autoComplete="name"
-            required
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="First name" htmlFor="first-name" required>
+            <Input
+              id="first-name"
+              autoComplete="given-name"
+              required
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+            />
+          </Field>
+          <Field label="Last name" htmlFor="last-name" required>
+            <Input
+              id="last-name"
+              autoComplete="family-name"
+              required
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+            />
+          </Field>
+        </div>
         <Field label="Email" htmlFor="email" required>
           <Input
             id="email"
@@ -74,7 +109,12 @@ export default function StaffSignUpPage() {
             onChange={(event) => setEmail(event.target.value)}
           />
         </Field>
-        <Field label="Password" htmlFor="password" required>
+        <Field
+          label="Password"
+          htmlFor="password"
+          required
+          hint="At least 8 characters"
+        >
           <Input
             id="password"
             type="password"
@@ -83,6 +123,17 @@ export default function StaffSignUpPage() {
             minLength={8}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+          />
+        </Field>
+        <Field label="Confirm password" htmlFor="confirm-password" required>
+          <Input
+            id="confirm-password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
           />
         </Field>
         <Button type="submit" className="w-full" disabled={pending}>
