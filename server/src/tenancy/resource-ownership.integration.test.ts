@@ -10,9 +10,18 @@ config({ path: join(serverRoot, ".env.local") });
 
 const databaseUrl = process.env.DATABASE_URL?.trim();
 
+const requireDatabaseTests =
+  process.env.CI === "true" || process.env.MOVIETELLE_REQUIRE_DB_TESTS === "1";
+
 if (!databaseUrl) {
   describe("resource ownership (integration)", () => {
-    it("skips without DATABASE_URL", () => {});
+    it("requires DATABASE_URL when CI or MOVIETELLE_REQUIRE_DB_TESTS is set", () => {
+      if (requireDatabaseTests) {
+        assert.fail(
+          "DATABASE_URL must be set for server integration tests in CI.",
+        );
+      }
+    });
   });
 } else {
   const ownershipModule = await import("./resource-ownership.js");

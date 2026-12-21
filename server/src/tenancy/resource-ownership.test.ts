@@ -14,6 +14,17 @@ describe("mergePaymentPatch", () => {
     }
   });
 
+  it("ignores payment id override in patch body", () => {
+    const result = mergePaymentPatch(
+      { id: "pay-1", reservationId: "res-a", status: "pending" },
+      { id: "pay-evil", status: "paid" },
+    );
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.payment.id, "pay-1");
+    }
+  });
+
   it("allows status updates without changing reservation", () => {
     const result = mergePaymentPatch(
       { id: "pay-1", reservationId: "res-a", status: "pending", amount: 10 },
