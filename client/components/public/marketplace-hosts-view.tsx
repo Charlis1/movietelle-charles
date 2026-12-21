@@ -10,7 +10,9 @@ import {
   type MarketplaceHost,
 } from "@/services/http/marketplace-api";
 import { useQuery } from "@tanstack/react-query";
+import { HostRating } from "@/components/public/host-rating";
 import { MarketplaceExploreSearch } from "@/components/public/marketplace-explore-search";
+import { Badge } from "@/components/ui/badge";
 import { Building2, MapPin } from "lucide-react";
 import Link from "next/link";
 
@@ -25,7 +27,19 @@ function HostCard({ host }: { host: MarketplaceHost }) {
           <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em] text-ink">
             {host.name}
           </h2>
-          <p className="mt-1 font-mono text-xs text-muted">@{host.slug}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <p className="font-mono text-xs text-muted">@{host.slug}</p>
+            {host.verified ? (
+              <Badge tone="success" className="text-[10px]">
+                Verified host
+              </Badge>
+            ) : null}
+          </div>
+          <HostRating
+            averageRating={host.averageRating}
+            reviewCount={host.reviewCount}
+            className="mt-2"
+          />
         </div>
         <Building2 className="size-5 shrink-0 text-muted" aria-hidden />
       </div>

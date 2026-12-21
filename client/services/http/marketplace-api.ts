@@ -7,6 +7,9 @@ export type MarketplaceHost = {
   tagline: string;
   propertyCount: number;
   startingRate: number | null;
+  verified: boolean;
+  reviewCount: number;
+  averageRating: number | null;
 };
 
 export async function httpListMarketplaceHosts(): Promise<MarketplaceHost[]> {

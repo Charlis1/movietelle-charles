@@ -2,6 +2,7 @@
 
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { FeaturedProperties } from "@/components/public/featured-properties";
+import { HostReviewsPanel } from "@/components/public/host-reviews-panel";
 import { buttonStyles } from "@/components/ui/button";
 import { ListErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,6 +97,7 @@ export function HostStorefront({ slug }: { slug: string }) {
               Back to marketplace
             </Link>
           </div>
+          <HostReviewsPanel slug={slug} />
         </PublicContainer>
       </section>
       <FeaturedProperties />
