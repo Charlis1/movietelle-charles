@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { validateStayDates } from "../booking/availability.js";
+import { getHostReviewSummary } from "../public/host-reviews.js";
 import { listMarketplaceHosts } from "../public/list-marketplace-hosts.js";
 import { searchMarketplaceStays } from "../public/search-marketplace-stays.js";
 import {
@@ -25,6 +26,9 @@ publicMarketplaceRouter.get(
     const adults = Math.max(1, Number(req.query.adults ?? 2) || 1);
     const children = Math.max(0, Number(req.query.children ?? 0) || 0);
     const locationQuery = String(req.query.q ?? "").trim();
+    const maxTotalRaw = Number(req.query.maxTotal);
+    const maxTotal =
+      Number.isFinite(maxTotalRaw) && maxTotalRaw > 0 ? maxTotalRaw : null;
     const today = new Date().toISOString().slice(0, 10);
     const validation = validateStayDates(checkIn, checkOut, today);
     if (!validation.valid) {
@@ -38,12 +42,43 @@ publicMarketplaceRouter.get(
       adults,
       children,
       locationQuery,
+      maxTotal,
       now: new Date().toISOString(),
     });
     return res.json({
-      query: { checkIn, checkOut, adults, children, q: locationQuery },
+      query: {
+        checkIn,
+        checkOut,
+        adults,
+        children,
+        q: locationQuery,
+        maxTotal,
+      },
       results,
     });
+  }),
+);
+
+publicMarketplaceRouter.get(
+  "/marketplace/hosts/:slug/reviews",
+  asyncRoute(async (req, res) => {
+    const slug = String(req.params.slug ?? "")
+      .trim()
+      .toLowerCase();
+    const organization = await resolveOrganizationBySlug(slug);
+    if (!organization) {
+      return res
+        .status(404)
+        .json({ error: { message: "Host not found on the marketplace." } });
+    }
+    const hosts = await listMarketplaceHosts();
+    if (!hosts.some((entry) => entry.slug === slug)) {
+      return res
+        .status(404)
+        .json({ error: { message: "Host is not listed on the marketplace." } });
+    }
+    const summary = await getHostReviewSummary(organization.id);
+    return res.json(summary);
   }),
 );
 

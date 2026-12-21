@@ -2,6 +2,7 @@ import { pool } from "../db.js";
 
 export type CheckInRow = {
   reservation_id: string;
+  organization_id: string;
   reservation_payload: Record<string, unknown>;
   guest_payload: unknown;
   property_payload: unknown;
@@ -18,6 +19,7 @@ export async function loadCheckInRow(
   const result = await pool.query<CheckInRow>(
     `SELECT
        r.id AS reservation_id,
+       p.organization_id AS organization_id,
        r.payload AS reservation_payload,
        g.payload AS guest_payload,
        p.payload AS property_payload,

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { loadCheckInRow } from "../guest/check-in-query.js";
+import { insertHostReview } from "../public/host-reviews.js";
 import {
   createRegistrationUploadUrl,
   registrationDocumentKey,
@@ -273,10 +274,19 @@ guestCheckInRouter.post(
         .json(bookingError("invalid", bookingErrorMessages.invalid));
     }
 
-    const body = req.body as { notes?: string; inventoryConfirmed?: boolean };
+    const body = req.body as {
+      notes?: string;
+      inventoryConfirmed?: boolean;
+      hostReview?: { rating?: number; comment?: string };
+    };
     const notes =
       typeof body.notes === "string" ? body.notes.slice(0, 500) : "";
     const inventoryConfirmed = body.inventoryConfirmed === true;
+    const reviewRating = Number(body.hostReview?.rating);
+    const reviewComment =
+      typeof body.hostReview?.comment === "string"
+        ? body.hostReview.comment.trim().slice(0, 500)
+        : "";
 
     try {
       const row = await loadCheckInRow(token);
@@ -345,6 +355,26 @@ guestCheckInRouter.post(
       } catch (error) {
         await pool.query("ROLLBACK");
         throw error;
+      }
+
+      if (
+        Number.isInteger(reviewRating) &&
+        reviewRating >= 1 &&
+        reviewRating <= 5
+      ) {
+        const guestPayload = row.guest_payload as Record<string, unknown>;
+        const guestName =
+          typeof guestPayload.fullName === "string" &&
+          guestPayload.fullName.trim()
+            ? guestPayload.fullName.trim()
+            : "Guest";
+        await insertHostReview({
+          organizationId: row.organization_id,
+          reservationId: row.reservation_id,
+          guestName,
+          rating: reviewRating,
+          comment: reviewComment,
+        });
       }
 
       return res.json({
