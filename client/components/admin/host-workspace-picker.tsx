@@ -52,12 +52,17 @@ export function HostWorkspacePicker({
           ))}
         </ul>
       ) : null}
-      <Link
-        href="/explore"
-        className={buttonStyles({ variant: "ghost", className: "self-start" })}
-      >
-        Browse marketplace
-      </Link>
+      <div className="flex flex-wrap gap-3">
+        <Link
+          href="/become-a-host"
+          className={buttonStyles({ variant: "secondary" })}
+        >
+          List your properties
+        </Link>
+        <Link href="/explore" className={buttonStyles({ variant: "ghost" })}>
+          Browse marketplace
+        </Link>
+      </div>
     </div>
   );
 }

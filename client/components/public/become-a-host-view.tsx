@@ -13,9 +13,12 @@ import {
 } from "@/lib/organization-slug";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { httpCreateHostOrganization } from "@/services/http/organizations-api";
+import { httpListHostMemberships } from "@/services/http/memberships-api";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { FormEvent, useEffect, useState } from "react";
 
 const neonAuthEnabled = process.env.NEXT_PUBLIC_NEON_AUTH_ENABLED === "true";
 
@@ -29,6 +32,37 @@ export function BecomeAHostView() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const slugValue = slugTouched ? slug : suggestOrganizationSlug(name);
+
+  const membershipsQuery = useQuery({
+    queryKey: ["host-memberships"],
+    queryFn: httpListHostMemberships,
+    enabled: neonAuthEnabled && Boolean(session?.user),
+  });
+
+  useEffect(() => {
+    if (!membershipsQuery.isSuccess || membershipsQuery.data.length === 0) {
+      return;
+    }
+    if (membershipsQuery.data.length === 1) {
+      router.replace(hostDeskHref(membershipsQuery.data[0].slug, "/dashboard"));
+      return;
+    }
+    router.replace("/dashboard");
+  }, [membershipsQuery.data, membershipsQuery.isSuccess, router]);
+
+  async function redirectIfMemberOfSlug(preferredSlug: string): Promise<boolean> {
+    const memberships = await httpListHostMemberships();
+    const match = memberships.find((entry) => entry.slug === preferredSlug);
+    if (!match && memberships.length === 0) {
+      return false;
+    }
+    const target = match ?? memberships[0];
+    if (!target) {
+      return false;
+    }
+    router.replace(hostDeskHref(target.slug, "/dashboard"));
+    return true;
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -59,6 +93,9 @@ export function BecomeAHostView() {
       });
       router.replace(hostDeskHref(organization.slug, "/dashboard"));
     } catch (caught) {
+      if (await redirectIfMemberOfSlug(normalizedSlug)) {
+        return;
+      }
       setError(userFacingError(caught, "Unable to list on the marketplace."));
     } finally {
       setPending(false);
@@ -66,6 +103,18 @@ export function BecomeAHostView() {
   }
 
   const needsSignIn = neonAuthEnabled && !sessionPending && !session;
+
+  if (
+    session?.user &&
+    (membershipsQuery.isPending ||
+      (membershipsQuery.isSuccess && membershipsQuery.data.length > 0))
+  ) {
+    return (
+      <PublicContainer className="py-16">
+        <PageSkeleton contentClassName="h-64" />
+      </PublicContainer>
+    );
+  }
 
   return (
     <PublicContainer className="py-16">

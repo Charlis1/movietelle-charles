@@ -42,7 +42,7 @@ export function HostDeskRedirect({ deskPath }: { deskPath: string }) {
     return (
       <HostWorkspacePicker
         deskPath={deskPath}
-        errorMessage="You are not assigned to a host workspace yet. Create one via the API or ask your platform administrator."
+        errorMessage="No host workspace is linked to your account yet. Open List your properties to register, or sign out and back in after an admin adds you."
       />
     );
   }

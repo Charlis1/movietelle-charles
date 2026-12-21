@@ -33,9 +33,7 @@ function StaffSignInForm() {
         return;
       }
       const redirectTo = searchParams.get("redirectTo");
-      router.replace(
-        redirectTo?.startsWith("/") ? redirectTo : "/become-a-host",
-      );
+      router.replace(redirectTo?.startsWith("/") ? redirectTo : "/dashboard");
     } catch (caught) {
       setError(userFacingError(caught, "Unable to sign in. Try again."));
     } finally {
