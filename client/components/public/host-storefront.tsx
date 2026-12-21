@@ -10,6 +10,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { ListErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicHref } from "@/hooks/use-public-href";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { organizationRequestHeaders } from "@/services/http/organization-headers";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -35,10 +36,13 @@ async function fetchTenantProfile(): Promise<TenantProfile> {
   return (await response.json()) as TenantProfile;
 }
 
-export function HostStorefront({ slug }: { slug: string }) {
+export function HostStorefront({ slug: slugProp }: { slug?: string }) {
+  const { hostSlug: scopeSlug } = useOrganizationScope();
+  const slug = slugProp ?? scopeSlug ?? "";
   const publicHref = usePublicHref();
   const query = useQuery({
     queryKey: ["tenant-profile", slug],
+    enabled: slug.length > 0,
     queryFn: fetchTenantProfile,
   });
   const marketplaceQuery = useQuery({
@@ -47,7 +51,7 @@ export function HostStorefront({ slug }: { slug: string }) {
     enabled: query.isSuccess,
   });
 
-  if (query.isLoading) {
+  if (!slug || query.isLoading) {
     return (
       <PublicContainer padding={false} className="py-16">
         <Skeleton className="h-40 w-full max-w-3xl rounded-card" />

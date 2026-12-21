@@ -102,9 +102,13 @@ export function AdminHeader({
         <Breadcrumb />
       </Suspense>
       <div className="ml-auto flex items-center gap-2">
-        <HeaderSearch />
+        <Suspense fallback={null}>
+          <HeaderSearch />
+        </Suspense>
         <StaffAuthActions />
-        <Notifications />
+        <Suspense fallback={null}>
+          <Notifications />
+        </Suspense>
         <Button
           size="sm"
           variant="primary"

@@ -41,7 +41,9 @@ export function AdminSidebar({
         </Suspense>
       </div>
       <div className="mt-auto border-t border-line p-3">
-        <HostWorkspaceSwitcher />
+        <Suspense fallback={null}>
+          <HostWorkspaceSwitcher />
+        </Suspense>
         <PropertySwitcher />
         <AdminUserMenu />
       </div>

@@ -1,13 +1,14 @@
-import { HostSlugScope } from "@/components/providers/host-slug-scope";
-import type { ReactNode } from "react";
+import { HostSlugScopeFromRouteParams } from "@/components/providers/host-slug-scope-from-route-params";
+import { Suspense, type ReactNode } from "react";
 
-export default async function HostSlugRouteLayout({
+export default function HostSlugRouteLayout({
   children,
-  params,
 }: {
   children: ReactNode;
-  params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
-  return <HostSlugScope slug={slug}>{children}</HostSlugScope>;
+  return (
+    <Suspense fallback={null}>
+      <HostSlugScopeFromRouteParams>{children}</HostSlugScopeFromRouteParams>
+    </Suspense>
+  );
 }
