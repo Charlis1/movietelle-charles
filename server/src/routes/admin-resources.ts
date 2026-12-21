@@ -8,6 +8,7 @@ import {
   mergeReservationStayPatch,
   persistReservationRow,
 } from "../admin/reservation-stay-patch.js";
+import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 
 export const adminResourcesRouter = Router();
@@ -363,7 +364,10 @@ adminResourcesRouter.patch(
     const patch = asRecord(req.body);
     try {
       const data = await buildAppSnapshot();
-      const settings = { ...asRecord(data.settings), ...patch };
+      const settings = mergeWorkspaceSettings({
+        ...asRecord(data.settings),
+        ...patch,
+      });
       await pool.query(
         `INSERT INTO app_settings (id, payload) VALUES ('workspace', $1::jsonb)
        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,

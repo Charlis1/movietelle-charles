@@ -139,11 +139,11 @@ Typography uses Geist Sans with an Inter fallback. Component styles favor
 subtle borders, restrained shadows, 8px control radii, 12px card radii, and a
 consistent 4px spacing rhythm.
 
-## Prototype behavior
+## Runtime behavior
 
-- No seed/demo data ships with the app. `GET /api/snapshot` is built only
-  from Postgres rows, so a fresh database starts empty until staff create
-  properties, rooms, and reservations through the admin API.
+- No seed data ships with the app. `GET /api/snapshot` is built only from
+  Postgres rows, so a fresh database starts empty until staff create properties,
+  rooms, and reservations through the admin API.
 - `AppDataProvider` hydrates from `GET /api/snapshot` and persists guest
   registration, check-out, public booking checkout, staff desk actions, and
   admin CRUD through the Express API (`movietelleApi` → `httpMovietelleApi`).
@@ -151,17 +151,16 @@ consistent 4px spacing rhythm.
   Next.js 16 Cache Components rejects `new Date()` during prerendering.
 - Registration completion never marks a guest as checked in. Arrival
   confirmation, check-in activation, and check-out are separate staff actions.
-- Public checkout is simulated. A `BookingAttempt` and temporary `BookingHold`
-  are created before payment; a real `Reservation` is written only after the
-  simulated payment succeeds. Failed or cancelled payments release the hold and
-  leave no reservation.
+- Public checkout creates a `BookingAttempt` and temporary `BookingHold` before
+  payment; a `Reservation` is written only after payment succeeds. Failed or
+  cancelled payments release the hold and leave no reservation.
 - Public availability is calculated from overlapping confirmed reservations,
   active holds, and date-based room blocks. Room status and booking lifecycle
   are separate concepts.
 - New public bookings, payments, and refund transactions persist via the API
   and appear in the staff reservations, calendar, and payments views.
-- `autoReleaseAccess` is a saved preference only; release always requires staff
-  confirmation in this prototype.
+- Access release is gated by registration status, identity review, property
+  release conditions, and staff confirmation (`accessEligibility` on the server).
 
 ## Public booking workflows
 
@@ -171,7 +170,7 @@ consistent 4px spacing rhythm.
   amenities, house rules, and property contact details.
 - `/search` compares room types for the selected dates and party size, including
   capacity, nightly rate, taxes, deposit, and availability.
-- `/book/[roomId]` collects guest details, payment option, and a simulated
+- `/book/[roomId]` collects guest details, payment option, and processes
   payment method. It shows a persisted hold countdown and supports successful,
   failed, cancelled, and refreshed payment attempts without duplicate bookings.
 - `/booking/confirmation/[token]` shows the booking reference, assigned physical

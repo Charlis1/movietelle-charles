@@ -304,26 +304,6 @@ export function ReservationDetailDrawer({
               Complete check-out
             </Button>
           ) : null}
-          {!canMarkUnderReview &&
-          !inIdentityReview &&
-          !awaitingRelease &&
-          !canArrive &&
-          !canCheckout &&
-          !["checked_out", "cancelled", "expired"].includes(
-            reservation.operationalStatus,
-          ) ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                toast.info("Reminder queued (simulated)", {
-                  description: `A registration reminder would be sent to ${guest.email}.`,
-                })
-              }
-            >
-              Send reminder
-            </Button>
-          ) : null}
         </>
       }
     >
@@ -511,8 +491,8 @@ export function ReservationDetailDrawer({
           </div>
         )}
         <p className="mt-2 text-[11px] leading-5 text-muted">
-          Manual access only. No smart lock integration is included in this
-          prototype.
+          Access instructions are released by staff when eligibility checks
+          pass.
         </p>
       </section>
 

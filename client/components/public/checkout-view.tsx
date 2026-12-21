@@ -340,7 +340,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
         description={`${property.name} · ${roomType.name}`}
         actions={
           <Badge tone="neutral">
-            <LockKeyhole className="size-3" aria-hidden /> Prototype checkout
+            <LockKeyhole className="size-3" aria-hidden /> Encrypted session
           </Badge>
         }
       />
@@ -696,7 +696,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                     <p className="mt-1 text-xs leading-5 text-muted">
                       {holdExpired
                         ? "No payment has been taken for this session. Start again to check the room and create a fresh hold."
-                        : `Held until ${hold ? formatDateTime(hold.expiresAt) : "—"}. Complete the simulated payment before the timer ends.`}
+                        : `Held until ${hold ? formatDateTime(hold.expiresAt) : "—"}. Complete payment before the hold expires.`}
                     </p>
                   </div>
 
@@ -746,31 +746,21 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                       >
                         Pay {formatCurrency(activeAttempt.pricing.dueNow)}
                       </Button>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        <Button
-                          variant="secondary"
-                          loading={paying === "failure"}
-                          disabled={paying !== null}
-                          onClick={() => pay("failure")}
-                        >
-                          Simulate decline
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          loading={paying === "cancelled"}
-                          disabled={paying !== null}
-                          onClick={() => pay("cancelled")}
-                        >
-                          Cancel payment
-                        </Button>
-                      </div>
+                      <Button
+                        variant="ghost"
+                        loading={paying === "cancelled"}
+                        disabled={paying !== null}
+                        onClick={() => pay("cancelled")}
+                      >
+                        Cancel and release hold
+                      </Button>
                     </>
                   )}
 
                   <p className="rounded-control bg-canvas px-3 py-2.5 text-[11px] leading-5 text-muted">
-                    Prototype payment only. No card details are collected and no
-                    real money moves. A confirmed booking is created only after
-                    the simulated payment succeeds.
+                    A booking is confirmed only after payment succeeds. Pricing
+                    and tax settings are taken from workspace settings at
+                    checkout time.
                   </p>
                 </CardBody>
               </Card>

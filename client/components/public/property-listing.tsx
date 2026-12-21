@@ -178,7 +178,7 @@ export function PropertyListingView() {
 
         <p className="mt-8 flex items-center gap-1.5 text-[11px] text-muted">
           <MapPin className="size-3.5" aria-hidden />
-          All properties are fictional examples used by this frontend prototype.
+          Availability and rates reflect live workspace data for each property.
         </p>
       </PublicContainer>
     </section>

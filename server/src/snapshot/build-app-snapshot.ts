@@ -1,4 +1,5 @@
 import { pool } from "../db.js";
+import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { type AppData, type Identified, upsertById } from "./app-data.js";
 
 function emptySnapshot(): AppData {
@@ -202,12 +203,11 @@ export async function buildAppSnapshot(): Promise<AppData> {
   }
 
   const settingsPayload = settingsRows.rows[0]?.payload;
-  if (settingsPayload && typeof settingsPayload === "object") {
-    next.settings = {
-      ...asRecord(next.settings),
-      ...asRecord(settingsPayload),
-    };
-  }
+  next.settings = mergeWorkspaceSettings(
+    settingsPayload && typeof settingsPayload === "object"
+      ? asRecord(settingsPayload)
+      : undefined,
+  ) as AppData["settings"];
 
   return next;
 }

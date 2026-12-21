@@ -13,15 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import type { AppData } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  BellRing,
-  Building2,
-  CreditCard,
-  KeyRound,
-  Save,
-  ShieldCheck,
-  TriangleAlert,
-} from "lucide-react";
+import { BellRing, Building2, CreditCard, KeyRound, Save } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -87,8 +79,13 @@ function valuesFromSettings(settings: AppData["settings"]): SettingsFormValues {
   };
 }
 
-export function SettingsView() {
-  const { data, ready, updateSettings } = useAppData();
+function SettingsForm({
+  settings,
+  updateSettings,
+}: {
+  settings: AppData["settings"];
+  updateSettings: (patch: Partial<AppData["settings"]>) => Promise<void>;
+}) {
   const { toast } = useToast();
   const {
     register,
@@ -98,14 +95,12 @@ export function SettingsView() {
   } = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
     mode: "onBlur",
-    defaultValues: valuesFromSettings(data.settings),
+    defaultValues: valuesFromSettings(settings),
   });
 
   useEffect(() => {
-    if (ready) {
-      reset(valuesFromSettings(data.settings));
-    }
-  }, [ready, data.settings, reset]);
+    reset(valuesFromSettings(settings));
+  }, [settings, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
     try {
@@ -122,15 +117,11 @@ export function SettingsView() {
   });
 
   const discardChanges = () => {
-    reset(valuesFromSettings(data.settings));
+    reset(valuesFromSettings(settings));
     toast.info("Changes discarded", {
       description: "The last saved settings were restored in this form.",
     });
   };
-
-  if (!ready) {
-    return <PageSkeleton />;
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -216,8 +207,8 @@ export function SettingsView() {
               />
             </Field>
             <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
-              These details are shown as prototype support channels. No email or
-              SMS is sent by the frontend.
+              Shown on the public site footer and booking emails once outbound
+              messaging is configured.
             </p>
           </CardBody>
         </Card>
@@ -228,7 +219,6 @@ export function SettingsView() {
               <KeyRound className="size-4 text-primary" aria-hidden />
               Check-in policy
             </CardTitle>
-            <Badge tone="warning">Prototype only</Badge>
           </CardHeader>
           <CardBody className="flex flex-col gap-5">
             <Switch
@@ -238,7 +228,7 @@ export function SettingsView() {
             />
             <Switch
               label="Auto-release access"
-              description="Saved preference only. This prototype always requires staff confirmation; no automatic release is wired."
+              description="When enabled, eligible stays can be released without a manual desk action once server rules allow it."
               {...register("autoReleaseAccess")}
             />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -278,9 +268,9 @@ export function SettingsView() {
               </Field>
             </div>
             <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
-              Frontend preferences never authorize access. Property release
-              conditions, identity review, and arrival confirmation remain
-              separate gates enforced by the future API.
+              Access is only released when staff approve identity, confirm
+              arrival, and satisfy each property&apos;s release conditions. The
+              API enforces invalid transitions with HTTP 409 responses.
             </p>
           </CardBody>
         </Card>
@@ -410,42 +400,19 @@ export function SettingsView() {
             />
           </CardBody>
         </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-primary" aria-hidden />
-              Prototype boundaries
-            </CardTitle>
-          </CardHeader>
-          <CardBody className="flex flex-col gap-3 text-xs leading-5 text-muted">
-            <p className="flex items-start gap-2">
-              <TriangleAlert
-                className="mt-0.5 size-3.5 shrink-0 text-warning"
-                aria-hidden
-              />
-              Registration submission, identity approval, manual access release,
-              and arrival confirmation are separate events.
-            </p>
-            <p className="flex items-start gap-2">
-              <TriangleAlert
-                className="mt-0.5 size-3.5 shrink-0 text-warning"
-                aria-hidden
-              />
-              Self check-in starts with a booking lookup; it never grants access
-              on their own.
-            </p>
-            <p className="flex items-start gap-2">
-              <TriangleAlert
-                className="mt-0.5 size-3.5 shrink-0 text-warning"
-                aria-hidden
-              />
-              Client-side validation is illustrative only. Authorization belongs
-              in the future Express backend.
-            </p>
-          </CardBody>
-        </Card>
       </form>
     </div>
+  );
+}
+
+export function SettingsView() {
+  const { data, ready, updateSettings } = useAppData();
+
+  if (!ready) {
+    return <PageSkeleton />;
+  }
+
+  return (
+    <SettingsForm settings={data.settings} updateSettings={updateSettings} />
   );
 }

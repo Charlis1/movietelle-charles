@@ -214,8 +214,8 @@ export function PropertyEditDialog({
             Manual access release conditions
           </h3>
           <p className="mt-1 text-[11px] leading-5 text-muted">
-            These conditions are advisory in this prototype. A production
-            backend must enforce them before releasing access details.
+            Staff cannot release access until these conditions are satisfied;
+            the API returns 409 when a release is not allowed.
           </p>
           <div className="mt-4 space-y-4">
             <Switch

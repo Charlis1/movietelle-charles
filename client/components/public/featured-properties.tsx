@@ -30,8 +30,8 @@ export function FeaturedProperties() {
               A small collection, thoughtfully kept
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-              City residences, island rooms, and a cool hillside retreat — each
-              with its own character and a team ready to welcome you.
+              Published properties from your portfolio—each with its own rates,
+              room types, and guest policies.
             </p>
           </div>
           <Link

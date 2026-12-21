@@ -276,8 +276,8 @@ export function CheckOutFlow({ token }: { token: string }) {
                   aria-hidden
                 />
                 <p className="text-xs leading-5 text-muted">
-                  This records your departure in the prototype. A real property
-                  would verify inventory before finalizing check-out.
+                  Your departure is saved to the workspace. Staff can follow up
+                  on housekeeping from the admin desk.
                 </p>
               </div>
               <div className="flex items-center justify-end gap-3 border-t border-line pt-5">

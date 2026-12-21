@@ -3,7 +3,10 @@
 import { userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
 import { movietelleApi } from "@/services/api";
-import { emptyAppData } from "@/services/app-data/defaults";
+import {
+  emptyAppData,
+  mergeWorkspaceSettings,
+} from "@/services/app-data/defaults";
 import { applyAction, type DataAction } from "@/services/app-data/store";
 import type {
   BeginBookingInput,
@@ -128,7 +131,7 @@ function normalizeSnapshotData(parsed: AppData): AppData {
       Array.isArray(parsed.roomTypes) && parsed.roomTypes.length
         ? parsed.roomTypes
         : defaults.roomTypes,
-    settings: { ...defaults.settings, ...parsed.settings },
+    settings: mergeWorkspaceSettings(parsed.settings),
   };
 }
 
@@ -634,8 +637,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: "task/update", id, patch });
       },
       updateSettings: async (patch) => {
-        await httpUpdateSettings(patch);
-        dispatch({ type: "settings/update", patch });
+        const settings = await httpUpdateSettings(patch);
+        dispatch({ type: "settings/update", patch: settings });
       },
       addActivity: (item) => dispatch({ type: "activity/add", activity: item }),
       beginBookingCheckout,

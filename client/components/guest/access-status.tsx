@@ -99,7 +99,7 @@ export function AccessStatus({
       </div>
       <div className="flex items-center gap-1.5 border-t border-line px-5 py-3 text-[11px] text-muted">
         <ShieldCheck className="size-3.5 text-success" aria-hidden />
-        Manual access only · no smart lock integration in this prototype
+        Access is released by staff after registration and identity review
       </div>
     </Card>
   );

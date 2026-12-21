@@ -41,7 +41,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         <EmptyState
           icon={<MapPin className="size-4" aria-hidden />}
           title="Property not found"
-          description="This property may have been removed from the prototype dataset."
+          description="This property is not in the workspace or may have been removed."
           action={
             <Link
               href="/admin/properties"

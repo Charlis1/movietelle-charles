@@ -1,8 +1,9 @@
 "use client";
 
 import { PublicContainer } from "@/components/layout/public/public-container";
+import { useAppData } from "@/components/providers/app-data-provider";
 import {
-  STAY_MOMENTS,
+  slidesFromProperties,
   type SpacesCarouselSlide,
 } from "@/components/public/stay-moments-data";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -73,10 +74,13 @@ function slotPose(offset: number) {
 }
 
 export function SpacesCarouselSection({
-  slides = STAY_MOMENTS,
+  slides: slidesProp,
 }: {
   slides?: SpacesCarouselSlide[];
 }) {
+  const { data, ready } = useAppData();
+  const slides =
+    slidesProp ?? (ready ? slidesFromProperties(data.properties) : []);
   const [step, setStep] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isInView, setIsInView] = useState(true);
@@ -273,10 +277,14 @@ export function SpacesCarouselSection({
 
   const activeSlide = slides[activeIndex] ?? slides[0];
 
+  if (slides.length === 0) {
+    return null;
+  }
+
   return (
     <section
       ref={sectionRef}
-      aria-label="Ways to stay in Maribago"
+      aria-label="Property highlights"
       className="relative isolate flex min-h-svh flex-col justify-between overflow-hidden border-y border-line bg-canvas pt-24 pb-12 sm:pt-28 sm:pb-14 lg:h-svh"
     >
       <div
@@ -359,7 +367,7 @@ export function SpacesCarouselSection({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1 font-brand text-xs font-semibold tracking-[0.16em] text-rose-ink uppercase">
               <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-              <span>Flexible Stays · Maribago</span>
+              <span>Our collection</span>
             </div>
             <h2 className="mt-2.5 leading-[1.06]">
               <span className="font-brand text-[26px] font-semibold tracking-[-0.03em] text-ink uppercase sm:text-4xl lg:text-[42px]">
@@ -372,8 +380,8 @@ export function SpacesCarouselSection({
           </div>
 
           <p className="hidden max-w-xs text-right text-sm leading-relaxed text-muted sm:text-sm md:block md:pt-1">
-            4-hour escapes, layover resets, and overnight stays—minutes from
-            Mactan’s beaches and airport.
+            Each property is managed in one workspace—photos, rates, and
+            availability stay in sync with your booking site.
           </p>
         </motion.div>
       </PublicContainer>
@@ -402,7 +410,7 @@ export function SpacesCarouselSection({
         <div
           ref={stageRef}
           aria-roledescription="carousel"
-          aria-label="Movietelle ways to stay carousel"
+          aria-label="Property highlights carousel"
           className="relative flex h-56 w-full overflow-hidden select-none sm:h-64 md:h-72"
         >
           <motion.div
@@ -506,7 +514,7 @@ export function SpacesCarouselSection({
               type="button"
               onClick={() => stepBy(-1)}
               onKeyDown={handleKeyDown}
-              aria-label="Previous stay moment"
+              aria-label="Previous property"
               className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
             >
               <ChevronLeft className="size-4" aria-hidden />
@@ -518,7 +526,7 @@ export function SpacesCarouselSection({
               type="button"
               onClick={() => stepBy(1)}
               onKeyDown={handleKeyDown}
-              aria-label="Next stay moment"
+              aria-label="Next property"
               className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
             >
               <ChevronRight className="size-4" aria-hidden />
@@ -542,7 +550,7 @@ export function SpacesCarouselSection({
           </motion.div>
 
           <div
-            aria-label="Choose a stay moment"
+            aria-label="Choose a property"
             className="mt-1 flex items-center"
           >
             {slides.map((slide, idx) => {

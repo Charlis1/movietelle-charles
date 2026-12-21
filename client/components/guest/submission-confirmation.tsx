@@ -142,8 +142,8 @@ export function SubmissionConfirmation({
 
       <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted">
         <ShieldCheck className="size-3.5 text-success" aria-hidden />
-        This prototype stores your form locally in this browser. No personal
-        data is transmitted.
+        Your registration is saved to the workspace. Staff review identity
+        before access is released.
       </p>
     </div>
   );

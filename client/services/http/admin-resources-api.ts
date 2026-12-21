@@ -129,7 +129,9 @@ export async function httpUpdateTask(id: string, patch: Partial<StaffTask>) {
   }
 }
 
-export async function httpUpdateSettings(patch: Partial<AppData["settings"]>) {
+export async function httpUpdateSettings(
+  patch: Partial<AppData["settings"]>,
+): Promise<AppData["settings"]> {
   const response = await adminApiFetch(`${API_BASE}/api/admin/settings`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -138,6 +140,11 @@ export async function httpUpdateSettings(patch: Partial<AppData["settings"]>) {
   if (!response.ok) {
     await throwApiError(response, "Unable to save settings.");
   }
+  const body = (await response.json()) as { settings?: AppData["settings"] };
+  if (!body.settings) {
+    throw new Error("Unable to save settings.");
+  }
+  return body.settings;
 }
 
 export async function httpPatchReservation(

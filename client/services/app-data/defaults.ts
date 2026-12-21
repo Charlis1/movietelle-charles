@@ -2,9 +2,9 @@ import type { AppData } from "@/types/domain";
 
 export function defaultWorkspaceSettings(): AppData["settings"] {
   return {
-    propertyName: "Movietelle Portfolio",
-    supportEmail: "stay@movietelle.example",
-    supportPhone: "+63 917 555 0100",
+    propertyName: "Portfolio",
+    supportEmail: "",
+    supportPhone: "",
     requireIdUpload: true,
     autoReleaseAccess: false,
     registrationReminderHours: 48,
@@ -19,8 +19,25 @@ export function defaultWorkspaceSettings(): AppData["settings"] {
     depositValue: 30,
     holdMinutes: 15,
     taxRatePercent: 12,
-    cancellationPolicy:
-      "Free cancellation until 48 hours before check-in. After that, the first night is non-refundable. Contact the property directly for changes.",
+    cancellationPolicy: "",
+  };
+}
+
+export function mergeWorkspaceSettings(
+  partial?: Partial<AppData["settings"]> | Record<string, unknown>,
+): AppData["settings"] {
+  const base = defaultWorkspaceSettings();
+  if (!partial || typeof partial !== "object") {
+    return base;
+  }
+  const stored = partial as Partial<AppData["settings"]>;
+  return {
+    ...base,
+    ...stored,
+    notifications: {
+      ...base.notifications,
+      ...stored.notifications,
+    },
   };
 }
 

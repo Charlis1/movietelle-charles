@@ -340,8 +340,8 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
               </DetailList>
               {reservation.balance > 0 ? (
                 <p className="mt-3 rounded-control bg-warning/8 px-3 py-2.5 text-[11px] leading-5 text-warning">
-                  The remaining balance is payable directly to the property.
-                  This prototype does not collect it.
+                  The remaining balance is payable directly to the property
+                  using the method agreed at booking.
                 </p>
               ) : null}
             </CardBody>
@@ -357,8 +357,8 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
                   className="mt-1 size-3.5 shrink-0 text-primary"
                   aria-hidden
                 />
-                A confirmation would normally be emailed to {guest?.email}. In
-                this prototype, use the guest portal link on this page.
+                Save or copy the guest portal link below for pre-arrival
+                registration{guest?.email ? ` (${guest.email})` : ""}.
               </p>
               <p className="flex gap-2">
                 <KeyRound
@@ -455,8 +455,7 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
           </div>
 
           <p className="px-1 text-[10px] leading-5 text-muted">
-            Frontend prototype. Payment was simulated and no money was
-            collected.
+            Booking and payment records are stored in the workspace database.
           </p>
         </aside>
       </div>

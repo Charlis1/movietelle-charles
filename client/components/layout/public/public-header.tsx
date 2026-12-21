@@ -11,27 +11,27 @@ const links = [
   {
     href: "/search",
     label: "Rooms",
-    headline: "Boutique suites, studios & bunk rooms",
+    headline: "Room types with live availability",
     description:
-      "Book by the hour or overnight with instant online registration and smart-lock access.",
+      "Search dates and party size, then book with the rates configured for each property.",
     cta: "Browse all rooms",
     image: "/images/movietelle/suite-bedroom.jpg",
   },
   {
     href: "/properties",
     label: "Properties",
-    headline: "24/7 self-check-in locations in Cebu",
+    headline: "Every stay in your portfolio",
     description:
-      "Located in Maribago, Mactan — steps from resorts, dining, and the airport.",
+      "Photos, house rules, and manager contact details come from staff-maintained records.",
     cta: "View properties",
     image: "/images/movietelle/property-mactan.jpg",
   },
   {
     href: "/check-in",
     label: "Check-in",
-    headline: "Skip the front desk completely",
+    headline: "Guest self-registration",
     description:
-      "Upload your ID online before arrival and receive your personal smart-lock door code.",
+      "Guests with a booking reference complete registration before arrival; staff release access when ready.",
     cta: "Start check-in",
     image: "/images/movietelle/reception-lounge.jpg",
   },

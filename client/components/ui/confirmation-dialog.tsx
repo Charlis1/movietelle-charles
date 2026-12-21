@@ -55,7 +55,7 @@ export function ConfirmationDialog({
         <Alert tone={tone === "danger" ? "danger" : "info"}>
           <span className="flex items-start gap-2">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            This action takes effect immediately in this prototype workspace.
+            This action updates live workspace data immediately.
           </span>
         </Alert>
       )}

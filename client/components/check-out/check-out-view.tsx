@@ -28,7 +28,6 @@ import {
 } from "@/services/selectors";
 import {
   ArrowRight,
-  Bell,
   CalendarDays,
   Check,
   CircleAlert,
@@ -299,18 +298,6 @@ export function CheckOutView() {
         footer={
           selected ? (
             <>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  toast.info("Reminder queued (simulated)", {
-                    description: `A check-out reminder would be sent to ${selected.guest.email}.`,
-                  })
-                }
-              >
-                <Bell className="size-3.5" aria-hidden />
-                Send reminder
-              </Button>
               {selected.reservation.operationalStatus === "checked_in" ? (
                 <Button
                   variant="primary"

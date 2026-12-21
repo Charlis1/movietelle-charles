@@ -1,32 +1,53 @@
-import { defaultWorkspaceSettings } from "@/services/app-data/defaults";
+"use client";
+
+import { useToday } from "@/hooks/use-today";
+import { useAppData } from "@/components/providers/app-data-provider";
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 
 export function PublicFooter() {
-  const settings = defaultWorkspaceSettings();
+  const today = useToday();
+  const { data, ready } = useAppData();
+  const year = today ? today.slice(0, 4) : "";
+  const settings = data.settings;
+  const brand =
+    ready && settings.propertyName.trim()
+      ? settings.propertyName.trim()
+      : "Movietelle";
+
   return (
     <footer className="mt-auto bg-primary text-white">
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.3fr_1fr_1fr]">
         <div>
           <p className="text-[15px] font-semibold tracking-[-0.01em]">
-            Movietelle
+            {brand}
           </p>
           <p className="mt-3 max-w-sm text-sm leading-6 text-white/70">
-            Thoughtfully managed stays across the Philippines. Book directly
-            with the people who look after the rooms.
+            Book and manage stays through one portfolio workspace—registration,
+            payments, and staff desks share the same data.
           </p>
           <div className="mt-5 flex flex-col gap-2 text-xs text-white/70">
-            <span className="flex items-center gap-2">
-              <Phone className="size-3.5" aria-hidden />
-              {settings.supportPhone}
-            </span>
-            <span className="flex items-center gap-2">
-              <Mail className="size-3.5" aria-hidden />
-              {settings.supportEmail}
-            </span>
+            {settings.supportPhone.trim() ? (
+              <span className="flex items-center gap-2">
+                <Phone className="size-3.5" aria-hidden />
+                {settings.supportPhone}
+              </span>
+            ) : null}
+            {settings.supportEmail.trim() ? (
+              <span className="flex items-center gap-2">
+                <Mail className="size-3.5" aria-hidden />
+                {settings.supportEmail}
+              </span>
+            ) : null}
             <span className="flex items-center gap-2">
               <MapPin className="size-3.5" aria-hidden />
-              Metro Manila &amp; beyond
+              {ready && data.properties.length > 0
+                ? data.properties
+                    .map((p) => p.city)
+                    .filter(Boolean)
+                    .slice(0, 3)
+                    .join(" · ") || "Properties nationwide"
+                : "Configure properties in staff settings"}
             </span>
           </div>
         </div>
@@ -78,8 +99,9 @@ export function PublicFooter() {
       <div className="border-t border-white/15">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-5 py-5 text-[11px] leading-5 text-white/55 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>
-            Direct bookings sync with the Movietelle API. Payments remain
-            simulated until a live processor is connected.
+            {year ? `© ${year} ` : ""}
+            {brand}. All bookings and guest records are stored in your workspace
+            database.
           </p>
         </div>
       </div>

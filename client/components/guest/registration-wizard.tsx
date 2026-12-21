@@ -632,7 +632,7 @@ export function RegistrationWizard({ token }: { token: string }) {
                     htmlFor="id-number"
                     required
                     error={errors.identification?.number?.message}
-                    hint="Masked locally in this prototype"
+                    hint="Stored securely and visible to staff during identity review"
                   >
                     <Input
                       id="id-number"

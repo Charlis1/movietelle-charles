@@ -252,7 +252,7 @@ function PaymentEditDialog({
             htmlFor="payment-date"
             required
             error={errors.paidAt?.message}
-            hint="Prototype stores a Manila-day timestamp"
+            hint="Date the payment was received"
           >
             <Input
               id="payment-date"
@@ -263,8 +263,8 @@ function PaymentEditDialog({
           </Field>
         </div>
         <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
-          Saving a payment also recalculates the linked reservation balance.
-          Settlement is not performed by this prototype.
+          Saving a payment recalculates the linked reservation balance in the
+          workspace database.
         </p>
       </form>
     </Dialog>

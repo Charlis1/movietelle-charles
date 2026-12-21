@@ -736,7 +736,7 @@ export function ReservationsView({
         open={confirmCancel}
         onClose={() => setConfirmCancel(false)}
         title="Cancel this reservation?"
-        description="This is a prototype action. No payment refund is processed."
+        description="The reservation is marked cancelled. Process refunds separately through your payment provider."
         confirmLabel="Cancel booking"
         cancelLabel="Keep booking"
         onConfirm={() => {

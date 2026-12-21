@@ -175,7 +175,7 @@ export function CheckInPageView() {
               <strong className="font-semibold text-ink">
                 Server authority.
               </strong>{" "}
-              This prototype models UI checks only; a production backend must
+              Guest lookup and registration are backed by the API; staff
               authorize every access release.
             </p>
           </div>
