@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { applyPendingMemberInvites } from "../tenancy/member-invites.js";
 export const adminMembershipsRouter = Router();
 
 adminMembershipsRouter.use(requireAdminAuth);
@@ -19,6 +20,8 @@ adminMembershipsRouter.get(
     if (!req.adminUser) {
       return res.json({ memberships: [] });
     }
+
+    await applyPendingMemberInvites(req.adminUser.userId, req.adminUser.email);
 
     const result = await pool.query<MembershipRow>(
       `SELECT m.organization_id, m.role, o.slug, o.payload

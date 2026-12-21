@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { pool } from "../db.js";
+import { applyPendingMemberInvites } from "./member-invites.js";
 
 export type OrganizationMemberRole = "owner" | "admin" | "staff";
 
@@ -66,7 +67,11 @@ export function requireOrganizationMembership() {
       return;
     }
 
-    const role = await getOrganizationMemberRole(admin.userId, organization.id);
+    let role = await getOrganizationMemberRole(admin.userId, organization.id);
+    if (!role) {
+      await applyPendingMemberInvites(admin.userId, admin.email);
+      role = await getOrganizationMemberRole(admin.userId, organization.id);
+    }
     if (!role) {
       res.status(403).json({
         error: { message: "You do not have access to this host workspace." },

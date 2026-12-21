@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { config } from "dotenv";
+import { after, before, describe, it } from "node:test";
+
+const serverRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+config({ path: join(serverRoot, ".env.local") });
+
+const databaseUrl = process.env.DATABASE_URL?.trim();
+const requireDatabaseTests =
+  process.env.CI === "true" || process.env.MOVIETELLE_REQUIRE_DB_TESTS === "1";
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+if (!databaseUrl) {
+  describe("HTTP organization team (integration)", () => {
+    it("requires DATABASE_URL when CI or MOVIETELLE_REQUIRE_DB_TESTS is set", () => {
+      if (requireDatabaseTests) {
+        assert.fail(
+          "DATABASE_URL must be set for HTTP integration tests in CI.",
+        );
+      }
+    });
+  });
+} else {
+  const { httpJson } = await import("./http-client.js");
+  const { createHttpTestServer } = await import("./http-server.js");
+  const { cleanupTenancyFixture, seedTenancyFixture } = await import(
+    "./tenancy-fixture.js"
+  );
+  const { initHttpTestAuth, signTestAdminToken } = await import(
+    "./test-jwt.js"
+  );
+
+  type TenancyFixture = Awaited<ReturnType<typeof seedTenancyFixture>>;
+
+  let baseUrl = "";
+  let closeServer: (() => Promise<void>) | undefined;
+  let fixture: TenancyFixture;
+  let tokenOwnerA = "";
+  let tokenStaffA = "";
+  let tokenOutsider = "";
+
+  before(async () => {
+    await initHttpTestAuth();
+    const { prepareDatabase } = await import("../db/prepare.js");
+    await prepareDatabase();
+    const { default: app } = await import("../app.js");
+    const server = await createHttpTestServer(app);
+    baseUrl = server.baseUrl;
+    closeServer = server.close;
+
+    fixture = await seedTenancyFixture();
+    tokenOwnerA = await signTestAdminToken(fixture.users.ownerA);
+    tokenStaffA = await signTestAdminToken(fixture.users.staffA);
+    tokenOutsider = await signTestAdminToken(
+      `${fixture.users.ownerB}-outsider`,
+      "outsider@http-test.local",
+    );
+  });
+
+  after(async () => {
+    if (fixture) {
+      await cleanupTenancyFixture(fixture);
+    }
+    await closeServer?.();
+  });
+
+  describe("HTTP organization team (integration)", () => {
+    it("patches host profile for admins", async () => {
+      const res = await httpJson(baseUrl, "/api/admin/organization/profile", {
+        method: "PATCH",
+        token: tokenOwnerA,
+        organizationSlug: fixture.orgA.slug,
+        body: { name: "Org A Host", tagline: "Welcoming stays" },
+      });
+      assert.equal(res.status, 200);
+      const body = asRecord(res.body);
+      assert.equal(body.name, "Org A Host");
+      assert.equal(body.tagline, "Welcoming stays");
+
+      const listing = await httpJson(
+        baseUrl,
+        "/api/admin/organization/listing",
+        {
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+        },
+      );
+      assert.equal(listing.status, 200);
+      const listingBody = asRecord(listing.body);
+      assert.equal(listingBody.name, "Org A Host");
+      assert.equal(listingBody.tagline, "Welcoming stays");
+    });
+
+    it("lists members and blocks staff from inviting teammates", async () => {
+      const list = await httpJson(baseUrl, "/api/admin/organization/members", {
+        token: tokenOwnerA,
+        organizationSlug: fixture.orgA.slug,
+      });
+      assert.equal(list.status, 200);
+      const members = asRecord(list.body).members as unknown[];
+      assert.ok(Array.isArray(members) && members.length >= 3);
+
+      const invite = await httpJson(
+        baseUrl,
+        "/api/admin/organization/members/invites",
+        {
+          method: "POST",
+          token: tokenStaffA,
+          organizationSlug: fixture.orgA.slug,
+          body: { email: "new-staff@http-test.local", role: "staff" },
+        },
+      );
+      assert.equal(invite.status, 403);
+    });
+
+    it("accepts invites when the user authenticates", async () => {
+      const snapshotDenied = await httpJson(baseUrl, "/api/snapshot", {
+        token: tokenOutsider,
+        organizationSlug: fixture.orgA.slug,
+      });
+      assert.equal(snapshotDenied.status, 403);
+
+      const invite = await httpJson(
+        baseUrl,
+        "/api/admin/organization/members/invites",
+        {
+          method: "POST",
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+          body: { email: "outsider@http-test.local", role: "staff" },
+        },
+      );
+      assert.equal(invite.status, 201);
+
+      const snapshotGranted = await httpJson(baseUrl, "/api/snapshot", {
+        token: tokenOutsider,
+        organizationSlug: fixture.orgA.slug,
+      });
+      assert.equal(snapshotGranted.status, 200);
+    });
+  });
+}

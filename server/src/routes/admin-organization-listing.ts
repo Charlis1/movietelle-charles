@@ -39,12 +39,15 @@ adminOrganizationListingRouter.get(
       typeof payload.listingReviewNote === "string"
         ? payload.listingReviewNote.trim()
         : "";
+    const tagline =
+      typeof payload.tagline === "string" ? payload.tagline.trim() : "";
     return res.json({
       slug: organization.slug,
       name:
         typeof payload.name === "string" && payload.name.trim()
           ? payload.name.trim()
           : organization.slug,
+      tagline,
       listingStatus,
       marketplaceListed: isVisibleOnMarketplace(payload),
       listingReviewNote: reviewNote || null,
