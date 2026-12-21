@@ -1,5 +1,10 @@
-import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
+import { PlatformListingsView } from "@/components/platform/platform-listings-view";
+import type { Metadata } from "next";
 
-export default function PlatformListingsRedirectPage() {
-  return <HostDeskRedirect deskPath="/platform/listings" />;
+export const metadata: Metadata = {
+  title: "Marketplace reviews",
+};
+
+export default function PlatformListingsPage() {
+  return <PlatformListingsView />;
 }

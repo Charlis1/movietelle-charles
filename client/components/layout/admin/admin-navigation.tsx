@@ -27,13 +27,16 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
     if (!platformSession.data?.platformAdmin) {
       return sections;
     }
+    const listingsHref = deskBase
+      ? `${deskBase}/platform/listings`
+      : "/platform/listings";
     return [
       ...sections,
       {
         label: "Platform",
         items: [
           {
-            href: `${deskBase}/platform/listings`,
+            href: listingsHref,
             label: "Listing reviews",
             icon: Shield,
           },
