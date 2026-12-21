@@ -2,7 +2,10 @@
 
 import { userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
-import { isStaffWorkspacePath } from "@/lib/public-site-path";
+import {
+  isPlatformOnlyDeskPathname,
+  isStaffWorkspacePath,
+} from "@/lib/public-site-path";
 import { movietelleApi } from "@/services/api";
 import { httpGetPublicCatalog } from "@/services/http/public-catalog-api";
 import {
@@ -164,13 +167,17 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   const { hostSlug } = useOrganizationScope();
   const staffWorkspace = isStaffWorkspacePath(pathname);
+  const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
 
   const loadWorkspaceData = useCallback(async () => {
+    if (platformOnlyDesk) {
+      return emptyAppData();
+    }
     if (staffWorkspace) {
       return movietelleApi.getSnapshot();
     }
     return httpGetPublicCatalog();
-  }, [staffWorkspace]);
+  }, [platformOnlyDesk, staffWorkspace]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     try {

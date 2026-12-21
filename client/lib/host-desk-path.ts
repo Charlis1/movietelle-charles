@@ -63,3 +63,10 @@ export function isLegacyStaffPathname(pathname: string): boolean {
 export function isStaffWorkspacePathname(pathname: string): boolean {
   return isHostDeskPathname(pathname) || isLegacyStaffPathname(pathname);
 }
+
+export function isPlatformOnlyDeskPathname(pathname: string): boolean {
+  if (parseHostSlugFromPathname(pathname)) {
+    return false;
+  }
+  return pathname === "/platform" || pathname.startsWith("/platform/");
+}

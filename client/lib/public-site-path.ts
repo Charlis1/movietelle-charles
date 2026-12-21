@@ -1,7 +1,10 @@
 import {
+  isPlatformOnlyDeskPathname,
   isStaffWorkspacePathname,
   parseHostSlugFromPathname,
 } from "@/lib/host-desk-path";
+
+export { isPlatformOnlyDeskPathname };
 
 export function hostSlugFromPathname(pathname: string): string | null {
   return parseHostSlugFromPathname(pathname);

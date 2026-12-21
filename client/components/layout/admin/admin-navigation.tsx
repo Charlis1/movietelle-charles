@@ -6,7 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Shield } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
-import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
+import {
+  hostDeskBaseFromSlug,
+  isPlatformOnlyDeskPathname,
+} from "@/lib/host-desk-path";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { cn } from "@/lib/cn";
 import { filterReservations } from "@/services/selectors";
@@ -22,28 +25,30 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
     queryKey: ["platform-session"],
     queryFn: httpGetPlatformSession,
   });
+  const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
   const navSections = useMemo(() => {
+    const listingsHref = deskBase
+      ? `${deskBase}/platform/listings`
+      : "/platform/listings";
+    const platformSection = {
+      label: "Platform",
+      items: [
+        {
+          href: listingsHref,
+          label: "Listing reviews",
+          icon: Shield,
+        },
+      ],
+    };
+    if (platformOnlyDesk) {
+      return [platformSection];
+    }
     const sections = adminNavSectionsForBase(deskBase);
     if (!platformSession.data?.platformAdmin) {
       return sections;
     }
-    const listingsHref = deskBase
-      ? `${deskBase}/platform/listings`
-      : "/platform/listings";
-    return [
-      ...sections,
-      {
-        label: "Platform",
-        items: [
-          {
-            href: listingsHref,
-            label: "Listing reviews",
-            icon: Shield,
-          },
-        ],
-      },
-    ];
-  }, [deskBase, platformSession.data?.platformAdmin]);
+    return [...sections, platformSection];
+  }, [deskBase, platformOnlyDesk, platformSession.data?.platformAdmin]);
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const pendingCount = filterReservations(data, {
