@@ -1,10 +1,10 @@
 "use client";
 
 import { userFacingError } from "@/lib/api-error";
-import { useRouteHostSlug } from "@/hooks/use-public-href";
 import { useToday } from "@/hooks/use-today";
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
+import { organizationSlug } from "@/services/http/organization-headers";
 import { httpGetPublicCatalog } from "@/services/http/public-catalog-api";
 import {
   emptyAppData,
@@ -160,7 +160,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = useToday();
-  const hostSlug = useRouteHostSlug();
   const hydrationMode = useWorkspaceHydrationMode();
 
   const loadWorkspaceData = useCallback(async () => {
@@ -170,8 +169,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (hydrationMode === "admin-snapshot") {
       return movietelleApi.getSnapshot();
     }
-    return httpGetPublicCatalog(hostSlug);
-  }, [hydrationMode, hostSlug]);
+    return httpGetPublicCatalog(organizationSlug());
+  }, [hydrationMode]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     try {

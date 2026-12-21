@@ -5,7 +5,7 @@ import { setOrganizationSlugOverride } from "@/services/http/organization-header
 import {
   createContext,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   type ReactNode,
 } from "react";
@@ -30,7 +30,7 @@ export function OrganizationScopeProvider({
   const normalized = hostSlug?.trim().toLowerCase() ?? null;
   const publicBasePath = normalized ? hostDeskBaseFromSlug(normalized) : "";
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setOrganizationSlugOverride(normalized);
     return () => setOrganizationSlugOverride(null);
   }, [normalized]);
