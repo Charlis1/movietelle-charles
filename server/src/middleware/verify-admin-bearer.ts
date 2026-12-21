@@ -4,9 +4,13 @@ import { env } from "../env.js";
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
+function adminAuthConfigured(): boolean {
+  return Boolean(env.auth?.baseUrl?.trim() && env.auth?.jwksUrl?.trim());
+}
+
 function getJwks() {
   if (!jwks) {
-    jwks = createRemoteJWKSet(new URL(env.auth.jwksUrl));
+    jwks = createRemoteJWKSet(new URL(env.auth!.jwksUrl));
   }
   return jwks;
 }
@@ -16,18 +20,21 @@ export type VerifiedAdminUser = {
   email: string | null;
 };
 
-export async function verifyAdminBearer(
+/** Verifies Bearer JWT when present; does not send error responses. */
+export async function tryVerifyAdminBearer(
   req: Request,
-  res: Response,
 ): Promise<VerifiedAdminUser | null> {
+  if (!adminAuthConfigured()) {
+    return null;
+  }
+
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {
-    res.status(401).json({ error: "Admin authentication required." });
     return null;
   }
 
   try {
-    const authOrigin = new URL(env.auth.baseUrl).origin;
+    const authOrigin = new URL(env.auth!.baseUrl).origin;
     const { payload } = await jwtVerify(
       header.slice("Bearer ".length),
       getJwks(),
@@ -38,14 +45,24 @@ export async function verifyAdminBearer(
     );
     const userId = payload.sub;
     if (typeof userId !== "string" || !userId) {
-      res.status(401).json({ error: "Invalid or expired admin token." });
       return null;
     }
     const email =
       typeof payload.email === "string" ? payload.email.trim() : null;
     return { userId, email };
   } catch {
-    res.status(401).json({ error: "Invalid or expired admin token." });
     return null;
   }
+}
+
+export async function verifyAdminBearer(
+  req: Request,
+  res: Response,
+): Promise<VerifiedAdminUser | null> {
+  const admin = await tryVerifyAdminBearer(req);
+  if (!admin) {
+    res.status(401).json({ error: "Admin authentication required." });
+    return null;
+  }
+  return admin;
 }

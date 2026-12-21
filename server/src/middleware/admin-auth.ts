@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { isAdminAuthRequired } from "../admin-auth-config.js";
 import {
+  tryVerifyAdminBearer,
   verifyAdminBearer,
   type VerifiedAdminUser,
 } from "./verify-admin-bearer.js";
@@ -19,6 +20,10 @@ export async function requireAdminAuth(
   next: NextFunction,
 ): Promise<void> {
   if (!isAdminAuthRequired()) {
+    const admin = await tryVerifyAdminBearer(req);
+    if (admin) {
+      req.adminUser = admin;
+    }
     next();
     return;
   }

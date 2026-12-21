@@ -50,7 +50,9 @@ export function BecomeAHostView() {
     router.replace("/dashboard");
   }, [membershipsQuery.data, membershipsQuery.isSuccess, router]);
 
-  async function redirectIfMemberOfSlug(preferredSlug: string): Promise<boolean> {
+  async function redirectIfMemberOfSlug(
+    preferredSlug: string,
+  ): Promise<boolean> {
     const memberships = await httpListHostMemberships();
     const match = memberships.find((entry) => entry.slug === preferredSlug);
     if (!match && memberships.length === 0) {
