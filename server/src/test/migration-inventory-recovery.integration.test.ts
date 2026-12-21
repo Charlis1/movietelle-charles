@@ -26,10 +26,11 @@ function pairConflictId(a: string, b: string): string {
 
 async function cleanupMigrationFixture() {
   const { pool } = await import("../db.js");
+  const conflictPrefix = `rslc_pair_${PREFIX}`;
   await pool.query(
     `DELETE FROM room_stay_lock_inventory_conflicts
-     WHERE id LIKE 'rslc_pair_' || $1 || '%' OR room_id LIKE $1`,
-    [`${PREFIX}%`],
+     WHERE starts_with(id, $1) OR starts_with(room_id, $2)`,
+    [conflictPrefix, PREFIX],
   );
   await pool.query(`DELETE FROM room_stay_locks WHERE source_id LIKE $1`, [
     `${PREFIX}%`,
@@ -124,8 +125,18 @@ if (!databaseUrl) {
   const { pool } = await import("../db.js");
 
   before(async () => {
-    await runMigrations();
     await cleanupMigrationFixture();
+    await pool.query(
+      `DELETE FROM room_stay_lock_inventory_conflicts
+       WHERE starts_with(id, 'rslc_pair_http_sec_compat_')`,
+    );
+    await pool.query(
+      `DELETE FROM reservations WHERE starts_with(id, 'http_sec_compat_')`,
+    );
+    await pool.query(
+      `DELETE FROM room_stay_locks WHERE starts_with(source_id, 'http_sec_compat_')`,
+    );
+    await runMigrations();
   });
 
   after(async () => {
@@ -164,8 +175,14 @@ if (!databaseUrl) {
 
       const afterFail = await pool.query<{ count: string }>(
         `SELECT count(*)::text AS count FROM room_stay_lock_inventory_conflicts
-           WHERE id LIKE $1`,
-        [`rslc_pair_${PREFIX}%`],
+           WHERE id = ANY($1::text[])`,
+        [
+          [
+            pairConflictId(resA, resB),
+            pairConflictId(resA, resC),
+            pairConflictId(resB, resC),
+          ],
+        ],
       );
       assert.equal(Number(afterFail.rows[0]?.count ?? 0), 3);
 
