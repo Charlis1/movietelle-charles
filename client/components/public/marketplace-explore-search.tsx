@@ -9,19 +9,30 @@ import { CalendarDays, MapPin, Search, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+export type MarketplaceExploreSearchDefaults = {
+  checkIn?: string;
+  checkOut?: string;
+  adults?: number;
+  children?: number;
+  location?: string;
+  maxTotal?: string;
+};
+
 export function MarketplaceExploreSearch({
   className,
+  defaultValues,
 }: {
   className?: string;
+  defaultValues?: MarketplaceExploreSearchDefaults;
 }) {
   const router = useRouter();
   const today = useToday();
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
-  const [location, setLocation] = useState("");
-  const [maxTotal, setMaxTotal] = useState("");
+  const [checkIn, setCheckIn] = useState(defaultValues?.checkIn ?? "");
+  const [checkOut, setCheckOut] = useState(defaultValues?.checkOut ?? "");
+  const [adults, setAdults] = useState(defaultValues?.adults ?? 2);
+  const [children, setChildren] = useState(defaultValues?.children ?? 0);
+  const [location, setLocation] = useState(defaultValues?.location ?? "");
+  const [maxTotal, setMaxTotal] = useState(defaultValues?.maxTotal ?? "");
   const [error, setError] = useState("");
 
   const effectiveCheckIn = checkIn || (today ? addDays(today, 1) : "");

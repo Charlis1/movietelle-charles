@@ -1,6 +1,8 @@
 "use client";
 
+import { HostRating } from "@/components/public/host-rating";
 import { MarketplaceExploreSearch } from "@/components/public/marketplace-explore-search";
+import { Badge } from "@/components/ui/badge";
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { buttonStyles } from "@/components/ui/button";
@@ -73,7 +75,19 @@ export function MarketplaceSearchResultsView() {
       />
 
       <div className="mt-6">
-        <MarketplaceExploreSearch />
+        <MarketplaceExploreSearch
+          key={[checkIn, checkOut, adults, children, q, maxTotalParam].join(
+            "|",
+          )}
+          defaultValues={{
+            checkIn,
+            checkOut,
+            adults,
+            children,
+            location: q,
+            maxTotal: maxTotalParam ?? "",
+          }}
+        />
       </div>
 
       {!ready ? (
@@ -116,9 +130,24 @@ export function MarketplaceSearchResultsView() {
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[0.16em] text-primary uppercase">
-                    {result.host.name}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/hosts/${encodeURIComponent(result.host.slug)}`}
+                      className="text-[10px] font-semibold tracking-[0.16em] text-primary uppercase hover:underline"
+                    >
+                      {result.host.name}
+                    </Link>
+                    {result.host.verified ? (
+                      <Badge tone="success" className="text-[10px]">
+                        Verified host
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <HostRating
+                    averageRating={result.host.averageRating}
+                    reviewCount={result.host.reviewCount}
+                    className="mt-1"
+                  />
                   <h2 className="mt-1 text-lg font-semibold text-ink">
                     {result.roomType.name}
                   </h2>
