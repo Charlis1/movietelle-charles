@@ -10,8 +10,18 @@ import {
 } from "../admin/reservation-stay-patch.js";
 import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
+import { withTransaction } from "../db/with-transaction.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
+import {
+  deleteRoomBlockInOrganization,
+  guestIsWritableInOrganization,
+  paymentBelongsToOrganization,
+  reservationBelongsToOrganization,
+  roomBelongsToOrganization,
+} from "../tenancy/resource-ownership.js";
+import { mergePaymentPatch } from "../tenancy/payment-patch.js";
+import { requireOrganizationRole } from "../tenancy/roles.js";
 
 export const adminResourcesRouter = Router();
 adminResourcesRouter.use(requireAdminAuth);
@@ -24,6 +34,7 @@ function errorMessage(message: string) {
 
 adminResourcesRouter.post(
   "/rooms/:id/blocks",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const organizationId = req.organization!.id;
     const roomId = String(req.params.id);
@@ -105,11 +116,16 @@ adminResourcesRouter.post(
 
 adminResourcesRouter.delete(
   "/rooms/:id/blocks/:blockId",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
-    await pool.query("DELETE FROM room_blocks WHERE id = $1 AND room_id = $2", [
-      req.params.blockId,
-      req.params.id,
-    ]);
+    const deleted = await deleteRoomBlockInOrganization({
+      blockId: String(req.params.blockId),
+      roomId: String(req.params.id),
+      organizationId: req.organization!.id,
+    });
+    if (!deleted) {
+      return res.status(404).json(errorMessage("Room block not found."));
+    }
     return res.status(204).end();
   }),
 );
@@ -136,11 +152,19 @@ function balanceForPayment(
 
 adminResourcesRouter.put(
   "/guests/:id",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const id = String(req.params.id ?? "");
     const guest = asRecord(req.body);
     if (guest.id && guest.id !== id) {
       return res.status(400).json(errorMessage("Guest id mismatch."));
+    }
+    const organizationId = req.organization!.id;
+    const writable = await guestIsWritableInOrganization(id, organizationId);
+    if (!writable) {
+      return res
+        .status(404)
+        .json(errorMessage("Guest not found in this host workspace."));
     }
     const payload = { ...guest, id };
     try {
@@ -159,6 +183,7 @@ adminResourcesRouter.put(
 
 adminResourcesRouter.put(
   "/properties/:id",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const id = String(req.params.id ?? "");
     const property = asRecord(req.body);
@@ -187,6 +212,7 @@ adminResourcesRouter.put(
 
 adminResourcesRouter.put(
   "/room-types/:id",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const id = String(req.params.id);
     const body = asRecord(req.body);
@@ -245,6 +271,7 @@ adminResourcesRouter.put(
 
 adminResourcesRouter.put(
   "/rooms/:id",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const id = String(req.params.id ?? "");
     const room = asRecord(req.body);
@@ -289,25 +316,42 @@ adminResourcesRouter.put(
 
 adminResourcesRouter.patch(
   "/payments/:id",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const id = String(req.params.id ?? "");
     const patch = asRecord(req.body);
+    const organizationId = req.organization!.id;
     try {
-      const data = await buildAppSnapshot(req.organization!.id);
+      const owned = await paymentBelongsToOrganization(id, organizationId);
+      if (!owned) {
+        return res.status(404).json(errorMessage("Payment not found."));
+      }
+
+      const data = await buildAppSnapshot(organizationId);
       const current = data.payments.find((item) => asRecord(item).id === id) as
         | Record<string, unknown>
         | undefined;
       if (!current) {
         return res.status(404).json(errorMessage("Payment not found."));
       }
-      const payment: Record<string, unknown> = {
-        ...asRecord(current),
-        ...patch,
-        id,
-      };
+
+      const merged = mergePaymentPatch(asRecord(current), patch);
+      if (!merged.ok) {
+        return res.status(400).json(errorMessage(merged.message));
+      }
+      const payment = merged.payment;
       const reservationId = payment.reservationId;
       let reservation: Record<string, unknown> | null = null;
       if (typeof reservationId === "string") {
+        const inOrg = await reservationBelongsToOrganization(
+          reservationId,
+          organizationId,
+        );
+        if (!inOrg) {
+          return res
+            .status(404)
+            .json(errorMessage("Payment reservation not found."));
+        }
         const found = data.reservations.find(
           (item) => asRecord(item).id === reservationId,
         );
@@ -325,9 +369,8 @@ adminResourcesRouter.patch(
         }
       }
 
-      await pool.query("BEGIN");
-      try {
-        await pool.query(
+      await withTransaction(async (client) => {
+        await client.query(
           `INSERT INTO payments (id, reservation_id, payload) VALUES ($1, $2, $3::jsonb)
          ON CONFLICT (id) DO UPDATE SET
            reservation_id = EXCLUDED.reservation_id,
@@ -338,17 +381,19 @@ adminResourcesRouter.patch(
             JSON.stringify(payment),
           ],
         );
-        if (reservation) {
-          await pool.query(
-            `UPDATE reservations SET payload = $1::jsonb WHERE id = $2`,
-            [JSON.stringify(reservation), reservation.id],
+        if (reservation && typeof reservation.id === "string") {
+          await client.query(
+            `UPDATE reservations r
+             SET payload = $1::jsonb
+             FROM properties p
+             WHERE r.id = $2
+               AND p.id = r.property_id
+               AND p.organization_id = $3`,
+            [JSON.stringify(reservation), reservation.id, organizationId],
           );
         }
-        await pool.query("COMMIT");
-      } catch (inner) {
-        await pool.query("ROLLBACK");
-        throw inner;
-      }
+      });
+
       return res.json({ payment, reservation });
     } catch (err) {
       console.error("payment update failed", err);
@@ -359,16 +404,27 @@ adminResourcesRouter.patch(
 
 adminResourcesRouter.patch(
   "/tasks/:id",
+  requireOrganizationRole("staff"),
   asyncRoute(async (req, res) => {
     const id = String(req.params.id ?? "");
     const patch = asRecord(req.body);
+    const organizationId = req.organization!.id;
     try {
-      const data = await buildAppSnapshot(req.organization!.id);
+      const data = await buildAppSnapshot(organizationId);
       const current = data.tasks.find((item) => asRecord(item).id === id);
       if (!current) {
         return res.status(404).json(errorMessage("Task not found."));
       }
       const task = { ...asRecord(current), ...patch, id };
+      const roomId = asRecord(task).roomId;
+      if (typeof roomId === "string" && roomId) {
+        const inOrg = await roomBelongsToOrganization(roomId, organizationId);
+        if (!inOrg) {
+          return res
+            .status(400)
+            .json(errorMessage("Task room is not in this host workspace."));
+        }
+      }
       await pool.query(
         `INSERT INTO staff_tasks (id, payload) VALUES ($1, $2::jsonb)
        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
@@ -384,6 +440,7 @@ adminResourcesRouter.patch(
 
 adminResourcesRouter.patch(
   "/settings",
+  requireOrganizationRole("owner"),
   asyncRoute(async (req, res) => {
     const patch = asRecord(req.body);
     try {
@@ -408,6 +465,7 @@ adminResourcesRouter.patch(
 
 adminResourcesRouter.patch(
   "/reservations/:id",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const id = String(req.params.id ?? "");
     const patch = asRecord(req.body);
