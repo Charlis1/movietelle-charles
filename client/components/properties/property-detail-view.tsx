@@ -22,11 +22,13 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import Link from "next/link";
 import { useState } from "react";
 
 export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   const { data, ready } = useAppData();
+  const deskHref = useHostDeskHref();
   const [editing, setEditing] = useState(false);
 
   if (!ready) {
@@ -44,7 +46,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
           description="This property is not in the workspace or may have been removed."
           action={
             <Link
-              href="/admin/properties"
+              href={deskHref("/admin/properties")}
               className={buttonStyles({ variant: "primary", size: "sm" })}
             >
               Back to properties
@@ -67,7 +69,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <Link
-        href="/admin/properties"
+        href={deskHref("/admin/properties")}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
       >
         <ArrowLeft className="size-3.5" aria-hidden />
@@ -247,44 +249,60 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
             </p>
           </div>
           <Link
-            href="/rooms"
+            href={`${deskHref("/rooms")}?propertyId=${encodeURIComponent(property.id)}`}
             className="text-xs font-medium text-primary hover:underline"
           >
             Manage rooms
           </Link>
         </CardHeader>
-        <Table>
-          <Thead>
-            <tr>
-              <Th>Room</Th>
-              <Th>Type</Th>
-              <Th>Capacity</Th>
-              <Th>Rate</Th>
-              <Th>Status</Th>
-            </tr>
-          </Thead>
-          <Tbody>
-            {rooms.map((room) => (
-              <Tr key={room.id}>
-                <Td className="text-[13px] font-medium text-ink">
-                  {room.name}
-                </Td>
-                <Td className="text-[13px] text-muted">
-                  {room.type} · {room.floor}
-                </Td>
-                <Td className="text-[13px] text-muted">
-                  {room.capacity} guests
-                </Td>
-                <Td className="text-[13px] text-ink">
-                  {formatCurrency(room.ratePerNight)}
-                </Td>
-                <Td>
-                  <StatusBadge status={room.status} />
-                </Td>
-              </Tr>
-            ))}
-          </Tbody>
-        </Table>
+        {rooms.length ? (
+          <Table>
+            <Thead>
+              <tr>
+                <Th>Room</Th>
+                <Th>Type</Th>
+                <Th>Capacity</Th>
+                <Th>Rate</Th>
+                <Th>Status</Th>
+              </tr>
+            </Thead>
+            <Tbody>
+              {rooms.map((room) => (
+                <Tr key={room.id}>
+                  <Td className="text-[13px] font-medium text-ink">
+                    {room.name}
+                  </Td>
+                  <Td className="text-[13px] text-muted">
+                    {room.type} · {room.floor}
+                  </Td>
+                  <Td className="text-[13px] text-muted">
+                    {room.capacity} guests
+                  </Td>
+                  <Td className="text-[13px] text-ink">
+                    {formatCurrency(room.ratePerNight)}
+                  </Td>
+                  <Td>
+                    <StatusBadge status={room.status} />
+                  </Td>
+                </Tr>
+              ))}
+            </Tbody>
+          </Table>
+        ) : (
+          <EmptyState
+            icon={<BedDouble className="size-4" aria-hidden />}
+            title="No rooms yet"
+            description="Add at least one room so guests can search availability and book this property."
+            action={
+              <Link
+                href={`${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(property.id)}`}
+                className={buttonStyles({ variant: "primary", size: "sm" })}
+              >
+                Add room
+              </Link>
+            }
+          />
+        )}
       </Card>
 
       <Card>
@@ -330,7 +348,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
                     </Td>
                     <Td className="text-right">
                       <Link
-                        href={`/reservations?reservation=${reservation.id}`}
+                        href={`${deskHref("/reservations")}?reservation=${reservation.id}`}
                         className="text-xs font-medium text-primary hover:underline"
                       >
                         View

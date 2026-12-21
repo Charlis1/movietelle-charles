@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { DetailRow as DetailLine } from "@/components/ui/detail-list";
 import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -186,6 +187,7 @@ export function ReservationsView({
 }) {
   const { data, ready, cancelReservation, reassignReservationStay } =
     useAppData();
+  const deskHref = useHostDeskHref();
   const queryClient = useQueryClient();
   const { selectedPropertyId } = usePropertyFilter();
   const todayValue = useToday();
@@ -284,7 +286,7 @@ export function ReservationsView({
         description="Search every booking, inspect guest details, and share token-based guest links."
         actions={
           <Link
-            href="/admin/check-in"
+            href={deskHref("/admin/check-in")}
             className={buttonStyles({
               variant: "primary",
               size: "sm",

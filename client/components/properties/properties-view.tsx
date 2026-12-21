@@ -23,11 +23,13 @@ import {
   Users,
 } from "lucide-react";
 import { DataEmptyState } from "@/components/ui/empty-state";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export function PropertiesView() {
   const { data, ready } = useAppData();
+  const deskHref = useHostDeskHref();
   const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
   const [query, setQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -92,7 +94,10 @@ export function PropertiesView() {
             >
               All properties
             </Button>
-            <Link href="/rooms" className={buttonStyles({ size: "sm" })}>
+            <Link
+              href={deskHref("/rooms")}
+              className={buttonStyles({ size: "sm" })}
+            >
               <BedDouble className="size-3.5" aria-hidden />
               Rooms
             </Link>
@@ -204,7 +209,7 @@ export function PropertiesView() {
 
                     <div className="mt-5 flex flex-wrap gap-2">
                       <Link
-                        href={`/admin/properties/${property.id}`}
+                        href={deskHref(`/admin/properties/${property.id}`)}
                         className={buttonStyles({
                           variant: "primary",
                           size: "sm",

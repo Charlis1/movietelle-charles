@@ -10,8 +10,7 @@ import { HostOnboardingBanner } from "@/components/dashboard/host-onboarding-ban
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
-import { hostDeskHref } from "@/lib/host-desk-path";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -35,7 +34,7 @@ import { useMemo } from "react";
 
 export function DashboardView() {
   const { data } = useAppData();
-  const { hostSlug } = useOrganizationScope();
+  const deskHref = useHostDeskHref();
   const { selectedPropertyId } = usePropertyFilter();
   const todayValue = useToday();
   const today = todayValue || "2000-01-01";
@@ -101,7 +100,7 @@ export function DashboardView() {
         description={`A live view of arrivals, registrations, and room readiness for ${formatDate(today)}.`}
         actions={
           <Link
-            href={hostDeskHref(hostSlug, "/admin/check-in")}
+            href={deskHref("/admin/check-in")}
             className={buttonStyles({
               variant: "primary",
               size: "sm",
@@ -196,7 +195,7 @@ export function DashboardView() {
             </p>
           </div>
           <Link
-            href="/admin/check-in"
+            href={deskHref("/admin/check-in")}
             className="text-xs font-medium text-primary hover:underline"
           >
             View all
