@@ -26,9 +26,9 @@ type TenantProfile = {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-async function fetchTenantProfile(): Promise<TenantProfile> {
+async function fetchTenantProfile(slug: string): Promise<TenantProfile> {
   const response = await fetch(`${API_BASE}/api/public/tenant`, {
-    headers: organizationRequestHeaders(),
+    headers: organizationRequestHeaders(slug),
   });
   if (!response.ok) {
     throw new Error("Host not found.");
@@ -43,7 +43,7 @@ export function HostStorefront({ slug: slugProp }: { slug?: string }) {
   const query = useQuery({
     queryKey: ["tenant-profile", slug],
     enabled: slug.length > 0,
-    queryFn: fetchTenantProfile,
+    queryFn: () => fetchTenantProfile(slug),
   });
   const marketplaceQuery = useQuery({
     queryKey: ["marketplace-host", slug],
