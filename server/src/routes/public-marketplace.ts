@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
+import { validateStayDates } from "../booking/availability.js";
 import { listMarketplaceHosts } from "../public/list-marketplace-hosts.js";
+import { searchMarketplaceStays } from "../public/search-marketplace-stays.js";
 import {
   organizationSlugFromRequest,
   resolveOrganizationBySlug,
@@ -14,6 +16,36 @@ function asRecord(value: unknown): Record<string, unknown> {
     ? (value as Record<string, unknown>)
     : {};
 }
+
+publicMarketplaceRouter.get(
+  "/marketplace/search",
+  asyncRoute(async (req, res) => {
+    const checkIn = String(req.query.checkIn ?? "").trim();
+    const checkOut = String(req.query.checkOut ?? "").trim();
+    const adults = Math.max(1, Number(req.query.adults ?? 2) || 1);
+    const children = Math.max(0, Number(req.query.children ?? 0) || 0);
+    const locationQuery = String(req.query.q ?? "").trim();
+    const today = new Date().toISOString().slice(0, 10);
+    const validation = validateStayDates(checkIn, checkOut, today);
+    if (!validation.valid) {
+      return res.status(400).json({
+        error: { message: validation.message ?? "Invalid stay dates." },
+      });
+    }
+    const results = await searchMarketplaceStays({
+      checkIn,
+      checkOut,
+      adults,
+      children,
+      locationQuery,
+      now: new Date().toISOString(),
+    });
+    return res.json({
+      query: { checkIn, checkOut, adults, children, q: locationQuery },
+      results,
+    });
+  }),
+);
 
 publicMarketplaceRouter.get(
   "/marketplace/hosts",
