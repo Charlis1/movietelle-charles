@@ -109,6 +109,21 @@ export async function mergeReservationStayPatch(
     patch.checkOut !== undefined ||
     patch.roomId !== undefined;
 
+  const nextOperational =
+    patch.operationalStatus === undefined
+      ? operational
+      : String(patch.operationalStatus);
+  if (LOCKED_OPERATIONAL.has(operational) && nextOperational !== operational) {
+    return {
+      ok: false,
+      status: 409,
+      message:
+        operational === "checked_in"
+          ? "Check the guest out before changing this stay's status; a checked-in stay cannot be cancelled."
+          : "Checked-out, cancelled, or expired stays cannot change status.",
+    };
+  }
+
   if (!hasStayChange) {
     return {
       ok: true,

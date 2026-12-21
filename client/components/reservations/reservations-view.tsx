@@ -473,7 +473,7 @@ export function ReservationsView({
                   <ExternalLink className="size-3.5" aria-hidden />
                 </Link>
               ) : null}
-              {!["cancelled", "checked_out", "expired"].includes(
+              {!["cancelled", "checked_in", "checked_out", "expired"].includes(
                 selected.reservation.operationalStatus,
               ) ? (
                 <Button
