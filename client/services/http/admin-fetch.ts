@@ -1,3 +1,5 @@
+import { organizationRequestHeaders } from "@/services/http/organization-headers";
+
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
 export function clearAdminAccessTokenCache() {
@@ -43,6 +45,9 @@ export async function adminApiFetch(
   init?: RequestInit,
 ): Promise<Response> {
   const headers = new Headers(init?.headers);
+  for (const [key, value] of Object.entries(organizationRequestHeaders())) {
+    headers.set(key, value);
+  }
   const token = await getAdminBearerToken();
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
