@@ -18,6 +18,7 @@ import {
   confirmationToken,
   guestPortalToken,
 } from "./records.js";
+import { assertHostAndPropertyBookable } from "../tenancy/property-marketplace-access.js";
 import type { BeginBookingInput, SimulatedPaymentOutcome } from "./types.js";
 
 type JsonRecord = Record<string, unknown>;
@@ -71,6 +72,14 @@ export async function beginPublicBooking(
       ok: false as const,
       message: "This room type is no longer available.",
     };
+  }
+  const propertyId = String(roomType.propertyId ?? "");
+  const publication = await assertHostAndPropertyBookable(
+    organizationId,
+    propertyId,
+  );
+  if (!publication.ok) {
+    return { ok: false as const, message: publication.message };
   }
   const capacity = Number(roomType.capacity ?? 0);
   if (capacity < input.adults + input.children) {

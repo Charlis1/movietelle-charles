@@ -370,5 +370,53 @@ if (!databaseUrl) {
       });
       assert.equal(begin.status, 201);
     });
+
+    it("rejects public booking for unpublished properties", async () => {
+      await pool.query(
+        `UPDATE properties
+         SET payload = payload - 'listingStatus' - 'listed'
+         WHERE id = $1`,
+        [fixture.property],
+      );
+      try {
+        const begin = await httpJson(baseUrl, "/api/public/booking/begin", {
+          method: "POST",
+          organizationSlug: fixture.org.slug,
+          body: beginBookingBody(fixture, "draft-booker@http-test.local"),
+        });
+        assert.equal(begin.status, 409);
+      } finally {
+        await pool.query(
+          `UPDATE properties
+           SET payload = payload || '{"listingStatus":"approved","listed":true}'::jsonb
+           WHERE id = $1`,
+          [fixture.property],
+        );
+      }
+    });
+
+    it("hides unpublished properties from public catalog", async () => {
+      await pool.query(
+        `UPDATE properties
+         SET payload = payload - 'listingStatus' - 'listed'
+         WHERE id = $1`,
+        [fixture.property],
+      );
+      try {
+        const catalog = await httpJson(baseUrl, "/api/public/catalog", {
+          organizationSlug: fixture.org.slug,
+        });
+        assert.equal(catalog.status, 200);
+        const roomTypes = asRecord(catalog.body).roomTypes as unknown[];
+        assert.equal(roomTypes.length, 0);
+      } finally {
+        await pool.query(
+          `UPDATE properties
+           SET payload = payload || '{"listingStatus":"approved","listed":true}'::jsonb
+           WHERE id = $1`,
+          [fixture.property],
+        );
+      }
+    });
   });
 }

@@ -5,6 +5,7 @@ import {
   type CatalogRoomType,
   searchCatalogAvailability,
 } from "../booking/search-catalog-availability.js";
+import { isPropertyVisibleOnMarketplace } from "../tenancy/listing-status.js";
 import { listMarketplaceHosts } from "./list-marketplace-hosts.js";
 
 export type MarketplaceStayResult = {
@@ -106,8 +107,16 @@ export async function searchMarketplaceStays(input: {
   for (const host of hosts) {
     const snapshot = await buildAppSnapshot(host.id);
     const properties = snapshot.properties
+      .filter((row) =>
+        isPropertyVisibleOnMarketplace(
+          row as unknown as Record<string, unknown>,
+        ),
+      )
       .map(asProperty)
       .filter((entry): entry is CatalogProperty => entry !== null);
+    if (!properties.length) {
+      continue;
+    }
     const roomTypes = snapshot.roomTypes
       .map(asRoomType)
       .filter((entry): entry is CatalogRoomType => entry !== null);

@@ -64,6 +64,8 @@ export async function seedBookingFixture(): Promise<BookingFixture> {
       JSON.stringify({
         name: "Booking Property",
         slug: "booking-prop",
+        listingStatus: "approved",
+        listed: true,
       }),
     ],
   );

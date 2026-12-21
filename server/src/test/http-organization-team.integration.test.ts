@@ -120,6 +120,22 @@ if (!databaseUrl) {
       assert.equal(invite.status, 403);
     });
 
+    it("blocks property listing submit until catalog readiness is met", async () => {
+      const submit = await httpJson(
+        baseUrl,
+        `/api/admin/properties/${fixture.propertyA}/listing/submit`,
+        {
+          method: "POST",
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+        },
+      );
+      assert.equal(submit.status, 409);
+      const errorBody = asRecord(asRecord(submit.body).error);
+      const issues = errorBody.issues as unknown;
+      assert.ok(Array.isArray(issues) && issues.length > 0);
+    });
+
     it("accepts invites when the user authenticates", async () => {
       const snapshotDenied = await httpJson(baseUrl, "/api/snapshot", {
         token: tokenOutsider,

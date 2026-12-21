@@ -21,6 +21,7 @@ import {
   roomBelongsToOrganization,
 } from "../tenancy/resource-ownership.js";
 import { mergePaymentPatch } from "../tenancy/payment-patch.js";
+import { preservePropertyListingFields } from "../tenancy/listing-status.js";
 import { requireOrganizationRole } from "../tenancy/roles.js";
 
 export const adminResourcesRouter = Router();
@@ -190,9 +191,17 @@ adminResourcesRouter.put(
     if (property.id && property.id !== id) {
       return res.status(400).json(errorMessage("Property id mismatch."));
     }
-    const payload = { ...property, id };
     try {
       const organizationId = req.organization!.id;
+      const existing = await pool.query<{ payload: Record<string, unknown> }>(
+        `SELECT payload FROM properties WHERE id = $1 AND organization_id = $2`,
+        [id, organizationId],
+      );
+      const existingPayload = asRecord(existing.rows[0]?.payload);
+      const payload = preservePropertyListingFields(
+        { ...property, id },
+        existingPayload,
+      );
       const result = await pool.query(
         `INSERT INTO properties (id, organization_id, payload) VALUES ($1, $2, $3::jsonb)
        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload

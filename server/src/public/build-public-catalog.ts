@@ -1,5 +1,6 @@
 import { pool } from "../db.js";
 import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
+import { isPropertyVisibleOnMarketplace } from "../tenancy/listing-status.js";
 import {
   type AppData,
   type Identified,
@@ -51,8 +52,12 @@ export async function buildPublicCatalog(
        ORDER BY rt.id`,
         [orgId],
       ),
-      pool.query<{ id: string; payload: Record<string, unknown> }>(
-        `SELECT r.id, r.payload
+      pool.query<{
+        id: string;
+        property_id: string;
+        payload: Record<string, unknown>;
+      }>(
+        `SELECT r.id, r.property_id, r.payload
        FROM rooms r
        JOIN properties p ON p.id = r.property_id
        WHERE p.organization_id = $1`,
@@ -86,19 +91,38 @@ export async function buildPublicCatalog(
     propertyId: row.property_id,
   }));
 
+  const publishedPropertyIds = new Set<string>();
   for (const row of properties.rows) {
+    if (!isPropertyVisibleOnMarketplace(row.payload)) {
+      continue;
+    }
+    publishedPropertyIds.add(row.id);
     next.properties = upsertById(next.properties as Identified[], {
       id: row.id,
       ...row.payload,
     });
   }
 
+  next.roomTypes = (next.roomTypes as Array<{ propertyId?: string }>).filter(
+    (roomType) => publishedPropertyIds.has(String(roomType.propertyId)),
+  ) as typeof next.roomTypes;
+
   for (const row of rooms.rows) {
+    if (!publishedPropertyIds.has(row.property_id)) {
+      continue;
+    }
     next.rooms = upsertById(next.rooms as Identified[], {
       id: row.id,
       ...row.payload,
     });
   }
+
+  const publishedRoomIds = new Set(next.rooms.map((room) => room.id));
+  next.roomBlocks = next.roomBlocks.filter((block) => {
+    const record = block as Identified & { roomId?: string };
+    const roomId = typeof record.roomId === "string" ? record.roomId : "";
+    return publishedRoomIds.has(roomId);
+  });
 
   const settingsPayload = settingsRows.rows[0]?.payload;
   next.settings = mergeWorkspaceSettings(settingsPayload) as unknown as Record<

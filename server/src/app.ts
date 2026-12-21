@@ -5,6 +5,7 @@ import { adminMarketplaceListingsRouter } from "./routes/admin-marketplace-listi
 import { adminMembershipsRouter } from "./routes/admin-memberships.js";
 import { adminOrganizationListingRouter } from "./routes/admin-organization-listing.js";
 import { adminOrganizationMembersRouter } from "./routes/admin-organization-members.js";
+import { adminPropertyListingRouter } from "./routes/admin-property-listing.js";
 import { adminOrganizationsRouter } from "./routes/admin-organizations.js";
 import { adminListsRouter } from "./routes/admin-lists.js";
 import { adminResourcesRouter } from "./routes/admin-resources.js";
@@ -40,6 +41,7 @@ app.use("/api/admin/organization", adminOrganizationMembersRouter);
 app.use("/api/admin/organizations", adminOrganizationsRouter);
 app.use("/api/admin/marketplace", adminMarketplaceListingsRouter);
 app.use("/api", snapshotRouter);
+app.use("/api/admin", adminPropertyListingRouter);
 app.use("/api/admin", adminResourcesRouter);
 app.use("/api/admin/lists", adminListsRouter);
 app.use("/api/admin/realtime", adminRealtimeRouter);
