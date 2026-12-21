@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
-import { pool } from "../db.js";
+import { withTransaction } from "../db/with-transaction.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
+import { requireOrganizationRole } from "../tenancy/roles.js";
 import { applyStaffCheckout } from "../staff/apply-checkout.js";
 import {
   loadStaffReservation,
@@ -21,6 +22,7 @@ export const staffReservationsRouter = Router();
 staffReservationsRouter.use(requireAdminAuth);
 staffReservationsRouter.use(requireOrganization());
 staffReservationsRouter.use(requireOrganizationMembership());
+staffReservationsRouter.use(requireOrganizationRole("staff"));
 
 function staffError(message: string) {
   return { error: { message } };
@@ -53,9 +55,8 @@ async function saveReservationAndRegistration(input: {
   registration?: Record<string, unknown> | null;
   registrationStatus?: string;
 }) {
-  await pool.query("BEGIN");
-  try {
-    await pool.query(
+  await withTransaction(async (client) => {
+    await client.query(
       `UPDATE reservations
        SET operational_status = $1, payload = $2::jsonb
        WHERE id = $3`,
@@ -66,7 +67,7 @@ async function saveReservationAndRegistration(input: {
       ],
     );
     if (input.registration && input.row.registration_id) {
-      await pool.query(
+      await client.query(
         `UPDATE registrations
          SET status = $1, payload = $2::jsonb, updated_at = now()
          WHERE id = $3`,
@@ -77,11 +78,7 @@ async function saveReservationAndRegistration(input: {
         ],
       );
     }
-    await pool.query("COMMIT");
-  } catch (error) {
-    await pool.query("ROLLBACK");
-    throw error;
-  }
+  });
 }
 
 staffReservationsRouter.post(
@@ -415,23 +412,18 @@ staffReservationsRouter.post(
         notes: "Arrival confirmed from the operations queue.",
       };
 
-      await pool.query("BEGIN");
-      try {
-        await pool.query(
+      await withTransaction(async (client) => {
+        await client.query(
           `UPDATE reservations
            SET operational_status = $1, payload = $2::jsonb
            WHERE id = $3`,
           ["checked_in", JSON.stringify(reservation), row.reservation_id],
         );
-        await pool.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
-          JSON.stringify(roomPayload),
-          row.room_id,
-        ]);
-        await pool.query("COMMIT");
-      } catch (error) {
-        await pool.query("ROLLBACK");
-        throw error;
-      }
+        await client.query(
+          `UPDATE rooms SET payload = $1::jsonb WHERE id = $2`,
+          [JSON.stringify(roomPayload), row.room_id],
+        );
+      });
 
       return res.json({ reservation, checkIn });
     } catch (error) {

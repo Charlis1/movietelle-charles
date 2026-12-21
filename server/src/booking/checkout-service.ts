@@ -1,4 +1,5 @@
 import { pool } from "../db.js";
+import { withTransaction } from "../db/with-transaction.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import {
   findAvailableRoomForType,
@@ -48,59 +49,6 @@ async function saveTransaction(transaction: JsonRecord) {
     `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
     [transaction.id, JSON.stringify(transaction)],
-  );
-}
-
-async function saveActivity(activity: JsonRecord) {
-  await pool.query(
-    `INSERT INTO activities (id, payload) VALUES ($1, $2::jsonb)
-     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-    [activity.id, JSON.stringify(activity)],
-  );
-}
-
-async function saveGuest(guest: JsonRecord) {
-  const id = String(guest.id);
-  await pool.query(
-    `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
-     ON CONFLICT (id) DO UPDATE SET payload = guests.payload || EXCLUDED.payload`,
-    [id, JSON.stringify(guest)],
-  );
-}
-
-async function saveReservation(reservation: JsonRecord) {
-  await pool.query(
-    `INSERT INTO reservations (
-       id, token, guest_id, property_id, room_id, check_in, check_out,
-       booking_status, operational_status, payload
-     ) VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10::jsonb)
-     ON CONFLICT (id) DO UPDATE SET
-       token = EXCLUDED.token,
-       booking_status = EXCLUDED.booking_status,
-       operational_status = EXCLUDED.operational_status,
-       payload = EXCLUDED.payload`,
-    [
-      reservation.id,
-      reservation.token,
-      reservation.guestId,
-      reservation.propertyId,
-      reservation.roomId,
-      reservation.checkIn,
-      reservation.checkOut,
-      reservation.bookingStatus,
-      reservation.operationalStatus,
-      JSON.stringify(reservation),
-    ],
-  );
-}
-
-async function savePayment(payment: JsonRecord) {
-  await pool.query(
-    `INSERT INTO payments (id, reservation_id, payload) VALUES ($1, $2, $3::jsonb)
-     ON CONFLICT (id) DO UPDATE SET
-       reservation_id = EXCLUDED.reservation_id,
-       payload = EXCLUDED.payload`,
-    [payment.id, payment.reservationId, JSON.stringify(payment)],
   );
 }
 
@@ -559,20 +507,88 @@ export async function processPublicBookingPayment(
     reservationId: reservation.id,
   };
 
-  await pool.query("BEGIN");
-  try {
-    await saveGuest(guest);
-    await saveReservation(reservation);
-    await savePayment(payment);
-    await saveTransaction(transaction);
-    await saveAttempt(confirmedAttempt);
-    await saveHold(convertedHold);
-    await saveActivity(activityItem);
-    await pool.query("COMMIT");
-  } catch (error) {
-    await pool.query("ROLLBACK");
-    throw error;
-  }
+  await withTransaction(async (client) => {
+    const run = (text: string, params?: unknown[]) =>
+      client.query(text, params);
+    const saveGuestTx = async (row: JsonRecord) => {
+      const guestId = String(row.id);
+      await run(
+        `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
+     ON CONFLICT (id) DO UPDATE SET payload = guests.payload || EXCLUDED.payload`,
+        [guestId, JSON.stringify(row)],
+      );
+    };
+    const saveReservationTx = async (row: JsonRecord) => {
+      await run(
+        `INSERT INTO reservations (
+       id, token, guest_id, property_id, room_id, check_in, check_out,
+       booking_status, operational_status, payload
+     ) VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10::jsonb)
+     ON CONFLICT (id) DO UPDATE SET
+       token = EXCLUDED.token,
+       booking_status = EXCLUDED.booking_status,
+       operational_status = EXCLUDED.operational_status,
+       payload = EXCLUDED.payload`,
+        [
+          row.id,
+          row.token,
+          row.guestId,
+          row.propertyId,
+          row.roomId,
+          row.checkIn,
+          row.checkOut,
+          row.bookingStatus,
+          row.operationalStatus,
+          JSON.stringify(row),
+        ],
+      );
+    };
+    const savePaymentTx = async (row: JsonRecord) => {
+      await run(
+        `INSERT INTO payments (id, reservation_id, payload) VALUES ($1, $2, $3::jsonb)
+     ON CONFLICT (id) DO UPDATE SET
+       reservation_id = EXCLUDED.reservation_id,
+       payload = EXCLUDED.payload`,
+        [row.id, row.reservationId, JSON.stringify(row)],
+      );
+    };
+    const saveTransactionTx = async (row: JsonRecord) => {
+      await run(
+        `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [row.id, JSON.stringify(row)],
+      );
+    };
+    const saveAttemptTx = async (row: JsonRecord) => {
+      await run(
+        `INSERT INTO booking_attempts (id, payload) VALUES ($1, $2::jsonb)
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [row.id, JSON.stringify(row)],
+      );
+    };
+    const saveHoldTx = async (row: JsonRecord) => {
+      await run(
+        `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [row.id, JSON.stringify(row)],
+      );
+    };
+    const saveActivityTx = async (row: JsonRecord) => {
+      await run(
+        `INSERT INTO activities (id, payload) VALUES ($1, $2::jsonb)
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [row.id, JSON.stringify(row)],
+      );
+    };
+
+    await saveGuestTx(guest);
+    await saveReservationTx(reservation);
+    await savePaymentTx(payment);
+    await saveTransactionTx(transaction);
+    await saveAttemptTx(confirmedAttempt);
+    await saveHoldTx(convertedHold);
+    await saveActivityTx(activityItem);
+  });
 
   const payload: BookingConfirmPayload = {
     guest,

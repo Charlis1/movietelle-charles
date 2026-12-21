@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
-import { pool } from "../db.js";
+import { withTransaction } from "../db/with-transaction.js";
 import { loadCheckInRow } from "../guest/check-in-query.js";
 import { insertHostReview } from "../public/host-reviews.js";
 import {
@@ -146,9 +146,8 @@ guestCheckInRouter.post(
         operationalStatus: "submitted",
       };
 
-      await pool.query("BEGIN");
-      try {
-        await pool.query(
+      await withTransaction(async (client) => {
+        await client.query(
           `INSERT INTO registrations (
            id, reservation_id, token, status, payload, submitted_at, updated_at
          ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::timestamptz, $7::timestamptz)
@@ -168,13 +167,13 @@ guestCheckInRouter.post(
             submittedAt,
           ],
         );
-        await pool.query(
+        await client.query(
           `UPDATE reservations
          SET operational_status = $1, payload = $2::jsonb
          WHERE id = $3`,
           ["submitted", JSON.stringify(updatedReservation), row.reservation_id],
         );
-        await pool.query(
+        await client.query(
           `UPDATE guests
          SET payload = payload || $1::jsonb
          WHERE id = (SELECT guest_id FROM reservations WHERE id = $2)`,
@@ -190,11 +189,7 @@ guestCheckInRouter.post(
             row.reservation_id,
           ],
         );
-        await pool.query("COMMIT");
-      } catch (error) {
-        await pool.query("ROLLBACK");
-        throw error;
-      }
+      });
 
       return res.status(201).json(confirmed);
     } catch (error) {
@@ -335,9 +330,8 @@ guestCheckInRouter.post(
         readinessNote: "Awaiting housekeeping after guest departure",
       };
 
-      await pool.query("BEGIN");
-      try {
-        await pool.query(
+      await withTransaction(async (client) => {
+        await client.query(
           `UPDATE reservations
          SET operational_status = $1, payload = $2::jsonb
          WHERE id = $3`,
@@ -347,15 +341,11 @@ guestCheckInRouter.post(
             row.reservation_id,
           ],
         );
-        await pool.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
-          JSON.stringify(roomPayload),
-          row.room_id,
-        ]);
-        await pool.query("COMMIT");
-      } catch (error) {
-        await pool.query("ROLLBACK");
-        throw error;
-      }
+        await client.query(
+          `UPDATE rooms SET payload = $1::jsonb WHERE id = $2`,
+          [JSON.stringify(roomPayload), row.room_id],
+        );
+      });
 
       if (
         Number.isInteger(reviewRating) &&

@@ -1,4 +1,4 @@
-import { pool } from "../db.js";
+import { withTransaction } from "../db/with-transaction.js";
 import type { StaffReservationRow } from "./reservation-query.js";
 
 export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
@@ -26,23 +26,18 @@ export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
     readinessNote: "Awaiting housekeeping after guest departure",
   };
 
-  await pool.query("BEGIN");
-  try {
-    await pool.query(
+  await withTransaction(async (client) => {
+    await client.query(
       `UPDATE reservations
        SET operational_status = $1, payload = $2::jsonb
        WHERE id = $3`,
       ["checked_out", JSON.stringify(reservation), row.reservation_id],
     );
-    await pool.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
+    await client.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
       JSON.stringify(roomPayload),
       row.room_id,
     ]);
-    await pool.query("COMMIT");
-  } catch (error) {
-    await pool.query("ROLLBACK");
-    throw error;
-  }
+  });
 
   return { reservation, checkOut };
 }
