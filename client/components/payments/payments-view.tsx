@@ -23,6 +23,7 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
+import { useQueryClient } from "@tanstack/react-query";
 import { formatDateTime } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import { fetchPaymentsList } from "@/services/http/admin-lists-api";
@@ -91,6 +92,7 @@ function PaymentEditDialog({
 }) {
   const { updatePayment } = useAppData();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const {
     register,
     handleSubmit,
@@ -115,6 +117,9 @@ function PaymentEditDialog({
         status: values.status,
         paidAt: `${values.paidAt}T11:00:00.000Z`,
         refundedAmount: values.refundedAmount,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-list", "payments"],
       });
       toast.success("Payment updated", {
         description: `${values.reference} now shows ${values.status}.`,
@@ -275,6 +280,7 @@ export function PaymentsView() {
   const { data, ready, updatePayment } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [method, setMethod] = useState("all");
@@ -582,7 +588,10 @@ export function PaymentsView() {
                                   entry.payment.id,
                                   action.patch,
                                 )
-                                  .then(() => {
+                                  .then(async () => {
+                                    await queryClient.invalidateQueries({
+                                      queryKey: ["admin-list", "payments"],
+                                    });
                                     toast.success(
                                       `${entry.payment.reference} ${action.label.toLowerCase()}`,
                                     );

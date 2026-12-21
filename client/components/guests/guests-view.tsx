@@ -18,6 +18,7 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
+import { useQueryClient } from "@tanstack/react-query";
 import { formatDate, formatShortDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { fetchGuestsList } from "@/services/http/admin-lists-api";
@@ -82,6 +83,7 @@ function GuestProfileDrawer({
 }) {
   const { data, updateGuest } = useAppData();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const {
     register,
     handleSubmit,
@@ -113,6 +115,9 @@ function GuestProfileDrawer({
           .split(",")
           .map((tag) => tag.trim())
           .filter(Boolean),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-list", "guests"],
       });
       toast.success("Guest profile saved", {
         description: `${values.fullName}'s contact details were updated.`,
