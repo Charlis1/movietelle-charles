@@ -7,6 +7,7 @@ import { asyncRoute } from "../async-route.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
+import { requireOrganizationRole } from "../tenancy/roles.js";
 
 export const adminListsRouter = Router();
 adminListsRouter.use(requireAdminAuth);
@@ -70,6 +71,7 @@ adminListsRouter.get(
 
 adminListsRouter.get(
   "/payments",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const { page, pageSize, offset, query, propertyId } = parseListParams(
       req.query as Record<string, unknown>,
