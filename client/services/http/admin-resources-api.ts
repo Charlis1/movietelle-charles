@@ -6,6 +6,7 @@ import type {
   Reservation,
   Room,
   RoomBlock,
+  RoomType,
   StaffTask,
 } from "@/types/domain";
 import { adminApiFetch } from "@/services/http/admin-fetch";
@@ -67,6 +68,22 @@ export async function httpRemoveRoomBlock(block: RoomBlock) {
     { method: "DELETE" },
   );
   if (!response.ok) await parseError(response, "Unable to remove block.");
+}
+
+export async function httpUpsertRoomType(roomType: RoomType) {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/room-types/${encodeURIComponent(roomType.id)}`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(roomType),
+    },
+  );
+  if (!response.ok) {
+    await parseError(response, "Unable to save room category.");
+  }
+  const body = (await response.json()) as { roomType: RoomType };
+  return body.roomType;
 }
 
 export async function httpUpsertRoom(room: Room) {

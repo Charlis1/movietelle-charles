@@ -12,6 +12,7 @@ import type {
   Registration,
   Reservation,
   Room,
+  RoomType,
   StaffTask,
 } from "@/types/domain";
 import {
@@ -48,6 +49,7 @@ export type DataAction =
     }
   | { type: "guest/upsert"; guest: Guest }
   | { type: "property/upsert"; property: Property }
+  | { type: "room-type/upsert"; roomType: RoomType }
   | { type: "room/upsert"; room: Room }
   | { type: "payment/update"; id: string; patch: Partial<Payment> }
   | { type: "task/update"; id: string; patch: Partial<StaffTask> }
@@ -180,6 +182,11 @@ export function applyAction(data: AppData, action: DataAction): AppData {
       return {
         ...data,
         properties: replaceById(data.properties, action.property),
+      };
+    case "room-type/upsert":
+      return {
+        ...data,
+        roomTypes: replaceById(data.roomTypes, action.roomType),
       };
     case "room/upsert":
       return { ...data, rooms: replaceById(data.rooms, action.room) };

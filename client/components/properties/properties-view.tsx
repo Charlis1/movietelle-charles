@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { PropertyCreateDialog } from "@/components/properties/property-create-dialog";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import {
   Building2,
   KeyRound,
   MapPin,
+  Plus,
   Search,
   ShieldCheck,
   Users,
@@ -28,6 +30,7 @@ export function PropertiesView() {
   const { data, ready } = useAppData();
   const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
   const [query, setQuery] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
 
   const properties = useMemo(
     () =>
@@ -74,6 +77,14 @@ export function PropertiesView() {
         description="Manage property settings, access instructions, and release conditions across your portfolio."
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Add property
+            </Button>
             <Button
               variant={selectedPropertyId === "all" ? "primary" : "secondary"}
               size="sm"
@@ -230,12 +241,23 @@ export function PropertiesView() {
             emptyIcon={<Building2 className="size-4" aria-hidden />}
             emptyTitle="No properties yet"
             emptyDescription="Create your first property to start managing rooms and bookings."
+            emptyAction={
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="size-3.5" aria-hidden />
+                Add property
+              </Button>
+            }
             filteredIcon={<Search className="size-4" aria-hidden />}
             filteredTitle="No properties found"
             filteredDescription="Try another search term or switch the property scope in the header."
           />
         </Card>
       )}
+
+      <PropertyCreateDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+      />
     </div>
   );
 }

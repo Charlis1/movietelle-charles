@@ -19,6 +19,7 @@ import {
   httpUpsertGuest,
   httpUpsertProperty,
   httpUpsertRoom,
+  httpUpsertRoomType,
 } from "@/services/http/admin-resources-api";
 import {
   httpBeginBooking,
@@ -38,6 +39,7 @@ import type {
   Registration,
   Reservation,
   Room,
+  RoomType,
   StaffTask,
 } from "@/types/domain";
 import {
@@ -80,6 +82,7 @@ interface AppDataContextValue {
   ) => Promise<Reservation>;
   updateGuest: (guest: Guest) => Promise<void>;
   upsertProperty: (property: Property) => Promise<void>;
+  upsertRoomType: (roomType: RoomType) => Promise<void>;
   upsertRoom: (room: Room) => Promise<void>;
   updatePayment: (id: string, patch: Partial<Payment>) => Promise<void>;
   updateTask: (id: string, patch: Partial<StaffTask>) => Promise<void>;
@@ -618,6 +621,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       upsertProperty: async (property) => {
         await httpUpsertProperty(property);
         dispatch({ type: "property/upsert", property });
+      },
+      upsertRoomType: async (roomType) => {
+        await httpUpsertRoomType(roomType);
+        dispatch({ type: "room-type/upsert", roomType });
       },
       upsertRoom: async (room) => {
         await httpUpsertRoom(room);
