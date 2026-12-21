@@ -31,6 +31,7 @@ if (!databaseUrl) {
   const { cleanupStaffLifecycleFixture, seedStaffLifecycleFixture } =
     await import("./staff-lifecycle-fixture.js");
   const { HTTP_TEST_PREFIX } = await import("./tenancy-fixture.js");
+  const { pool } = await import("../db.js");
   const { initHttpTestAuth, signTestAdminToken } = await import(
     "./test-jwt.js"
   );
@@ -118,6 +119,36 @@ if (!databaseUrl) {
         },
       );
       assert.equal(res.status, 404);
+    });
+
+    it("does not change another organization's reservation when staff is blocked", async () => {
+      const before = await pool.query<{
+        operational_status: string;
+        registration_status: string | null;
+      }>(
+        `SELECT operational_status, payload->>'registrationStatus' AS registration_status
+         FROM reservations WHERE id = $1`,
+        [fixture.reservationOtherOrg],
+      );
+      const attempt = await httpJson(
+        baseUrl,
+        staffPath(fixture.reservationOtherOrg, "under-review"),
+        {
+          method: "POST",
+          token: tokenStaff,
+          organizationSlug: fixture.org.slug,
+        },
+      );
+      assert.equal(attempt.status, 404);
+      const after = await pool.query<{
+        operational_status: string;
+        registration_status: string | null;
+      }>(
+        `SELECT operational_status, payload->>'registrationStatus' AS registration_status
+         FROM reservations WHERE id = $1`,
+        [fixture.reservationOtherOrg],
+      );
+      assert.deepEqual(after.rows[0], before.rows[0]);
     });
 
     it("rejects invalid registration state transitions", async () => {

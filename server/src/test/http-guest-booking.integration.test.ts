@@ -216,6 +216,83 @@ if (!databaseUrl) {
       assert.equal(missing.status, 400);
     });
 
+    it("enforces guest portal checkout only after check-in", async () => {
+      const resId = `${HTTP_TEST_PREFIX}book_guest_co_res`;
+      const guestId = `${HTTP_TEST_PREFIX}book_guest_co_guest`;
+      const portalToken = `${resId}-portal`;
+      await pool.query(
+        `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          guestId,
+          JSON.stringify({
+            fullName: "Checkout Guest",
+            email: "guest-co@http-test.local",
+          }),
+        ],
+      );
+      await pool.query(
+        `INSERT INTO reservations (
+           id, token, guest_id, property_id, room_id, check_in, check_out,
+           booking_status, operational_status, payload
+         ) VALUES ($1, $2, $3, $4, $5, '2032-09-01', '2032-09-05', 'confirmed', 'not_started', $6::jsonb)
+         ON CONFLICT (id) DO NOTHING`,
+        [
+          resId,
+          portalToken,
+          guestId,
+          fixture.property,
+          fixture.room,
+          JSON.stringify({
+            id: resId,
+            token: portalToken,
+            guestId,
+            propertyId: fixture.property,
+            roomId: fixture.room,
+            checkIn: "2032-09-01",
+            checkOut: "2032-09-05",
+            operationalStatus: "not_started",
+            registrationStatus: "approved",
+          }),
+        ],
+      );
+
+      const tooEarly = await httpJson(
+        baseUrl,
+        `/api/guest/check-in/${portalToken}/checkout`,
+        {
+          method: "POST",
+          body: { inventoryConfirmed: true },
+        },
+      );
+      assert.equal(tooEarly.status, 409);
+
+      await pool.query(
+        `UPDATE reservations
+         SET operational_status = 'checked_in',
+             payload = jsonb_set(payload, '{operationalStatus}', '"checked_in"', true)
+         WHERE id = $1`,
+        [resId],
+      );
+
+      const completed = await httpJson(
+        baseUrl,
+        `/api/guest/check-in/${portalToken}/checkout`,
+        {
+          method: "POST",
+          body: { inventoryConfirmed: true, notes: "Leaving now" },
+        },
+      );
+      assert.equal(completed.status, 200);
+      assert.equal(
+        asRecord(asRecord(completed.body).reservation).operationalStatus,
+        "checked_out",
+      );
+
+      await pool.query(`DELETE FROM reservations WHERE id = $1`, [resId]);
+      await pool.query(`DELETE FROM guests WHERE id = $1`, [guestId]);
+    });
+
     it("allows exactly one concurrent hold for the same room and dates", async () => {
       await cleanupBookingFixture({
         property: fixture.property,
