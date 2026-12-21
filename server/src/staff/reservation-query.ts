@@ -14,6 +14,7 @@ export type StaffReservationRow = {
 
 export async function loadStaffReservation(
   reservationId: string,
+  organizationId: string,
 ): Promise<StaffReservationRow | null> {
   const result = await pool.query<StaffReservationRow>(
     `SELECT
@@ -27,10 +28,11 @@ export async function loadStaffReservation(
        rm.id AS room_id,
        rm.payload AS room_payload
      FROM reservations r
+     JOIN properties p ON p.id = r.property_id
      JOIN rooms rm ON rm.id = r.room_id
      LEFT JOIN registrations reg ON reg.reservation_id = r.id
-     WHERE r.id = $1`,
-    [reservationId],
+     WHERE r.id = $1 AND p.organization_id = $2`,
+    [reservationId, organizationId],
   );
   return result.rows[0] ?? null;
 }

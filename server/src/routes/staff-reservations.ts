@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { requireOrganization } from "../tenancy/organization.js";
 import { applyStaffCheckout } from "../staff/apply-checkout.js";
 import {
   loadStaffReservation,
@@ -17,6 +18,7 @@ import { isReservationExpired } from "./booking-errors.js";
 export const staffReservationsRouter = Router();
 
 staffReservationsRouter.use(requireAdminAuth);
+staffReservationsRouter.use(requireOrganization());
 
 function staffError(message: string) {
   return { error: { message } };
@@ -85,7 +87,10 @@ staffReservationsRouter.post(
   asyncRoute(async (req, res) => {
     const reservationId = String(req.params.id ?? "");
     try {
-      const row = await loadStaffReservation(reservationId);
+      const row = await loadStaffReservation(
+        reservationId,
+        req.organization!.id,
+      );
       if (!row) {
         return res.status(404).json(staffError("Reservation not found."));
       }
@@ -141,7 +146,10 @@ staffReservationsRouter.post(
   asyncRoute(async (req, res) => {
     const reservationId = String(req.params.id ?? "");
     try {
-      const row = await loadStaffReservation(reservationId);
+      const row = await loadStaffReservation(
+        reservationId,
+        req.organization!.id,
+      );
       if (!row) {
         return res.status(404).json(staffError("Reservation not found."));
       }
@@ -198,7 +206,10 @@ staffReservationsRouter.post(
   asyncRoute(async (req, res) => {
     const reservationId = String(req.params.id ?? "");
     try {
-      const row = await loadStaffReservation(reservationId);
+      const row = await loadStaffReservation(
+        reservationId,
+        req.organization!.id,
+      );
       if (!row) {
         return res.status(404).json(staffError("Reservation not found."));
       }
@@ -297,7 +308,10 @@ staffReservationsRouter.post(
         );
     }
     try {
-      const row = await loadStaffReservation(reservationId);
+      const row = await loadStaffReservation(
+        reservationId,
+        req.organization!.id,
+      );
       if (!row) {
         return res.status(404).json(staffError("Reservation not found."));
       }
@@ -356,7 +370,10 @@ staffReservationsRouter.post(
   asyncRoute(async (req, res) => {
     const reservationId = String(req.params.id ?? "");
     try {
-      const row = await loadStaffReservation(reservationId);
+      const row = await loadStaffReservation(
+        reservationId,
+        req.organization!.id,
+      );
       if (!row) {
         return res.status(404).json(staffError("Reservation not found."));
       }
@@ -429,7 +446,10 @@ staffReservationsRouter.post(
   asyncRoute(async (req, res) => {
     const reservationId = String(req.params.id ?? "");
     try {
-      const row = await loadStaffReservation(reservationId);
+      const row = await loadStaffReservation(
+        reservationId,
+        req.organization!.id,
+      );
       if (!row) {
         return res.status(404).json(staffError("Reservation not found."));
       }
@@ -462,7 +482,10 @@ staffReservationsRouter.get(
   asyncRoute(async (req, res) => {
     const reservationId = String(req.params.id ?? "");
     try {
-      const row = await loadStaffReservation(reservationId);
+      const row = await loadStaffReservation(
+        reservationId,
+        req.organization!.id,
+      );
       if (!row?.registration_payload) {
         return res
           .status(404)

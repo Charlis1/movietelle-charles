@@ -10,9 +10,11 @@ import {
 } from "../admin/reservation-stay-patch.js";
 import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
+import { requireOrganization } from "../tenancy/organization.js";
 
 export const adminResourcesRouter = Router();
 adminResourcesRouter.use(requireAdminAuth);
+adminResourcesRouter.use(requireOrganization());
 
 function errorMessage(message: string) {
   return { error: { message } };
@@ -21,6 +23,7 @@ function errorMessage(message: string) {
 adminResourcesRouter.post(
   "/rooms/:id/blocks",
   asyncRoute(async (req, res) => {
+    const organizationId = req.organization!.id;
     const roomId = String(req.params.id);
     const { from, to, reason = "" } = asRecord(req.body);
     if (
@@ -46,8 +49,12 @@ adminResourcesRouter.post(
     try {
       await client.query("BEGIN");
       const room = await client.query(
-        "SELECT id FROM rooms WHERE id = $1 FOR UPDATE",
-        [roomId],
+        `SELECT r.id
+         FROM rooms r
+         JOIN properties p ON p.id = r.property_id
+         WHERE r.id = $1 AND p.organization_id = $2
+         FOR UPDATE OF r`,
+        [roomId, organizationId],
       );
       if (!room.rowCount) {
         await client.query("ROLLBACK");
@@ -158,11 +165,16 @@ adminResourcesRouter.put(
     }
     const payload = { ...property, id };
     try {
-      await pool.query(
-        `INSERT INTO properties (id, payload) VALUES ($1, $2::jsonb)
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [id, JSON.stringify(payload)],
+      const organizationId = req.organization!.id;
+      const result = await pool.query(
+        `INSERT INTO properties (id, organization_id, payload) VALUES ($1, $2, $3::jsonb)
+       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+       WHERE properties.organization_id = EXCLUDED.organization_id`,
+        [id, organizationId, JSON.stringify(payload)],
       );
+      if (!result.rowCount) {
+        return res.status(404).json(errorMessage("Property not found."));
+      }
       return res.json({ property: payload });
     } catch (err) {
       console.error("property upsert failed", err);
@@ -213,12 +225,14 @@ adminResourcesRouter.put(
         body.bedConfiguration ?? "Bed details on request",
       ),
     };
+    const organizationId = req.organization!.id;
     const result = await pool.query(
       `INSERT INTO room_types (id, property_id, payload)
-       SELECT $1, id, $3::jsonb FROM properties WHERE id = $2
+       SELECT $1, p.id, $3::jsonb FROM properties p
+       WHERE p.id = $2 AND p.organization_id = $4
        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
        WHERE room_types.property_id = EXCLUDED.property_id`,
-      [id, propertyId, JSON.stringify(payload)],
+      [id, propertyId, JSON.stringify(payload), organizationId],
     );
     if (!result.rowCount) {
       return res.status(409).json(errorMessage("Invalid room type property."));
@@ -241,14 +255,22 @@ adminResourcesRouter.put(
     }
     const payload = { ...room, id };
     try {
+      const organizationId = req.organization!.id;
       const result = await pool.query(
         `INSERT INTO rooms (id, property_id, payload)
-         SELECT $1, property_id, $3::jsonb FROM room_types
-         WHERE id = $4 AND property_id = $2
+         SELECT $1, rt.property_id, $3::jsonb FROM room_types rt
+         JOIN properties p ON p.id = rt.property_id
+         WHERE rt.id = $4 AND rt.property_id = $2 AND p.organization_id = $5
        ON CONFLICT (id) DO UPDATE SET
          property_id = EXCLUDED.property_id,
          payload = EXCLUDED.payload`,
-        [id, propertyId, JSON.stringify(payload), room.roomTypeId],
+        [
+          id,
+          propertyId,
+          JSON.stringify(payload),
+          room.roomTypeId,
+          organizationId,
+        ],
       );
       if (!result.rowCount) {
         return res
@@ -269,7 +291,7 @@ adminResourcesRouter.patch(
     const id = String(req.params.id ?? "");
     const patch = asRecord(req.body);
     try {
-      const data = await buildAppSnapshot();
+      const data = await buildAppSnapshot(req.organization!.id);
       const current = data.payments.find((item) => asRecord(item).id === id) as
         | Record<string, unknown>
         | undefined;
@@ -339,7 +361,7 @@ adminResourcesRouter.patch(
     const id = String(req.params.id ?? "");
     const patch = asRecord(req.body);
     try {
-      const data = await buildAppSnapshot();
+      const data = await buildAppSnapshot(req.organization!.id);
       const current = data.tasks.find((item) => asRecord(item).id === id);
       if (!current) {
         return res.status(404).json(errorMessage("Task not found."));
@@ -363,15 +385,16 @@ adminResourcesRouter.patch(
   asyncRoute(async (req, res) => {
     const patch = asRecord(req.body);
     try {
-      const data = await buildAppSnapshot();
+      const organizationId = req.organization!.id;
+      const data = await buildAppSnapshot(organizationId);
       const settings = mergeWorkspaceSettings({
         ...asRecord(data.settings),
         ...patch,
       });
       await pool.query(
-        `INSERT INTO app_settings (id, payload) VALUES ('workspace', $1::jsonb)
+        `INSERT INTO app_settings (id, payload) VALUES ($1, $2::jsonb)
        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [JSON.stringify(settings)],
+        [organizationId, JSON.stringify(settings)],
       );
       return res.json({ settings });
     } catch (err) {
@@ -387,7 +410,11 @@ adminResourcesRouter.patch(
     const id = String(req.params.id ?? "");
     const patch = asRecord(req.body);
     try {
-      const merged = await mergeReservationStayPatch(id, patch);
+      const merged = await mergeReservationStayPatch(
+        id,
+        patch,
+        req.organization!.id,
+      );
       if (!merged.ok) {
         return res.status(merged.status).json(errorMessage(merged.message));
       }

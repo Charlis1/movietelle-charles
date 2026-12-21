@@ -52,9 +52,7 @@ export function requireOrganization(options?: OrganizationMiddlewareOptions) {
     const organization = await resolveOrganizationBySlug(slug);
     if (!organization) {
       if (required) {
-        res
-          .status(404)
-          .json({ error: { message: "Organization not found." } });
+        res.status(404).json({ error: { message: "Organization not found." } });
         return;
       }
       next();

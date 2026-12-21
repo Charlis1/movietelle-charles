@@ -7,11 +7,12 @@ type PaymentListInput = {
   propertyId: string;
   status: string;
   method: string;
+  organizationId: string;
 };
 
 export async function listPayments(input: PaymentListInput) {
-  const params: unknown[] = [];
-  const clauses: string[] = [];
+  const params: unknown[] = [input.organizationId];
+  const clauses: string[] = ["p.organization_id = $1"];
 
   if (input.status && input.status !== "all") {
     params.push(input.status);

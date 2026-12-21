@@ -104,8 +104,11 @@ async function savePayment(payment: JsonRecord) {
   );
 }
 
-export async function beginPublicBooking(input: BeginBookingInput) {
-  const data = await buildAppSnapshot();
+export async function beginPublicBooking(
+  input: BeginBookingInput,
+  organizationId: string,
+) {
+  const data = await buildAppSnapshot(organizationId);
   const settings = asRecord(data.settings);
   const startedAt = new Date().toISOString();
   const currentDate = startedAt.slice(0, 10);
@@ -230,8 +233,11 @@ export async function beginPublicBooking(input: BeginBookingInput) {
   return { ok: true as const, attempt, hold };
 }
 
-export async function releasePublicHold(holdId: string) {
-  const data = await buildAppSnapshot();
+export async function releasePublicHold(
+  holdId: string,
+  organizationId: string,
+) {
+  const data = await buildAppSnapshot(organizationId);
   const hold = asArray<JsonRecord>(data.bookingHolds).find(
     (item) => item.id === holdId,
   );
@@ -256,8 +262,9 @@ export interface BookingConfirmPayload {
 export async function processPublicBookingPayment(
   attemptId: string,
   outcome: SimulatedPaymentOutcome,
+  organizationId: string,
 ) {
-  const data = await buildAppSnapshot();
+  const data = await buildAppSnapshot(organizationId);
   const attempts = asArray<JsonRecord>(data.bookingAttempts);
   const attempt = attempts.find((item) => item.id === attemptId);
   if (!attempt) {
@@ -587,46 +594,71 @@ export async function processPublicBookingPayment(
   };
 }
 
-export async function getPublicBookingConfirmation(token: string) {
+export async function getPublicBookingConfirmation(
+  token: string,
+  organizationId?: string,
+) {
   const trimmed = token.trim();
   if (!trimmed) {
     return { ok: false as const, message: "Invalid confirmation link." };
   }
-  const data = await buildAppSnapshot();
-  const reservations = asArray<JsonRecord>(data.reservations);
-  const reservation = reservations.find(
-    (item) => String(item.confirmationToken ?? "") === trimmed,
+
+  const reservationRow = await pool.query<{
+    reservation_payload: Record<string, unknown>;
+    guest_payload: Record<string, unknown>;
+    property_payload: Record<string, unknown>;
+    room_payload: Record<string, unknown>;
+    reservation_id: string;
+    organization_id: string;
+  }>(
+    `SELECT
+       r.id AS reservation_id,
+       r.payload AS reservation_payload,
+       g.payload AS guest_payload,
+       p.payload AS property_payload,
+       rm.payload AS room_payload,
+       p.organization_id
+     FROM reservations r
+     JOIN guests g ON g.id = r.guest_id
+     JOIN properties p ON p.id = r.property_id
+     JOIN rooms rm ON rm.id = r.room_id
+     WHERE r.payload->>'confirmationToken' = $1
+       AND ($2::text IS NULL OR p.organization_id = $2)`,
+    [trimmed, organizationId ?? null],
   );
-  if (!reservation) {
+
+  const row = reservationRow.rows[0];
+  if (!row) {
     return { ok: false as const, message: "Confirmation not found." };
   }
-  const guest = asArray<JsonRecord>(data.guests).find(
-    (item) => item.id === reservation.guestId,
+
+  const reservation = {
+    ...row.reservation_payload,
+    id: row.reservation_id,
+  };
+  const guest = row.guest_payload;
+  const property = row.property_payload;
+  const room = row.room_payload;
+
+  const paymentRow = await pool.query<{ payload: Record<string, unknown> }>(
+    `SELECT payload FROM payments WHERE reservation_id = $1`,
+    [row.reservation_id],
   );
-  const property = asArray<JsonRecord>(data.properties).find(
-    (item) => item.id === reservation.propertyId,
+  const payment = paymentRow.rows[0]?.payload ?? null;
+
+  const settingsRow = await pool.query<{ payload: Record<string, unknown> }>(
+    `SELECT payload FROM app_settings WHERE id = $1`,
+    [row.organization_id],
   );
-  const room = asArray<JsonRecord>(data.rooms).find(
-    (item) => item.id === reservation.roomId,
-  );
-  const payment = asArray<JsonRecord>(data.payments).find(
-    (item) => item.reservationId === reservation.id,
-  );
-  if (!guest || !property || !room) {
-    return {
-      ok: false as const,
-      message: "Confirmation details are incomplete.",
-    };
-  }
+  const settings = asRecord(settingsRow.rows[0]?.payload);
+
   return {
     ok: true as const,
     reservation,
     guest,
     property,
     room,
-    payment: payment ?? null,
-    cancellationPolicy: String(
-      asRecord(data.settings).cancellationPolicy ?? "",
-    ),
+    payment,
+    cancellationPolicy: String(settings.cancellationPolicy ?? ""),
   };
 }

@@ -5,9 +5,11 @@ import { listPayments } from "../admin/list-payments.js";
 import { listReservations } from "../admin/list-reservations.js";
 import { asyncRoute } from "../async-route.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { requireOrganization } from "../tenancy/organization.js";
 
 export const adminListsRouter = Router();
 adminListsRouter.use(requireAdminAuth);
+adminListsRouter.use(requireOrganization());
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
@@ -32,6 +34,7 @@ adminListsRouter.get(
       propertyId,
       status,
       today,
+      organizationId: req.organization!.id,
     });
     return res.json({
       items,
@@ -54,6 +57,7 @@ adminListsRouter.get(
       query,
       propertyId,
       idStatus,
+      organizationId: req.organization!.id,
     });
     return res.json({
       items,
@@ -79,6 +83,7 @@ adminListsRouter.get(
       propertyId,
       status,
       method,
+      organizationId: req.organization!.id,
     });
     return res.json({
       items,

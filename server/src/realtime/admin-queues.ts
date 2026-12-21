@@ -18,28 +18,36 @@ const ACTIVE_QUEUE_SQL = `SELECT r.id,
        r.check_in::text AS check_in,
        COALESCE(reg.status, 'not_started') AS registration_status
 FROM reservations r
+JOIN properties p ON p.id = r.property_id
 LEFT JOIN registrations reg ON reg.reservation_id = r.id
-WHERE r.operational_status NOT IN ('cancelled', 'expired')`;
+WHERE p.organization_id = $1
+  AND r.operational_status NOT IN ('cancelled', 'expired')`;
 
-export function adminQueueLiveQuery(propertyId?: string) {
+export function adminQueueLiveQuery(
+  organizationId: string,
+  propertyId?: string,
+) {
   if (propertyId) {
     return rawSql<AdminQueueLiveRow>(
       `${ACTIVE_QUEUE_SQL}
- AND r.property_id = $1
+ AND r.property_id = $2
 ORDER BY r.check_in ASC, r.id ASC`,
-      [propertyId],
+      [organizationId, propertyId],
     );
   }
   return rawSql<AdminQueueLiveRow>(
     `${ACTIVE_QUEUE_SQL}
 ORDER BY r.check_in ASC, r.id ASC`,
-    [],
+    [organizationId],
   );
 }
 
-export async function sealAdminQueueLiveQuery(propertyId?: string) {
+export async function sealAdminQueueLiveQuery(
+  organizationId: string,
+  propertyId?: string,
+) {
   const realtime = getRealtimeServer();
-  const query = adminQueueLiveQuery(propertyId);
+  const query = adminQueueLiveQuery(organizationId, propertyId);
   return realtime.seal({ query });
 }
 

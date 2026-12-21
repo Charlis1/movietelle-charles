@@ -67,6 +67,7 @@ const LOCKED_OPERATIONAL = new Set([
 export async function mergeReservationStayPatch(
   reservationId: string,
   patch: Record<string, unknown>,
+  organizationId: string,
 ): Promise<
   | { ok: true; reservation: Record<string, unknown> }
   | { ok: false; status: number; message: string }
@@ -80,9 +81,12 @@ export async function mergeReservationStayPatch(
     check_in: string;
     check_out: string;
   }>(
-    `SELECT payload, booking_status, operational_status, property_id, room_id, check_in, check_out
-     FROM reservations WHERE id = $1`,
-    [reservationId],
+    `SELECT r.payload, r.booking_status, r.operational_status,
+            r.property_id, r.room_id, r.check_in, r.check_out
+     FROM reservations r
+     JOIN properties p ON p.id = r.property_id
+     WHERE r.id = $1 AND p.organization_id = $2`,
+    [reservationId, organizationId],
   );
   if (!row.rows[0]) {
     return { ok: false, status: 404, message: "Reservation not found." };
@@ -151,7 +155,7 @@ export async function mergeReservationStayPatch(
     };
   }
 
-  const snapshot = await buildAppSnapshot();
+  const snapshot = await buildAppSnapshot(organizationId);
   const availability = snapshotForAvailability(snapshot);
   const now = new Date().toISOString();
   if (

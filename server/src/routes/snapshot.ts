@@ -2,15 +2,17 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
+import { requireOrganization } from "../tenancy/organization.js";
 
 export const snapshotRouter = Router();
 
 snapshotRouter.get(
   "/snapshot",
   requireAdminAuth,
-  asyncRoute(async (_req, res) => {
+  requireOrganization(),
+  asyncRoute(async (req, res) => {
     try {
-      const data = await buildAppSnapshot();
+      const data = await buildAppSnapshot(req.organization!.id);
       return res.json(data);
     } catch (error) {
       console.error("snapshot failed", error);

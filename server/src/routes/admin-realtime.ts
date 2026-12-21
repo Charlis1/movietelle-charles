@@ -5,9 +5,11 @@ import {
   realtimeAdminEnabled,
   sealAdminQueueLiveQuery,
 } from "../realtime/admin-queues.js";
+import { requireOrganization } from "../tenancy/organization.js";
 
 export const adminRealtimeRouter = Router();
 adminRealtimeRouter.use(requireAdminAuth);
+adminRealtimeRouter.use(requireOrganization());
 
 function errorMessage(message: string) {
   return { error: { message } };
@@ -34,7 +36,10 @@ adminRealtimeRouter.post(
         ? rawPropertyId
         : undefined;
 
-    const sealed = await sealAdminQueueLiveQuery(propertyId);
+    const sealed = await sealAdminQueueLiveQuery(
+      req.organization!.id,
+      propertyId,
+    );
     res.json(sealed);
   }),
 );

@@ -6,10 +6,11 @@ type GuestListInput = {
   query: string;
   propertyId: string;
   idStatus: string;
+  organizationId: string;
 };
 
 export async function listGuests(input: GuestListInput) {
-  const params: unknown[] = [];
+  const params: unknown[] = [input.organizationId];
   const having: string[] = [];
 
   const propertyFilter =
@@ -19,12 +20,9 @@ export async function listGuests(input: GuestListInput) {
 
   const base = `
     FROM guests g
-    LEFT JOIN reservations r ON r.guest_id = g.id ${propertyFilter}
+    JOIN reservations r ON r.guest_id = g.id ${propertyFilter}
+    JOIN properties p ON p.id = r.property_id AND p.organization_id = $1
   `;
-
-  if (input.propertyId !== "all") {
-    having.push("COUNT(r.id) FILTER (WHERE r.id IS NOT NULL) > 0");
-  }
 
   if (input.idStatus === "verified") {
     having.push(

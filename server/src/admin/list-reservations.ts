@@ -7,11 +7,12 @@ type ReservationListInput = {
   propertyId: string;
   status: string;
   today: string;
+  organizationId: string;
 };
 
 export async function listReservations(input: ReservationListInput) {
-  const params: unknown[] = [];
-  const clauses: string[] = [];
+  const params: unknown[] = [input.organizationId];
+  const clauses: string[] = ["p.organization_id = $1"];
 
   if (input.status === "attention") {
     clauses.push(

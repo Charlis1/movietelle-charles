@@ -7,6 +7,7 @@ import {
   releasePublicHold,
 } from "../booking/checkout-service.js";
 import type { BeginBookingInput } from "../booking/types.js";
+import { requireOrganization } from "../tenancy/organization.js";
 
 export const publicBookingRouter = Router();
 
@@ -16,10 +17,14 @@ function badRequest(message: string) {
 
 publicBookingRouter.get(
   "/booking/confirmation/:token",
+  requireOrganization({ required: false }),
   asyncRoute(async (req, res) => {
     const token = String(req.params.token ?? "");
     try {
-      const result = await getPublicBookingConfirmation(token);
+      const result = await getPublicBookingConfirmation(
+        token,
+        req.organization?.id,
+      );
       if (!result.ok) {
         return res.status(404).json(badRequest(result.message));
       }
@@ -42,6 +47,7 @@ publicBookingRouter.get(
 
 publicBookingRouter.post(
   "/booking/begin",
+  requireOrganization(),
   asyncRoute(async (req, res) => {
     const body = req.body as Partial<BeginBookingInput>;
     if (
@@ -53,7 +59,10 @@ publicBookingRouter.post(
       return res.status(400).json(badRequest("Missing booking details."));
     }
     try {
-      const result = await beginPublicBooking(body as BeginBookingInput);
+      const result = await beginPublicBooking(
+        body as BeginBookingInput,
+        req.organization!.id,
+      );
       if (!result.ok) {
         return res.status(409).json(badRequest(result.message));
       }
@@ -72,6 +81,7 @@ publicBookingRouter.post(
 
 publicBookingRouter.post(
   "/booking/attempts/:attemptId/payment",
+  requireOrganization(),
   asyncRoute(async (req, res) => {
     const attemptId = String(req.params.attemptId ?? "");
     const outcome = req.body?.outcome;
@@ -83,7 +93,11 @@ publicBookingRouter.post(
       return res.status(400).json(badRequest("Invalid payment outcome."));
     }
     try {
-      const result = await processPublicBookingPayment(attemptId, outcome);
+      const result = await processPublicBookingPayment(
+        attemptId,
+        outcome,
+        req.organization!.id,
+      );
       if (!result.ok) {
         return res.status(409).json({
           error: { message: result.message },
@@ -104,10 +118,11 @@ publicBookingRouter.post(
 
 publicBookingRouter.post(
   "/booking/holds/:holdId/release",
+  requireOrganization(),
   asyncRoute(async (req, res) => {
     const holdId = String(req.params.holdId ?? "");
     try {
-      const result = await releasePublicHold(holdId);
+      const result = await releasePublicHold(holdId, req.organization!.id);
       if (!result.ok) {
         return res.status(404).json(badRequest(result.message));
       }
