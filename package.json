@@ -16,7 +16,8 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "check": "npm run lint && npm run format:check && npm run typecheck"
+    "test": "npm run test --workspace=@movietelle/server",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
