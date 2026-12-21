@@ -122,7 +122,7 @@ if (!databaseUrl) {
     });
 
     it("does not change another organization's reservation when staff is blocked", async () => {
-      const before = await pool.query<{
+      const rowBefore = await pool.query<{
         operational_status: string;
         registration_status: string | null;
       }>(
@@ -140,7 +140,7 @@ if (!databaseUrl) {
         },
       );
       assert.equal(attempt.status, 404);
-      const after = await pool.query<{
+      const rowAfter = await pool.query<{
         operational_status: string;
         registration_status: string | null;
       }>(
@@ -148,7 +148,7 @@ if (!databaseUrl) {
          FROM reservations WHERE id = $1`,
         [fixture.reservationOtherOrg],
       );
-      assert.deepEqual(after.rows[0], before.rows[0]);
+      assert.deepEqual(rowAfter.rows[0], rowBefore.rows[0]);
     });
 
     it("rejects invalid registration state transitions", async () => {
