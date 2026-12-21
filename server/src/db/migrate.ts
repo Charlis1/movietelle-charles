@@ -57,7 +57,11 @@ export async function runMigrations(): Promise<void> {
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");
-        if (isMigrationRace(error) && version === "010_room_stay_locks") {
+        if (
+          isMigrationRace(error) &&
+          (version === "010_room_stay_locks" ||
+            version === "011_room_stay_lock_backfill_audit")
+        ) {
           const retry = await client.query(
             "SELECT 1 FROM schema_migrations WHERE version = $1",
             [version],
