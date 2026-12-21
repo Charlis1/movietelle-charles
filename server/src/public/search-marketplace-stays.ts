@@ -12,6 +12,9 @@ export type MarketplaceStayResult = {
     id: string;
     slug: string;
     name: string;
+    reviewCount: number;
+    averageRating: number | null;
+    verified: boolean;
   };
   property: CatalogProperty;
   roomType: CatalogRoomType;
@@ -140,7 +143,14 @@ export async function searchMarketplaceStays(input: {
         continue;
       }
       results.push({
-        host: { id: host.id, slug: host.slug, name: host.name },
+        host: {
+          id: host.id,
+          slug: host.slug,
+          name: host.name,
+          reviewCount: host.reviewCount,
+          averageRating: host.averageRating,
+          verified: host.verified,
+        },
         ...hit,
       });
     }

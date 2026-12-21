@@ -3,7 +3,14 @@ const API_BASE =
   "http://localhost:3001";
 
 export type MarketplaceSearchResult = {
-  host: { id: string; slug: string; name: string };
+  host: {
+    id: string;
+    slug: string;
+    name: string;
+    reviewCount: number;
+    averageRating: number | null;
+    verified: boolean;
+  };
   property: {
     id: string;
     slug: string;
