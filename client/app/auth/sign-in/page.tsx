@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,17 +22,23 @@ function StaffSignInForm() {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const { error: signInError } = await authClient.signIn.email({
-      email,
-      password,
-    });
-    setPending(false);
-    if (signInError) {
-      setError(signInError.message ?? "Invalid email or password.");
-      return;
+    const trimmedEmail = email.trim();
+    try {
+      const { error: signInError } = await authClient.signIn.email({
+        email: trimmedEmail,
+        password,
+      });
+      if (signInError) {
+        setError(signInError.message ?? "Invalid email or password.");
+        return;
+      }
+      const redirectTo = searchParams.get("redirectTo");
+      router.replace(redirectTo?.startsWith("/") ? redirectTo : "/dashboard");
+    } catch (caught) {
+      setError(userFacingError(caught, "Unable to sign in. Try again."));
+    } finally {
+      setPending(false);
     }
-    const redirectTo = searchParams.get("redirectTo");
-    router.replace(redirectTo?.startsWith("/") ? redirectTo : "/dashboard");
   }
 
   return (

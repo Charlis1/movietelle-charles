@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,17 +22,23 @@ export default function StaffSignUpPage() {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const { error: signUpError } = await authClient.signUp.email({
-      name,
-      email,
-      password,
-    });
-    setPending(false);
-    if (signUpError) {
-      setError(signUpError.message ?? "Unable to create this account.");
-      return;
+    const trimmedEmail = email.trim();
+    try {
+      const { error: signUpError } = await authClient.signUp.email({
+        name: name.trim(),
+        email: trimmedEmail,
+        password,
+      });
+      if (signUpError) {
+        setError(signUpError.message ?? "Unable to create this account.");
+        return;
+      }
+      router.replace("/dashboard");
+    } catch (caught) {
+      setError(userFacingError(caught, "Unable to create this account."));
+    } finally {
+      setPending(false);
     }
-    router.replace("/dashboard");
   }
 
   return (
