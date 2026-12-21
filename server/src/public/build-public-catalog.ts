@@ -1,0 +1,110 @@
+import { pool } from "../db.js";
+import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
+import {
+  type AppData,
+  type Identified,
+  upsertById,
+} from "../snapshot/app-data.js";
+
+function emptyCatalog(): AppData {
+  return {
+    properties: [],
+    roomTypes: [],
+    rooms: [],
+    guests: [],
+    registrations: [],
+    reservations: [],
+    payments: [],
+    checkIns: [],
+    checkOuts: [],
+    activities: [],
+    tasks: [],
+    bookingHolds: [],
+    roomBlocks: [],
+    bookingAttempts: [],
+    paymentTransactions: [],
+    settings: {},
+  };
+}
+
+export async function buildPublicCatalog(
+  organizationId: string,
+): Promise<AppData> {
+  const orgId = organizationId;
+  const snapshot = emptyCatalog();
+
+  const [properties, roomTypes, rooms, roomBlocks, settingsRows] =
+    await Promise.all([
+      pool.query<{ id: string; payload: Record<string, unknown> }>(
+        "SELECT id, payload FROM properties WHERE organization_id = $1",
+        [orgId],
+      ),
+      pool.query<{
+        id: string;
+        property_id: string;
+        payload: Record<string, unknown>;
+      }>(
+        `SELECT rt.id, rt.property_id, rt.payload
+       FROM room_types rt
+       JOIN properties p ON p.id = rt.property_id
+       WHERE p.organization_id = $1
+       ORDER BY rt.id`,
+        [orgId],
+      ),
+      pool.query<{ id: string; payload: Record<string, unknown> }>(
+        `SELECT r.id, r.payload
+       FROM rooms r
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1`,
+        [orgId],
+      ),
+      pool.query<Identified>(
+        `SELECT rb.id,
+              rb.room_id AS "roomId",
+              rb.starts_on::text AS "from",
+              rb.ends_on::text AS "to",
+              rb.reason
+       FROM room_blocks rb
+       JOIN rooms r ON r.id = rb.room_id
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1
+       ORDER BY rb.starts_on`,
+        [orgId],
+      ),
+      pool.query<{ payload: Record<string, unknown> }>(
+        "SELECT payload FROM app_settings WHERE id = $1",
+        [orgId],
+      ),
+    ]);
+
+  let next: AppData = { ...snapshot };
+  next.roomBlocks = roomBlocks.rows;
+
+  next.roomTypes = roomTypes.rows.map((row) => ({
+    ...row.payload,
+    id: row.id,
+    propertyId: row.property_id,
+  }));
+
+  for (const row of properties.rows) {
+    next.properties = upsertById(next.properties as Identified[], {
+      id: row.id,
+      ...row.payload,
+    });
+  }
+
+  for (const row of rooms.rows) {
+    next.rooms = upsertById(next.rooms as Identified[], {
+      id: row.id,
+      ...row.payload,
+    });
+  }
+
+  const settingsPayload = settingsRows.rows[0]?.payload;
+  next.settings = mergeWorkspaceSettings(settingsPayload) as unknown as Record<
+    string,
+    unknown
+  >;
+
+  return next;
+}

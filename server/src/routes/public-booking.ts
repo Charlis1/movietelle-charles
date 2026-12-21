@@ -7,6 +7,7 @@ import {
   releasePublicHold,
 } from "../booking/checkout-service.js";
 import type { BeginBookingInput } from "../booking/types.js";
+import { buildPublicCatalog } from "../public/build-public-catalog.js";
 import { requireOrganization } from "../tenancy/organization.js";
 
 export const publicBookingRouter = Router();
@@ -14,6 +15,22 @@ export const publicBookingRouter = Router();
 function badRequest(message: string) {
   return { error: { message } };
 }
+
+publicBookingRouter.get(
+  "/catalog",
+  requireOrganization(),
+  asyncRoute(async (req, res) => {
+    try {
+      const data = await buildPublicCatalog(req.organization!.id);
+      return res.json(data);
+    } catch (error) {
+      console.error("public catalog failed", error);
+      return res
+        .status(500)
+        .json(badRequest("Unable to load booking catalog right now."));
+    }
+  }),
+);
 
 publicBookingRouter.get(
   "/booking/confirmation/:token",
