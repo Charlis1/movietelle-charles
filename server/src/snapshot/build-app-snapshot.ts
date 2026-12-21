@@ -29,8 +29,11 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-export async function buildAppSnapshot(): Promise<AppData> {
+export async function buildAppSnapshot(
+  organizationId: string,
+): Promise<AppData> {
   const snapshot = emptySnapshot();
+  const orgId = organizationId;
 
   const [
     properties,
@@ -49,23 +52,48 @@ export async function buildAppSnapshot(): Promise<AppData> {
     settingsRows,
   ] = await Promise.all([
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM properties",
+      "SELECT id, payload FROM properties WHERE organization_id = $1",
+      [orgId],
     ),
     pool.query<{
       id: string;
       property_id: string;
       payload: Record<string, unknown>;
-    }>("SELECT id, property_id, payload FROM room_types ORDER BY id"),
+    }>(
+      `SELECT rt.id, rt.property_id, rt.payload
+       FROM room_types rt
+       JOIN properties p ON p.id = rt.property_id
+       WHERE p.organization_id = $1
+       ORDER BY rt.id`,
+      [orgId],
+    ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM rooms",
+      `SELECT r.id, r.payload
+       FROM rooms r
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1`,
+      [orgId],
     ),
     pool.query<Identified>(
-      `SELECT id, room_id AS "roomId", starts_on::text AS "from",
-              ends_on::text AS "to", reason
-       FROM room_blocks ORDER BY starts_on, id`,
+      `SELECT rb.id,
+              rb.room_id AS "roomId",
+              rb.starts_on::text AS "from",
+              rb.ends_on::text AS "to",
+              rb.reason
+       FROM room_blocks rb
+       JOIN rooms r ON r.id = rb.room_id
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1
+       ORDER BY rb.starts_on, rb.id`,
+      [orgId],
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM guests",
+      `SELECT DISTINCT g.id, g.payload
+       FROM guests g
+       JOIN reservations r ON r.guest_id = g.id
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1`,
+      [orgId],
     ),
     pool.query<{
       id: string;
@@ -73,31 +101,90 @@ export async function buildAppSnapshot(): Promise<AppData> {
       booking_status: string;
       operational_status: string;
     }>(
-      `SELECT id, payload, booking_status, operational_status FROM reservations`,
+      `SELECT r.id, r.payload, r.booking_status, r.operational_status
+       FROM reservations r
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1`,
+      [orgId],
     ),
     pool.query<{ payload: Record<string, unknown> }>(
-      "SELECT payload FROM registrations",
+      `SELECT reg.payload
+       FROM registrations reg
+       JOIN reservations r ON r.id = reg.reservation_id
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1`,
+      [orgId],
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM payments",
+      `SELECT pay.id, pay.payload
+       FROM payments pay
+       JOIN reservations r ON r.id = pay.reservation_id
+       JOIN properties p ON p.id = r.property_id
+       WHERE p.organization_id = $1`,
+      [orgId],
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM booking_holds",
+      `SELECT bh.id, bh.payload
+       FROM booking_holds bh
+       WHERE EXISTS (
+         SELECT 1 FROM properties p
+         WHERE p.organization_id = $1
+           AND p.id = bh.payload->>'propertyId'
+       )`,
+      [orgId],
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM booking_attempts",
+      `SELECT ba.id, ba.payload
+       FROM booking_attempts ba
+       WHERE EXISTS (
+         SELECT 1 FROM properties p
+         WHERE p.organization_id = $1
+           AND p.id = ba.payload->>'propertyId'
+       )`,
+      [orgId],
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM payment_transactions",
+      `SELECT pt.id, pt.payload
+       FROM payment_transactions pt
+       WHERE EXISTS (
+         SELECT 1 FROM booking_attempts ba
+         JOIN properties p ON p.id = ba.payload->>'propertyId'
+         WHERE p.organization_id = $1
+           AND ba.id = pt.payload->>'attemptId'
+       )
+       OR EXISTS (
+         SELECT 1 FROM reservations r
+         JOIN properties p ON p.id = r.property_id
+         WHERE p.organization_id = $1
+           AND r.id = pt.payload->>'reservationId'
+       )`,
+      [orgId],
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM staff_tasks",
+      `SELECT st.id, st.payload
+       FROM staff_tasks st
+       WHERE EXISTS (
+         SELECT 1 FROM rooms r
+         JOIN properties p ON p.id = r.property_id
+         WHERE p.organization_id = $1
+           AND r.id = st.payload->>'roomId'
+       )`,
+      [orgId],
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM activities",
+      `SELECT a.id, a.payload
+       FROM activities a
+       WHERE EXISTS (
+         SELECT 1 FROM reservations r
+         JOIN properties p ON p.id = r.property_id
+         WHERE p.organization_id = $1
+           AND r.id = a.payload->>'reservationId'
+       )`,
+      [orgId],
     ),
     pool.query<{ payload: Record<string, unknown> }>(
-      "SELECT payload FROM app_settings WHERE id = 'workspace'",
+      "SELECT payload FROM app_settings WHERE id = $1",
+      [orgId],
     ),
   ]);
 
