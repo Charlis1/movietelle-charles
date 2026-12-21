@@ -15,15 +15,18 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+type ListingTab = "pending" | "approved" | "rejected";
+
 export function PlatformListingsView() {
   const queryClient = useQueryClient();
+  const [tab, setTab] = useState<ListingTab>("pending");
   const sessionQuery = useQuery({
     queryKey: ["platform-session"],
     queryFn: httpGetPlatformSession,
   });
   const listingsQuery = useQuery({
-    queryKey: ["platform-listings", "pending"],
-    queryFn: () => httpListMarketplaceListingReviews("pending"),
+    queryKey: ["platform-listings", tab],
+    queryFn: () => httpListMarketplaceListingReviews(tab),
     enabled: sessionQuery.data?.platformAdmin === true,
   });
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -65,20 +68,40 @@ export function PlatformListingsView() {
         description="Approve property managers before they appear on Explore and marketplace search."
       />
 
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["pending", "Pending"],
+            ["approved", "Approved"],
+            ["rejected", "Rejected"],
+          ] as const
+        ).map(([value, label]) => (
+          <Button
+            key={value}
+            type="button"
+            size="sm"
+            variant={tab === value ? "primary" : "secondary"}
+            onClick={() => setTab(value)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
       {listingsQuery.isPending ? (
         <PageSkeleton contentClassName="h-64" />
       ) : null}
 
       {listingsQuery.isError ? (
         <ListErrorState
-          title="Unable to load pending listings"
+          title="Unable to load listings"
           error={listingsQuery.error}
           onRetry={() => void listingsQuery.refetch()}
         />
       ) : null}
 
       {listingsQuery.isSuccess && listingsQuery.data.length === 0 ? (
-        <p className="text-sm text-muted">No pending host listings.</p>
+        <p className="text-sm text-muted">No {tab} host listings.</p>
       ) : null}
 
       {listingsQuery.isSuccess && listingsQuery.data.length > 0 ? (
@@ -95,6 +118,7 @@ export function PlatformListingsView() {
                 }))
               }
               pending={reviewMutation.isPending}
+              showReviewActions={tab === "pending"}
               onApprove={() =>
                 reviewMutation.mutate({
                   organizationId: listing.organizationId,
@@ -120,6 +144,7 @@ function ListingReviewCard({
   note,
   onNoteChange,
   pending,
+  showReviewActions,
   onApprove,
   onReject,
 }: {
@@ -127,6 +152,7 @@ function ListingReviewCard({
   note: string;
   onNoteChange: (value: string) => void;
   pending: boolean;
+  showReviewActions: boolean;
   onApprove: () => void;
   onReject: () => void;
 }) {
@@ -141,31 +167,42 @@ function ListingReviewCard({
           ) : null}
         </div>
       </div>
-      <Field
-        label="Review note (shown on reject)"
-        htmlFor={`note-${listing.organizationId}`}
-        className="mt-4"
-      >
-        <Input
-          id={`note-${listing.organizationId}`}
-          value={note}
-          onChange={(event) => onNoteChange(event.target.value)}
-          placeholder="Optional feedback for the host"
-        />
-      </Field>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" disabled={pending} onClick={onApprove}>
-          Approve listing
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={pending}
-          onClick={onReject}
-        >
-          Reject
-        </Button>
-      </div>
+      {showReviewActions ? (
+        <>
+          <Field
+            label="Review note (shown on reject)"
+            htmlFor={`note-${listing.organizationId}`}
+            className="mt-4"
+          >
+            <Input
+              id={`note-${listing.organizationId}`}
+              value={note}
+              onChange={(event) => onNoteChange(event.target.value)}
+              placeholder="Optional feedback for the host"
+            />
+          </Field>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" disabled={pending} onClick={onApprove}>
+              Approve listing
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={onReject}
+            >
+              Reject
+            </Button>
+          </div>
+        </>
+      ) : (
+        <p className="mt-4 text-xs text-muted">
+          Status: {listing.listingStatus}
+          {listing.submittedAt
+            ? ` · submitted ${new Date(listing.submittedAt).toLocaleDateString()}`
+            : null}
+        </p>
+      )}
     </li>
   );
 }
