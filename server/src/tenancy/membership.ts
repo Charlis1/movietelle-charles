@@ -28,6 +28,31 @@ export async function addOrganizationMember(
   );
 }
 
+export async function listOrganizationsWithoutMembers(): Promise<
+  { id: string; slug: string }[]
+> {
+  const result = await pool.query<{ id: string; slug: string }>(
+    `SELECT o.id, o.slug
+     FROM organizations o
+     WHERE NOT EXISTS (
+       SELECT 1 FROM organization_members m
+       WHERE m.organization_id = o.id
+     )
+     ORDER BY o.slug`,
+  );
+  return result.rows;
+}
+
+/** Gives the signed-in user owner access to host workspaces that have no members yet. */
+export async function claimUnassignedOrganizations(
+  userId: string,
+): Promise<void> {
+  const orphans = await listOrganizationsWithoutMembers();
+  await Promise.all(
+    orphans.map((org) => addOrganizationMember(userId, org.id, "owner")),
+  );
+}
+
 export async function userHasOrganizationMembership(
   userId: string,
   organizationId: string,

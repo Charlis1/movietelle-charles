@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { claimUnassignedOrganizations } from "../tenancy/membership.js";
 
 export const adminMembershipsRouter = Router();
 
@@ -20,6 +21,8 @@ adminMembershipsRouter.get(
     if (!req.adminUser) {
       return res.json({ memberships: [] });
     }
+
+    await claimUnassignedOrganizations(req.adminUser.userId);
 
     const result = await pool.query<MembershipRow>(
       `SELECT m.organization_id, m.role, o.slug, o.payload
