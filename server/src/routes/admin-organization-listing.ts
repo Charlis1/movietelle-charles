@@ -8,6 +8,7 @@ import {
 } from "../tenancy/listing-status.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
+import { requireOrganizationRole } from "../tenancy/roles.js";
 
 export const adminOrganizationListingRouter = Router();
 
@@ -53,6 +54,7 @@ adminOrganizationListingRouter.get(
 
 adminOrganizationListingRouter.post(
   "/listing/resubmit",
+  requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
     const row = await pool.query<{ payload: unknown }>(
       `SELECT payload FROM organizations WHERE id = $1`,
