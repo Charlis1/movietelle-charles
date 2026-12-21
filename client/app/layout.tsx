@@ -1,4 +1,5 @@
 import { AppProviders } from "@/components/providers/app-providers";
+import { siteMetadataBase } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import {
   Geist_Mono,
@@ -42,6 +43,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: siteMetadataBase(),
   title: {
     default: "MovieTelle",
     template: "%s · MovieTelle",
