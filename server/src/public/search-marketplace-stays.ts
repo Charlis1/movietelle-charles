@@ -94,6 +94,7 @@ export async function searchMarketplaceStays(input: {
   adults: number;
   children: number;
   locationQuery?: string;
+  maxTotal?: number | null;
   now: string;
 }): Promise<MarketplaceStayResult[]> {
   const hosts = await listMarketplaceHosts();
@@ -131,6 +132,13 @@ export async function searchMarketplaceStays(input: {
     );
 
     for (const hit of hits) {
+      if (
+        input.maxTotal !== null &&
+        input.maxTotal !== undefined &&
+        hit.total > input.maxTotal
+      ) {
+        continue;
+      }
       results.push({
         host: { id: host.id, slug: host.slug, name: host.name },
         ...hit,
