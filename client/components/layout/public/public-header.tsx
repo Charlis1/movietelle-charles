@@ -24,7 +24,7 @@ const links = [
     description:
       "Photos, house rules, and manager contact details come from staff-maintained records.",
     cta: "View properties",
-    image: "/images/movietelle/property-mactan.jpg",
+    image: "/images/movietelle/exterior.jpg",
   },
   {
     href: "/check-in",
@@ -33,7 +33,7 @@ const links = [
     description:
       "Guests with a booking reference complete registration before arrival; staff release access when ready.",
     cta: "Start check-in",
-    image: "/images/movietelle/reception-lounge.jpg",
+    image: "/images/movietelle/lobby-lounge.jpg",
   },
 ] as const;
 
