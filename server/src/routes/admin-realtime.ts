@@ -7,11 +7,13 @@ import {
 } from "../realtime/admin-queues.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
+import { requireOrganizationRole } from "../tenancy/roles.js";
 
 export const adminRealtimeRouter = Router();
 adminRealtimeRouter.use(requireAdminAuth);
 adminRealtimeRouter.use(requireOrganization());
 adminRealtimeRouter.use(requireOrganizationMembership());
+adminRealtimeRouter.use(requireOrganizationRole("staff"));
 
 function errorMessage(message: string) {
   return { error: { message } };

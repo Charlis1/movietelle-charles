@@ -1,5 +1,4 @@
 import type { NextFunction, Request, Response } from "express";
-import { isPlatformAdminUser } from "./platform-admin.js";
 import type { OrganizationMemberRole } from "./membership.js";
 
 const ROLE_RANK: Record<OrganizationMemberRole, number> = {
@@ -17,12 +16,6 @@ export function roleMeetsMinimum(
 
 export function requireOrganizationRole(minimum: OrganizationMemberRole) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const admin = req.adminUser;
-    if (admin && isPlatformAdminUser(admin.userId)) {
-      next();
-      return;
-    }
-
     const role = req.organizationMemberRole;
     if (!role) {
       res.status(403).json({

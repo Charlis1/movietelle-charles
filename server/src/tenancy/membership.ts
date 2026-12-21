@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
 import { pool } from "../db.js";
-import { isPlatformAdminUser } from "./platform-admin.js";
 
 export type OrganizationMemberRole = "owner" | "admin" | "staff";
 
@@ -64,12 +63,6 @@ export function requireOrganizationMembership() {
       res.status(403).json({
         error: { message: "Organization context is required." },
       });
-      return;
-    }
-
-    if (isPlatformAdminUser(admin.userId)) {
-      req.organizationMemberRole = "owner";
-      next();
       return;
     }
 
