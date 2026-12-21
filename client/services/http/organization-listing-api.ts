@@ -15,6 +15,19 @@ export type HostListingSummary = {
   listingReviewNote: string | null;
 };
 
+export async function httpResubmitHostListing(): Promise<void> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/organization/listing/resubmit`,
+    { method: "POST" },
+  );
+  if (!response.ok) {
+    await throwApiError(
+      response,
+      "Unable to resubmit your marketplace listing.",
+    );
+  }
+}
+
 export async function httpGetHostListingSummary(): Promise<HostListingSummary> {
   const response = await adminApiFetch(
     `${API_BASE}/api/admin/organization/listing`,

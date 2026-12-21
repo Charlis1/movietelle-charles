@@ -1,13 +1,26 @@
 "use client";
 
 import { Alert } from "@/components/ui/alert";
-import { httpGetHostListingSummary } from "@/services/http/organization-listing-api";
-import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import {
+  httpGetHostListingSummary,
+  httpResubmitHostListing,
+} from "@/services/http/organization-listing-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function HostListingStatusBanner() {
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["host-listing-summary"],
     queryFn: httpGetHostListingSummary,
+  });
+  const resubmit = useMutation({
+    mutationFn: httpResubmitHostListing,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["host-listing-summary"],
+      });
+    },
   });
 
   if (!query.isSuccess) {
@@ -32,9 +45,22 @@ export function HostListingStatusBanner() {
   if (listingStatus === "rejected") {
     return (
       <Alert tone="danger">
-        Marketplace listing was not approved
-        {listingReviewNote ? `: ${listingReviewNote}` : "."} Update your catalog
-        and contact platform support to request another review.
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            Marketplace listing was not approved
+            {listingReviewNote ? `: ${listingReviewNote}` : "."} Update your
+            catalog, then request another review.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            loading={resubmit.isPending}
+            onClick={() => resubmit.mutate()}
+          >
+            Resubmit for review
+          </Button>
+        </div>
       </Alert>
     );
   }
