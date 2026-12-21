@@ -1,12 +1,18 @@
 "use client";
 
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
+import Link from "next/link";
 import {
   httpGetHostListingSummary,
   httpResubmitHostListing,
 } from "@/services/http/organization-listing-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+function listingLiveDismissKey(slug: string) {
+  return `movietelle:listing-live-banner:${slug}`;
+}
 
 export function HostListingStatusBanner() {
   const queryClient = useQueryClient();
@@ -14,6 +20,7 @@ export function HostListingStatusBanner() {
     queryKey: ["host-listing-summary"],
     queryFn: httpGetHostListingSummary,
   });
+  const [liveDismissed, setLiveDismissed] = useState(false);
   const resubmit = useMutation({
     mutationFn: httpResubmitHostListing,
     onSuccess: async () => {
@@ -27,10 +34,46 @@ export function HostListingStatusBanner() {
     return null;
   }
 
-  const { listingStatus, listingReviewNote, marketplaceListed } = query.data;
+  const { listingStatus, listingReviewNote, marketplaceListed, slug } =
+    query.data;
 
   if (marketplaceListed && listingStatus === "approved") {
-    return null;
+    const dismissed =
+      liveDismissed ||
+      (typeof window !== "undefined" &&
+        window.localStorage.getItem(listingLiveDismissKey(slug)) === "1");
+    if (dismissed) {
+      return null;
+    }
+    return (
+      <Alert tone="success" className="border-success/25 bg-success/8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            Your host is live on the marketplace. Guests can find you on Explore
+            and book your properties.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/hosts/${encodeURIComponent(slug)}`}
+              className={buttonStyles({ size: "sm", variant: "secondary" })}
+            >
+              View storefront
+            </Link>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                window.localStorage.setItem(listingLiveDismissKey(slug), "1");
+                setLiveDismissed(true);
+              }}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      </Alert>
+    );
   }
 
   if (listingStatus === "pending") {
