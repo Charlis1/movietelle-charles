@@ -2,7 +2,7 @@
 
 import { useToday } from "@/hooks/use-today";
 import { useAppData } from "@/components/providers/app-data-provider";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { useRouteHostSlug } from "@/hooks/use-public-href";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import Link from "next/link";
 export function PublicFooter() {
   const today = useToday();
   const { data, ready } = useAppData();
-  const { hostSlug } = useOrganizationScope();
+  const hostSlug = useRouteHostSlug();
   const year = today ? today.slice(0, 4) : "";
   const settings = data.settings;
   const brand =

@@ -3,9 +3,12 @@
 import { ChevronRight, Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
+import { usePublicHref } from "@/hooks/use-public-href";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
+
+const GLOBAL_HEADER_PATHS = new Set(["/explore", "/check-in"]);
 
 const links = [
   {
@@ -84,8 +87,14 @@ function PublicHeaderContent({
   const [expandedMobileNav, setExpandedMobileNav] = useState<string | null>(
     null,
   );
+  const publicHref = usePublicHref();
+  const hrefFor = useCallback(
+    (path: string) => (GLOBAL_HEADER_PATHS.has(path) ? path : publicHref(path)),
+    [publicHref],
+  );
+  const homeHref = publicHref("/");
   const activeNav = links.find((l) => l.label === hoveredNav) ?? null;
-  const isHome = pathname === "/";
+  const isHome = pathname === "/" || pathname === homeHref;
   const pillUsesBackdropBlur = !mobileOpen;
   const pillBackdropFilter = pillUsesBackdropBlur ? "blur(24px)" : "none";
 
@@ -115,13 +124,13 @@ function PublicHeaderContent({
               isolation: "isolate",
               transform: "translateZ(0)",
             }}
-            className={`relative z-10 w-full max-w-full overflow-hidden rounded-3xl px-4 py-2.5 text-canvas md:w-xl md:px-5 ${
+            className={`relative z-10 w-full max-w-full overflow-hidden rounded-3xl px-4 py-2.5 text-canvas md:max-w-3xl md:min-w-[34rem] md:px-5 lg:min-w-[38rem] ${
               pillUsesBackdropBlur ? "backdrop-blur-xl" : ""
             }`}
           >
             <div className="flex items-center justify-between gap-6">
               <Link
-                href="/"
+                href={homeHref}
                 onClick={(e) => {
                   setMobileOpen(false);
                   if (isHome) {
@@ -129,7 +138,7 @@ function PublicHeaderContent({
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }
                 }}
-                className="inline-flex items-center gap-2 transition-opacity hover:opacity-90"
+                className="inline-flex min-w-0 shrink items-center gap-2 transition-opacity hover:opacity-90"
                 aria-label="MovieTelle home"
               >
                 <span className="flex size-7 items-center justify-center rounded-lg bg-primary/20">
@@ -144,18 +153,18 @@ function PublicHeaderContent({
                   />
                 </span>
                 <span className="font-brand text-xs font-semibold tracking-[0.14em] text-canvas uppercase">
-                  Movietelle
+                  MovieTelle
                 </span>
               </Link>
 
               <nav
                 aria-label="Public site"
-                className="hidden items-center gap-5 text-sm font-medium text-canvas/70 md:flex"
+                className="hidden items-center gap-3 text-[13px] font-medium text-canvas/70 md:flex lg:gap-5 lg:text-sm"
               >
                 {links.map((link) => (
                   <Link
                     key={link.href}
-                    href={link.href}
+                    href={hrefFor(link.href)}
                     onMouseEnter={() =>
                       setHoveredNav(
                         link.label === "Check-in" ? null : link.label,
@@ -186,7 +195,7 @@ function PublicHeaderContent({
               </nav>
 
               <Link
-                href="/search"
+                href={hrefFor("/search")}
                 className="hidden shrink-0 items-center justify-center rounded-full bg-canvas px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:bg-white md:inline-flex"
               >
                 Book now
@@ -228,7 +237,7 @@ function PublicHeaderContent({
                           <div key={link.href} className="flex flex-col">
                             <div className="flex items-center justify-between">
                               <Link
-                                href={link.href}
+                                href={hrefFor(link.href)}
                                 onClick={() => setMobileOpen(false)}
                                 className="text-lg font-medium text-canvas/80 hover:text-white"
                               >
@@ -282,7 +291,7 @@ function PublicHeaderContent({
                                       {link.description}
                                     </p>
                                     <Link
-                                      href={link.href}
+                                      href={hrefFor(link.href)}
                                       onClick={() => setMobileOpen(false)}
                                       className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-canvas hover:underline"
                                     >
@@ -301,7 +310,7 @@ function PublicHeaderContent({
                       })}
                     </nav>
                     <Link
-                      href="/search"
+                      href={hrefFor("/search")}
                       onClick={() => setMobileOpen(false)}
                       className="mt-6 flex w-full items-center justify-center rounded-full bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:bg-white"
                     >
@@ -340,7 +349,7 @@ function PublicHeaderContent({
                           {activeNav.description}
                         </p>
                         <Link
-                          href={activeNav.href}
+                          href={hrefFor(activeNav.href)}
                           onClick={() => setHoveredNav(null)}
                           className="mt-2.5 inline-flex items-center gap-1 bg-linear-to-r from-primary to-primary bg-size-[0%_1px] bg-bottom-left bg-no-repeat pb-0.5 text-xs font-semibold text-primary transition-[color,background-size] duration-300 hover:bg-size-[100%_1px] hover:text-white"
                         >
@@ -352,7 +361,7 @@ function PublicHeaderContent({
                         </Link>
                       </div>
                       <Link
-                        href={activeNav.href}
+                        href={hrefFor(activeNav.href)}
                         onClick={() => setHoveredNav(null)}
                         className="group relative aspect-16/10 w-36 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-ink-elevated"
                       >
