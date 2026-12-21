@@ -5,9 +5,12 @@ import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { ArrivalDeparturePanel } from "@/components/dashboard/arrival-departure-panel";
 import { OccupancyChart } from "@/components/dashboard/occupancy-chart";
 import { StaffOperations } from "@/components/dashboard/staff-operations";
+import { HostOnboardingBanner } from "@/components/dashboard/host-onboarding-banner";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { hostDeskHref } from "@/lib/host-desk-path";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -31,6 +34,7 @@ import { useMemo } from "react";
 
 export function DashboardView() {
   const { data } = useAppData();
+  const { hostSlug } = useOrganizationScope();
   const { selectedPropertyId } = usePropertyFilter();
   const todayValue = useToday();
   const today = todayValue || "2000-01-01";
@@ -96,7 +100,7 @@ export function DashboardView() {
         description={`A live view of arrivals, registrations, and room readiness for ${formatDate(today)}.`}
         actions={
           <Link
-            href="/admin/check-in"
+            href={hostDeskHref(hostSlug, "/admin/check-in")}
             className={buttonStyles({
               variant: "primary",
               size: "sm",
@@ -107,6 +111,8 @@ export function DashboardView() {
           </Link>
         }
       />
+
+      <HostOnboardingBanner />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

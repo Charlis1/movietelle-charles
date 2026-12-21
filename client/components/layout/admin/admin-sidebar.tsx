@@ -6,6 +6,7 @@ import { hostDeskHref } from "@/lib/host-desk-path";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { Suspense } from "react";
+import { HostWorkspaceSwitcher } from "@/components/admin/host-workspace-switcher";
 import { AdminNavigation } from "./admin-navigation";
 import { AdminUserMenu } from "./admin-user-menu";
 import { PropertySwitcher } from "./property-switcher";
@@ -40,6 +41,7 @@ export function AdminSidebar({
         </Suspense>
       </div>
       <div className="mt-auto border-t border-line p-3">
+        <HostWorkspaceSwitcher />
         <PropertySwitcher />
         <AdminUserMenu />
       </div>
