@@ -77,6 +77,12 @@ export function MarketplaceHostsView() {
           Each host runs their own catalog, rates, and guest policies. Pick a
           host to browse only their properties.
         </p>
+        <Link
+          href="/become-a-host"
+          className={`${buttonStyles({ variant: "secondary" })} mt-6 inline-flex`}
+        >
+          List your properties
+        </Link>
       </div>
 
       {query.isLoading ? (
@@ -108,8 +114,11 @@ export function MarketplaceHostsView() {
       {query.isSuccess && query.data.length === 0 ? (
         <p className="mt-10 flex items-center gap-2 text-sm text-muted">
           <MapPin className="size-4" aria-hidden />
-          No hosts are listed yet. Staff can create an organization via the
-          admin API.
+          No hosts are listed yet.{" "}
+          <Link href="/become-a-host" className="text-primary hover:underline">
+            List your properties
+          </Link>{" "}
+          to appear here.
         </p>
       ) : null}
     </PublicContainer>

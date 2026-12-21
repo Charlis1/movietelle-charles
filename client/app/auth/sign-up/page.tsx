@@ -8,11 +8,12 @@ import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { httpUpsertStaffProfile } from "@/services/http/staff-profile-api";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 
-export default function StaffSignUpPage() {
+function StaffSignUpForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -63,7 +64,10 @@ export default function StaffSignUpPage() {
         lastName: trimmedLast,
         email: trimmedEmail,
       });
-      router.replace("/dashboard");
+      const redirectTo = searchParams.get("redirectTo");
+      router.replace(
+        redirectTo?.startsWith("/") ? redirectTo : "/become-a-host",
+      );
     } catch (caught) {
       setError(userFacingError(caught, "Unable to create this account."));
     } finally {
@@ -157,5 +161,13 @@ export default function StaffSignUpPage() {
         </Link>
       </p>
     </section>
+  );
+}
+
+export default function StaffSignUpPage() {
+  return (
+    <Suspense fallback={null}>
+      <StaffSignUpForm />
+    </Suspense>
   );
 }
