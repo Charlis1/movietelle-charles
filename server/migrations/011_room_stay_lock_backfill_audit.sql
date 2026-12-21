@@ -428,8 +428,3 @@ BEGIN
   END IF;
 END;
 $$;
-
-SELECT movietelle_detect_reservation_overlap_conflicts();
-SELECT movietelle_backfill_missing_reservation_locks();
-SELECT movietelle_backfill_missing_hold_locks();
-SELECT movietelle_assert_inventory_lock_coverage();

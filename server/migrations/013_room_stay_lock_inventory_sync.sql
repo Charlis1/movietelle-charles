@@ -1,0 +1,1 @@
+SELECT movietelle_sync_inventory_locks();

@@ -1,0 +1,1 @@
+SELECT movietelle_assert_inventory_lock_coverage();
