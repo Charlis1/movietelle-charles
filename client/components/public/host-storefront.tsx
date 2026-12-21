@@ -2,7 +2,10 @@
 
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { FeaturedProperties } from "@/components/public/featured-properties";
+import { HostRating } from "@/components/public/host-rating";
 import { HostReviewsPanel } from "@/components/public/host-reviews-panel";
+import { Badge } from "@/components/ui/badge";
+import { httpGetMarketplaceHost } from "@/services/http/marketplace-api";
 import { buttonStyles } from "@/components/ui/button";
 import { ListErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,6 +41,11 @@ export function HostStorefront({ slug }: { slug: string }) {
     queryKey: ["tenant-profile", slug],
     queryFn: fetchTenantProfile,
   });
+  const marketplaceQuery = useQuery({
+    queryKey: ["marketplace-host", slug],
+    queryFn: () => httpGetMarketplaceHost(slug),
+    enabled: query.isSuccess,
+  });
 
   if (query.isLoading) {
     return (
@@ -61,6 +69,7 @@ export function HostStorefront({ slug }: { slug: string }) {
   }
 
   const { organization } = query.data;
+  const marketplaceHost = marketplaceQuery.data;
 
   return (
     <>
@@ -72,6 +81,17 @@ export function HostStorefront({ slug }: { slug: string }) {
           <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
             {organization.name}
           </h1>
+          {marketplaceHost ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {marketplaceHost.verified ? (
+                <Badge tone="success">Verified host</Badge>
+              ) : null}
+              <HostRating
+                averageRating={marketplaceHost.averageRating}
+                reviewCount={marketplaceHost.reviewCount}
+              />
+            </div>
+          ) : null}
           {organization.tagline ? (
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
               {organization.tagline}
