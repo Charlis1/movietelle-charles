@@ -7,7 +7,7 @@ import { httpGetStaffProfile } from "@/services/http/staff-profile-api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const neonAuthUiEnabled = process.env.NEXT_PUBLIC_NEON_AUTH_ENABLED === "true";
+import { isNeonAuthConfigured } from "@/lib/auth/config";
 
 export function StaffAuthActions() {
   const router = useRouter();
@@ -48,7 +48,7 @@ export function StaffAuthActions() {
   const displayName =
     loadedForUserId === userId && profileName ? profileName : email;
 
-  if (!neonAuthUiEnabled) {
+  if (!isNeonAuthConfigured()) {
     return null;
   }
 

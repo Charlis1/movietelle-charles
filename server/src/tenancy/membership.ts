@@ -1,5 +1,4 @@
 import type { NextFunction, Request, Response } from "express";
-import { isAdminAuthRequired } from "../admin-auth-config.js";
 import { pool } from "../db.js";
 import { isPlatformAdminUser } from "./platform-admin.js";
 
@@ -71,11 +70,6 @@ export function requireOrganizationMembership() {
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
-    if (!isAdminAuthRequired()) {
-      next();
-      return;
-    }
-
     const admin = req.adminUser;
     if (!admin) {
       res

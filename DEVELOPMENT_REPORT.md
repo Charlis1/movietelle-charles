@@ -264,9 +264,8 @@ Hydration and time reads happen after mount to keep prerendering safe.
 
 ## J. Security and prototype boundaries
 
-- Staff Neon Auth and Bearer JWT verification on admin API routes are **optional**
-  (`NEXT_PUBLIC_NEON_AUTH_ENABLED`, `ADMIN_AUTH_REQUIRED`). Guest routes stay
-  public; token-in-URL guest flows are not end-user login.
+- Staff Neon Auth and Bearer JWT verification on admin API routes are **required**.
+  Guest routes stay public; token-in-URL guest flows are not end-user login.
 - Frontend validation is illustrative and must not replace server-side
   authorization.
 - Manual access instructions require `accessReleasedAt` and satisfied release
@@ -506,8 +505,7 @@ Current limitations:
 
 Recommended next steps:
 
-1. Turn on `ADMIN_AUTH_REQUIRED` in deployed environments; add trusted domains
-   and custom SMTP per Neon production checklist.
+1. Confirm Neon Auth env and trusted domains; add custom SMTP per Neon production checklist.
 2. Expand Neon Realtime usage beyond admin queue sync where live updates help.
 3. Run a formal accessibility audit with assistive technology.
 4. Add bulk staff actions and tighten list-cache invalidation after admin edits.
@@ -736,8 +734,8 @@ endpoints before updating local activities and check-in/out records.
 - Express `requireAdminAuth` verifies JWTs with JWKS; **issuer and audience** are
   the Managed Auth URL **origin** (not the `/neondb/...` path suffix).
 
-Enable together: client `NEON_AUTH_*`, `NEXT_PUBLIC_NEON_AUTH_ENABLED=true`,
-server `ADMIN_AUTH_REQUIRED=true`.
+Required: client `NEON_AUTH_BASE_URL` + `NEON_AUTH_COOKIE_SECRET`; server
+`NEON_AUTH_*` from `neon deploy` (JWKS for API verification).
 
 ### R.5 Verification notes
 
@@ -751,7 +749,7 @@ server `ADMIN_AUTH_REQUIRED=true`.
 ### R.6 Admin lists and stay edits (`55699ef`, `ba47f50`)
 
 - `GET /api/admin/lists/reservations|guests|payments` — paginated, filterable
-  list rows for staff tables (Bearer when `ADMIN_AUTH_REQUIRED`).
+  list rows for staff tables (staff Bearer JWT).
 - `PATCH /api/admin/reservations/:id` — guest/profile/payment fields as before;
   when `checkIn`, `checkOut`, or `roomId` change, `mergeReservationStayPatch`
   re-checks availability (ignoring the current reservation), holds, blocks,

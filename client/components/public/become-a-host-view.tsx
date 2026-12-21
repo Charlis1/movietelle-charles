@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
+import { isNeonAuthConfigured } from "@/lib/auth/config";
 import {
   isValidOrganizationSlug,
   suggestOrganizationSlug,
@@ -19,8 +20,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { FormEvent, useEffect, useState } from "react";
-
-const neonAuthEnabled = process.env.NEXT_PUBLIC_NEON_AUTH_ENABLED === "true";
 
 export function BecomeAHostView() {
   const router = useRouter();
@@ -36,7 +35,7 @@ export function BecomeAHostView() {
   const membershipsQuery = useQuery({
     queryKey: ["host-memberships"],
     queryFn: httpListHostMemberships,
-    enabled: neonAuthEnabled && Boolean(session?.user),
+    enabled: Boolean(session?.user),
   });
 
   useEffect(() => {
@@ -104,7 +103,19 @@ export function BecomeAHostView() {
     }
   }
 
-  const needsSignIn = neonAuthEnabled && !sessionPending && !session;
+  const needsSignIn = !sessionPending && !session;
+
+  if (!isNeonAuthConfigured()) {
+    return (
+      <PublicContainer className="py-16">
+        <Alert tone="danger">
+          Neon Auth is not configured. Add NEON_AUTH_BASE_URL and
+          NEON_AUTH_COOKIE_SECRET to client/.env.local, then restart the dev
+          server.
+        </Alert>
+      </PublicContainer>
+    );
+  }
 
   if (
     session?.user &&

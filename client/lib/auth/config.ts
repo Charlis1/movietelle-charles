@@ -4,6 +4,14 @@ export function isNeonAuthConfigured(): boolean {
   return Boolean(baseUrl && secret && secret.length >= 32);
 }
 
+export function requireNeonAuthConfigured(): void {
+  if (!isNeonAuthConfigured()) {
+    throw new Error(
+      "Neon Auth is required. Set NEON_AUTH_BASE_URL and NEON_AUTH_COOKIE_SECRET (32+ chars) in client/.env.local.",
+    );
+  }
+}
+
 export const neonAuthPublicRoutes = [
   "/",
   "/explore",

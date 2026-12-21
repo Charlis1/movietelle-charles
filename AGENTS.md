@@ -18,7 +18,7 @@ Browser (Next.js client)
 - **UI state:** `AppDataProvider` (`client/components/providers/app-data-provider.tsx`) owns `AppData` via `applyAction` in `client/services/app-data/store.ts`. It hydrates from `GET /api/snapshot` and persists guest registration/checkout, staff desk actions, booking checkout, and admin CRUD through the API.
 - **Selectors:** `client/services/selectors.ts` (`accessEligibility`, `filterReservations`, enrichment) — prefer these over ad hoc joins in UI.
 - **Staff lifecycle** is mirrored server-side with **409** guards (`server/src/routes/staff-reservations.ts`) matching drawer guards in `reservation-detail-drawer.tsx`.
-- **Optional auth:** Neon Auth on Next (`client/lib/auth/`, `proxy.ts`) mints JWTs for Express; `requireAdminAuth` in `server/src/middleware/admin-auth.ts` when `ADMIN_AUTH_REQUIRED=true` (verify `iss`/`aud` = auth URL **origin**).
+- **Auth:** Neon Auth on Next (`client/lib/auth/`, `proxy.ts`) mints JWTs for Express; `requireAdminAuth` in `server/src/middleware/admin-auth.ts` always verifies Bearer JWTs (`iss`/`aud` = auth URL **origin**). API boot calls `validateDeploymentAuth()` in `server/src/admin-auth-config.ts`.
 
 ## Key Directories
 
@@ -94,7 +94,7 @@ curl http://localhost:3001/api/neon/smoke
 - **Client:** Next **16.4.6**, Turbopack dev, `cacheComponents` + `partialPrefetching` in `next.config.ts`.
 - **Server:** TypeScript compile to `server/dist/`; run `node dist/src/index.js`. Env loaded from **`server/.env.local`** only (`load-env.ts`).
 - **Neon CLI:** **Only** under `server/` (`neon.ts`, `.neon`). Never commit `.env.local`.
-- **Auth (optional):** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars), `NEXT_PUBLIC_NEON_AUTH_ENABLED=true`, and `ADMIN_AUTH_REQUIRED=true` on server together for enforced admin API.
+- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification).
 
 ## Testing & QA
 

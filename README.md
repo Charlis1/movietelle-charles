@@ -39,13 +39,11 @@ Copy `client/.env.example` → `client/.env.local` and `server/.env.example` →
 `server/.env.local`. Neon branch credentials are written to `server/.env.local`
 when you run `neon deploy` from `server/`.
 
-Optional staff sign-in uses Neon Auth on the Next.js app. Copy
-`NEON_AUTH_BASE_URL` from `server/.env.local`, generate a
-`NEON_AUTH_COOKIE_SECRET` (32+ characters), and set
-`NEXT_PUBLIC_NEON_AUTH_ENABLED=true`. Turn on `ADMIN_AUTH_REQUIRED=true` on the
-server when admin snapshot and staff routes must reject unauthenticated API
-calls. For production domains, SMTP, and env defaults, see
-[`docs/PRODUCTION_AUTH.md`](./docs/PRODUCTION_AUTH.md).
+Staff sign-in uses Neon Auth on the Next.js app (required). Copy
+`NEON_AUTH_BASE_URL` from `server/.env.local` into `client/.env.local`, and
+generate a `NEON_AUTH_COOKIE_SECRET` (32+ characters). The API always verifies
+Bearer JWTs on admin routes. For production domains, SMTP, and env defaults,
+see [`docs/PRODUCTION_AUTH.md`](./docs/PRODUCTION_AUTH.md).
 
 With HTTP mode, staff desks can subscribe to live reservation queue changes via
 Neon Realtime: set `NEXT_PUBLIC_NEON_REALTIME_URL` in `client/.env.local` to the
@@ -216,10 +214,8 @@ consistent 4px spacing rhythm.
 
 - The in-browser reducer is a cache hydrated from `GET /api/snapshot` (staff
   JWT when auth is required); writes go through the Express API.
-- Staff sign-in and API JWT enforcement are optional in local development
-  (`NEXT_PUBLIC_NEON_AUTH_ENABLED`, `ADMIN_AUTH_REQUIRED`); production API
-  hosts require admin JWTs unless `ALLOW_UNAUTHENTICATED_ADMIN_API=true`.
-  Guest routes stay public.
+- Staff sign-in and admin API JWTs are required in every environment; guest
+  routes stay public.
 - No real payment processing, smart locks, or email/SMS delivery.
 - Property photos are styled placeholders until real imagery is approved.
 

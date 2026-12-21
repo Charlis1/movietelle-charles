@@ -9,6 +9,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
+import { isNeonAuthConfigured } from "@/lib/auth/config";
 import {
   httpGetStaffProfile,
   httpUpsertStaffProfile,
@@ -19,8 +20,6 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-
-const neonAuthEnabled = process.env.NEXT_PUBLIC_NEON_AUTH_ENABLED === "true";
 
 const staffProfileSchema = z.object({
   firstName: z.string().trim().min(1, "Enter your first name."),
@@ -37,7 +36,7 @@ export function StaffProfileSettings() {
   const profileQuery = useQuery({
     queryKey: ["staff-profile"],
     queryFn: httpGetStaffProfile,
-    enabled: neonAuthEnabled && Boolean(session?.user),
+    enabled: Boolean(session?.user),
   });
 
   const {
@@ -67,8 +66,13 @@ export function StaffProfileSettings() {
     });
   }, [profileQuery.data, profileQuery.isSuccess, reset, session?.user?.email]);
 
-  if (!neonAuthEnabled) {
-    return null;
+  if (!isNeonAuthConfigured()) {
+    return (
+      <Alert tone="danger" className="mb-6">
+        Neon Auth is not configured. Staff profile requires NEON_AUTH_* in
+        client/.env.local.
+      </Alert>
+    );
   }
 
   if (sessionPending || profileQuery.isPending) {

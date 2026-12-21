@@ -23,7 +23,7 @@ Delivered in milestone 9:
 - Staff API: under-review, approve, confirm arrival, and staff check-out on
   `/api/staff/reservations/:id/*`.
 - Neon Auth on the Next.js client (`@neon/auth`), staff route protection,
-  Bearer JWTs on admin API calls, optional `ADMIN_AUTH_REQUIRED` on the server.
+  Bearer JWTs on admin API calls; Neon Auth required on client and server.
 - `client/.env.example` tracked for auth/API setup docs.
 
 Delivered in milestone 10 (commits `3b0de74`…`9e91b0e` on branch; includes step 1
@@ -34,7 +34,7 @@ public booking persistence):
   `GET /api/public/booking/confirmation/:token`; client `AppDataProvider` calls
   `httpBeginBooking` / `httpProcessBookingPayment`.
 - Admin writes: `PUT /api/admin/*` for guests, properties, rooms, reservations,
-  payments, tasks, and settings (Bearer when `ADMIN_AUTH_REQUIRED`).
+  payments, tasks, and settings (staff Bearer JWT).
 - Staff ID document presigned download; production admin JWT defaults;
   Neon Realtime admin queue sync on staff desks.
 
@@ -353,7 +353,7 @@ Committed as nine atomic milestones from `42c0114` through `30f7916`:
 
 Verification: `npm run build` for both workspaces; Neon smoke endpoint; manual
 HTTP checks for guest registration, booking verify, snapshot, staff transitions,
-and JWT-gated snapshot when `ADMIN_AUTH_REQUIRED=true`.
+and JWT-gated snapshot (always required).
 
 ## Milestone index (all complete)
 
