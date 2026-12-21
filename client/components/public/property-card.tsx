@@ -2,6 +2,7 @@ import { PropertyBackdrop } from "@/components/public/property-visual";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
 import type { Property } from "@/types/domain";
 import { ArrowRight, BedDouble, MapPin } from "lucide-react";
 import Link from "next/link";
@@ -45,6 +46,9 @@ export function PropertyCard({
   roomTypeCount: number;
   className?: string;
 }) {
+  const { publicBasePath } = useOrganizationScope();
+  const propertyHref = `${publicBasePath}/properties/${property.slug}`;
+
   return (
     <article
       className={`overflow-hidden rounded-card border border-line bg-surface shadow-subtle ${className ?? ""}`}
@@ -55,7 +59,7 @@ export function PropertyCard({
           <div>
             <h3 className="text-base font-semibold tracking-[-0.01em] text-ink">
               <Link
-                href={`/properties/${property.slug}`}
+                href={propertyHref}
                 className="transition-colors hover:text-primary"
               >
                 {property.name}
@@ -91,10 +95,7 @@ export function PropertyCard({
               <span className="text-xs font-normal text-muted"> / night</span>
             </p>
           </div>
-          <Link
-            href={`/properties/${property.slug}`}
-            className={buttonStyles({ size: "sm" })}
-          >
+          <Link href={propertyHref} className={buttonStyles({ size: "sm" })}>
             View property <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>

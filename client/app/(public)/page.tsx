@@ -96,6 +96,15 @@ export default function HomePage() {
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link
+                  href="/explore"
+                  className={buttonStyles({
+                    variant: "secondary",
+                    size: "lg",
+                  })}
+                >
+                  Explore hosts
+                </Link>
+                <Link
                   href="/search"
                   className={buttonStyles({
                     variant: "secondary",

@@ -3,6 +3,7 @@
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { usePublicHref } from "@/hooks/use-public-href";
 import { BookingSearchForm } from "@/components/public/booking-search-form";
 import { RoomTypeCard } from "@/components/public/room-type-card";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ export function SearchResultsView() {
   const today = useToday();
   const { data, ready } = useAppData();
   const now = useNow();
+  const publicHref = usePublicHref();
 
   const checkIn = params.get("checkIn") || (today ? addDays(today, 1) : "");
   const checkOut = params.get("checkOut") || (today ? addDays(today, 3) : "");
@@ -148,12 +150,14 @@ export function SearchResultsView() {
                   action={
                     <div className="flex flex-col gap-1.5">
                       <Link
-                        href={`/book/${roomType.id}?${new URLSearchParams({
-                          checkIn,
-                          checkOut,
-                          adults: String(adults),
-                          children: String(children),
-                        }).toString()}`}
+                        href={`${publicHref(`/book/${roomType.id}`)}?${new URLSearchParams(
+                          {
+                            checkIn,
+                            checkOut,
+                            adults: String(adults),
+                            children: String(children),
+                          },
+                        ).toString()}`}
                         className={buttonStyles({
                           variant: "primary",
                           size: "sm",

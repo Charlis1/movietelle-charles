@@ -3,6 +3,7 @@
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { usePublicHref } from "@/hooks/use-public-href";
 import { BookingSearchForm } from "@/components/public/booking-search-form";
 import { PropertyBackdrop } from "@/components/public/property-visual";
 import { RoomTypeCard } from "@/components/public/room-type-card";
@@ -53,6 +54,7 @@ function Gallery({ property }: { property: Property }) {
 
 export function PublicPropertyDetail({ slug }: { slug: string }) {
   const { data, ready } = useAppData();
+  const publicHref = usePublicHref();
 
   if (!ready) {
     return <PageSkeleton contentClassName="h-[640px]" />;
@@ -72,7 +74,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
             description="This property may have been removed, or the link may be incorrect."
             action={
               <Link
-                href="/properties"
+                href={publicHref("/properties")}
                 className={buttonStyles({ variant: "primary", size: "sm" })}
               >
                 Browse all properties
@@ -94,7 +96,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
   return (
     <PublicContainer>
       <Link
-        href="/properties"
+        href={publicHref("/properties")}
         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
       >
         <ArrowLeft className="size-3.5" aria-hidden />
@@ -155,7 +157,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
                   nightlyRate={roomType.baseRate}
                   action={
                     <Link
-                      href={`/search?property=${property.slug}`}
+                      href={publicHref(`/search?property=${property.slug}`)}
                       className={buttonStyles({ size: "sm" })}
                     >
                       Check dates

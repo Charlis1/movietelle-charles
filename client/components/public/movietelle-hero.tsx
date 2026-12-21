@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppData } from "@/components/providers/app-data-provider";
+import { usePublicHref } from "@/hooks/use-public-href";
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -55,6 +56,7 @@ interface ShowcaseCard {
 
 export function MovietelleHero() {
   const { data, ready } = useAppData();
+  const publicHref = usePublicHref();
   const properties = data.properties;
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(
     null,
@@ -108,9 +110,9 @@ export function MovietelleHero() {
       tag: `From ₱${roomType.baseRate.toLocaleString()}/night · ${activeProperty.city}`,
       category: roomType.name,
       image: roomType.photos[0] ?? activeProperty.photos[0] ?? FALLBACK_IMAGE,
-      href: `/book/${roomType.id}`,
+      href: publicHref(`/book/${roomType.id}`),
     }));
-  }, [activeProperty, roomTypesForProperty]);
+  }, [activeProperty, publicHref, roomTypesForProperty]);
 
   const search = query.trim().toLowerCase();
   const matches = locationCards.filter(
