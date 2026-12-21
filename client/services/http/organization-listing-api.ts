@@ -10,6 +10,7 @@ export type HostListingStatus = "pending" | "approved" | "rejected";
 export type HostListingSummary = {
   slug: string;
   name: string;
+  tagline: string;
   listingStatus: HostListingStatus;
   marketplaceListed: boolean;
   listingReviewNote: string | null;

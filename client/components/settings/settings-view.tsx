@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { HostOrganizationSettings } from "@/components/settings/host-organization-settings";
 import { StaffProfileSettings } from "@/components/settings/staff-profile-settings";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge } from "@/components/ui/badge";
@@ -414,9 +415,10 @@ export function SettingsView() {
   }
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <StaffProfileSettings />
+      <HostOrganizationSettings />
       <SettingsForm settings={data.settings} updateSettings={updateSettings} />
-    </>
+    </div>
   );
 }
