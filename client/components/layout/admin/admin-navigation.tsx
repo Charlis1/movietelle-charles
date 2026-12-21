@@ -1,6 +1,9 @@
 "use client";
 
 import { adminNavSectionsForBase } from "@/components/layout/nav-config";
+import { httpGetPlatformSession } from "@/services/http/platform-marketplace-api";
+import { useQuery } from "@tanstack/react-query";
+import { Shield } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
@@ -15,10 +18,29 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { hostSlug } = useOrganizationScope();
   const deskBase = hostDeskBaseFromSlug(hostSlug);
-  const navSections = useMemo(
-    () => adminNavSectionsForBase(deskBase),
-    [deskBase],
-  );
+  const platformSession = useQuery({
+    queryKey: ["platform-session"],
+    queryFn: httpGetPlatformSession,
+  });
+  const navSections = useMemo(() => {
+    const sections = adminNavSectionsForBase(deskBase);
+    if (!platformSession.data?.platformAdmin) {
+      return sections;
+    }
+    return [
+      ...sections,
+      {
+        label: "Platform",
+        items: [
+          {
+            href: `${deskBase}/platform/listings`,
+            label: "Listing reviews",
+            icon: Shield,
+          },
+        ],
+      },
+    ];
+  }, [deskBase, platformSession.data?.platformAdmin]);
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const pendingCount = filterReservations(data, {

@@ -1,0 +1,65 @@
+import { throwApiError } from "@/lib/api-error";
+import { adminApiFetch } from "@/services/http/admin-fetch";
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  "http://localhost:3001";
+
+export type MarketplaceListingReview = {
+  organizationId: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  listingStatus: "pending" | "approved" | "rejected";
+  submittedAt: string | null;
+};
+
+export async function httpGetPlatformSession(): Promise<{
+  platformAdmin: boolean;
+}> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/marketplace/session`,
+  );
+  if (!response.ok) {
+    return { platformAdmin: false };
+  }
+  return (await response.json()) as { platformAdmin: boolean };
+}
+
+export async function httpListMarketplaceListingReviews(
+  status: "pending" | "approved" | "rejected" = "pending",
+): Promise<MarketplaceListingReview[]> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/marketplace/listings?status=${encodeURIComponent(status)}`,
+  );
+  if (!response.ok) {
+    await throwApiError(
+      response,
+      "Unable to load marketplace listing reviews.",
+    );
+  }
+  const body = (await response.json()) as {
+    listings: MarketplaceListingReview[];
+  };
+  return body.listings ?? [];
+}
+
+export async function httpReviewMarketplaceListing(
+  organizationId: string,
+  input: {
+    listingStatus: "approved" | "rejected";
+    listingReviewNote?: string;
+  },
+): Promise<void> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/marketplace/listings/${encodeURIComponent(organizationId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to update listing review.");
+  }
+}

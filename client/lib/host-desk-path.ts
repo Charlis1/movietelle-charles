@@ -7,6 +7,7 @@ const LEGACY_STAFF_PREFIXES = [
   "/calendar",
   "/settings",
   "/admin",
+  "/platform",
 ] as const;
 
 const HOST_SLUG_PATTERN = /^\/hosts\/([^/]+)(?:\/|$)/;
