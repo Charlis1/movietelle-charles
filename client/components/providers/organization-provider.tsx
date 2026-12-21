@@ -1,8 +1,7 @@
 "use client";
 
-import { hostSlugFromPathname, publicSiteBase } from "@/lib/public-site-path";
+import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
 import { setOrganizationSlugOverride } from "@/services/http/organization-headers";
-import { usePathname } from "next/navigation";
 import {
   createContext,
   useContext,
@@ -21,25 +20,38 @@ const OrganizationContext = createContext<OrganizationContextValue>({
   publicBasePath: "",
 });
 
-export function OrganizationProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname() ?? "/";
-  const hostSlug = hostSlugFromPathname(pathname);
-  const publicBasePath = publicSiteBase(pathname);
+export function OrganizationScopeProvider({
+  hostSlug,
+  children,
+}: {
+  hostSlug: string | null;
+  children: ReactNode;
+}) {
+  const normalized = hostSlug?.trim().toLowerCase() ?? null;
+  const publicBasePath = normalized ? hostDeskBaseFromSlug(normalized) : "";
 
   useEffect(() => {
-    setOrganizationSlugOverride(hostSlug);
+    setOrganizationSlugOverride(normalized);
     return () => setOrganizationSlugOverride(null);
-  }, [hostSlug]);
+  }, [normalized]);
 
   const value = useMemo(
-    () => ({ hostSlug, publicBasePath }),
-    [hostSlug, publicBasePath],
+    () => ({ hostSlug: normalized, publicBasePath }),
+    [normalized, publicBasePath],
   );
 
   return (
     <OrganizationContext.Provider value={value}>
       {children}
     </OrganizationContext.Provider>
+  );
+}
+
+export function OrganizationProvider({ children }: { children: ReactNode }) {
+  return (
+    <OrganizationScopeProvider hostSlug={null}>
+      {children}
+    </OrganizationScopeProvider>
   );
 }
 

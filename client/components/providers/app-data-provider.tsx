@@ -2,10 +2,7 @@
 
 import { userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
-import {
-  isPlatformOnlyDeskPathname,
-  isStaffWorkspacePath,
-} from "@/lib/public-site-path";
+import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
 import { httpGetPublicCatalog } from "@/services/http/public-catalog-api";
 import {
@@ -52,7 +49,6 @@ import type {
   StaffTask,
 } from "@/types/domain";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
-import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -164,20 +160,18 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = useToday();
-  const pathname = usePathname() ?? "/";
   const { hostSlug } = useOrganizationScope();
-  const staffWorkspace = isStaffWorkspacePath(pathname);
-  const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
+  const hydrationMode = useWorkspaceHydrationMode();
 
   const loadWorkspaceData = useCallback(async () => {
-    if (platformOnlyDesk) {
+    if (hydrationMode === "empty") {
       return emptyAppData();
     }
-    if (staffWorkspace) {
+    if (hydrationMode === "admin-snapshot") {
       return movietelleApi.getSnapshot();
     }
     return httpGetPublicCatalog();
-  }, [platformOnlyDesk, staffWorkspace]);
+  }, [hydrationMode]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     try {

@@ -5,15 +5,7 @@ import { OrganizationProvider } from "@/components/providers/organization-provid
 import { ToastProvider } from "@/components/ui/toast";
 import { TodayProvider } from "@/hooks/use-today";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
-
-function PathnameScopedProviders({ children }: { children: React.ReactNode }) {
-  return (
-    <OrganizationProvider>
-      <AppDataProvider>{children}</AppDataProvider>
-    </OrganizationProvider>
-  );
-}
+import { useState } from "react";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -30,9 +22,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <TodayProvider>
-          <Suspense fallback={null}>
-            <PathnameScopedProviders>{children}</PathnameScopedProviders>
-          </Suspense>
+          <OrganizationProvider>
+            <AppDataProvider>{children}</AppDataProvider>
+          </OrganizationProvider>
         </TodayProvider>
       </ToastProvider>
     </QueryClientProvider>
