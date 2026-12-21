@@ -9,18 +9,12 @@ import type {
   RoomType,
   StaffTask,
 } from "@/types/domain";
+import { throwApiError } from "@/lib/api-error";
 import { adminApiFetch } from "@/services/http/admin-fetch";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://localhost:3001";
-
-async function parseError(response: Response, fallback: string) {
-  const body = (await response.json().catch(() => null)) as {
-    error?: { message?: string };
-  } | null;
-  throw new Error(body?.error?.message ?? fallback);
-}
 
 export async function httpUpsertGuest(guest: Guest) {
   const response = await adminApiFetch(
@@ -32,7 +26,7 @@ export async function httpUpsertGuest(guest: Guest) {
     },
   );
   if (!response.ok) {
-    await parseError(response, "Unable to save guest.");
+    await throwApiError(response, "Unable to save guest.");
   }
 }
 
@@ -46,7 +40,7 @@ export async function httpUpsertProperty(property: Property) {
     },
   );
   if (!response.ok) {
-    await parseError(response, "Unable to save property.");
+    await throwApiError(response, "Unable to save property.");
   }
 }
 
@@ -59,7 +53,7 @@ export async function httpCreateRoomBlock(block: Omit<RoomBlock, "id">) {
       body: JSON.stringify(block),
     },
   );
-  if (!response.ok) await parseError(response, "Unable to block dates.");
+  if (!response.ok) await throwApiError(response, "Unable to block dates.");
 }
 
 export async function httpRemoveRoomBlock(block: RoomBlock) {
@@ -67,7 +61,7 @@ export async function httpRemoveRoomBlock(block: RoomBlock) {
     `${API_BASE}/api/admin/rooms/${encodeURIComponent(block.roomId)}/blocks/${encodeURIComponent(block.id)}`,
     { method: "DELETE" },
   );
-  if (!response.ok) await parseError(response, "Unable to remove block.");
+  if (!response.ok) await throwApiError(response, "Unable to remove block.");
 }
 
 export async function httpUpsertRoomType(roomType: RoomType) {
@@ -80,7 +74,7 @@ export async function httpUpsertRoomType(roomType: RoomType) {
     },
   );
   if (!response.ok) {
-    await parseError(response, "Unable to save room category.");
+    await throwApiError(response, "Unable to save room category.");
   }
   const body = (await response.json()) as { roomType: RoomType };
   return body.roomType;
@@ -96,7 +90,7 @@ export async function httpUpsertRoom(room: Room) {
     },
   );
   if (!response.ok) {
-    await parseError(response, "Unable to save room.");
+    await throwApiError(response, "Unable to save room.");
   }
 }
 
@@ -113,7 +107,7 @@ export async function httpUpdatePayment(
     },
   );
   if (!response.ok) {
-    await parseError(response, "Unable to update payment.");
+    await throwApiError(response, "Unable to update payment.");
   }
   return (await response.json()) as {
     payment: Payment;
@@ -131,7 +125,7 @@ export async function httpUpdateTask(id: string, patch: Partial<StaffTask>) {
     },
   );
   if (!response.ok) {
-    await parseError(response, "Unable to update task.");
+    await throwApiError(response, "Unable to update task.");
   }
 }
 
@@ -142,7 +136,7 @@ export async function httpUpdateSettings(patch: Partial<AppData["settings"]>) {
     body: JSON.stringify(patch),
   });
   if (!response.ok) {
-    await parseError(response, "Unable to save settings.");
+    await throwApiError(response, "Unable to save settings.");
   }
 }
 
@@ -159,7 +153,7 @@ export async function httpPatchReservation(
     },
   );
   if (!response.ok) {
-    await parseError(response, "Unable to update reservation.");
+    await throwApiError(response, "Unable to update reservation.");
   }
   const body = (await response.json()) as { reservation: Reservation };
   return body.reservation;

@@ -26,6 +26,8 @@ import { FileDropzone } from "@/components/ui/file-dropzone";
 import { Checkbox } from "@/components/ui/form-controls";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { userFacingError } from "@/lib/api-error";
 import { movietelleApi } from "@/services/api";
 import { uploadRegistrationIdDocument } from "@/services/http/id-document-upload";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -164,6 +166,7 @@ export function RegistrationWizard({ token }: { token: string }) {
   const [initialized, setInitialized] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [idFile, setIdFile] = useState<File | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (!ready || !reservation || !guest) {
@@ -258,32 +261,42 @@ export function RegistrationWizard({ token }: { token: string }) {
     if (!reservation) {
       return;
     }
-    const identification = { ...formValues.identification };
-    let documentKey = existingRegistration?.identification.documentKey ?? null;
-    if (idFile) {
-      const uploaded = await uploadRegistrationIdDocument(
-        normalizedToken,
-        idFile,
-      );
-      identification.documentName = uploaded.documentName;
-      documentKey = uploaded.key;
-    }
-    await submitGuestRegistration(
-      toRegistration({
-        values: {
-          ...formValues,
-          identification,
-        },
-        reservation,
-        token: normalizedToken,
-        existingId: existingRegistration?.id,
-        documentKey,
-      }),
-    );
     try {
-      window.localStorage.removeItem(draftKey(normalizedToken));
-    } catch {}
-    setSubmitted(true);
+      const identification = { ...formValues.identification };
+      let documentKey =
+        existingRegistration?.identification.documentKey ?? null;
+      if (idFile) {
+        const uploaded = await uploadRegistrationIdDocument(
+          normalizedToken,
+          idFile,
+        );
+        identification.documentName = uploaded.documentName;
+        documentKey = uploaded.key;
+      }
+      await submitGuestRegistration(
+        toRegistration({
+          values: {
+            ...formValues,
+            identification,
+          },
+          reservation,
+          token: normalizedToken,
+          existingId: existingRegistration?.id,
+          documentKey,
+        }),
+      );
+      try {
+        window.localStorage.removeItem(draftKey(normalizedToken));
+      } catch {}
+      setSubmitted(true);
+    } catch (error) {
+      toast.error("Could not submit registration", {
+        description: userFacingError(
+          error,
+          "Check your details and try again.",
+        ),
+      });
+    }
   });
 
   const onPrimaryAction = useCallback(

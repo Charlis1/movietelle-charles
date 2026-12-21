@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { userFacingError } from "@/lib/api-error";
 import { slugifyName, uniqueSlug } from "@/lib/slug";
 import type { Property } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -102,51 +103,57 @@ export function PropertyCreateDialog({
     const baseSlug = slugifyName(values.name);
     const slug = uniqueSlug(baseSlug, usedSlugs);
     const accessId = crypto.randomUUID();
-    const property: Property = {
-      id,
-      slug,
-      name: values.name.trim(),
-      city: values.city.trim(),
-      province: values.province.trim(),
-      address: values.address.trim(),
-      description: values.description.trim(),
-      accent: values.accent,
-      photos: [],
-      amenities: values.amenities
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
-      houseRules: values.houseRules
-        .split("\n")
-        .map((rule) => rule.trim())
-        .filter(Boolean),
-      checkInTime: values.checkInTime,
-      checkOutTime: values.checkOutTime,
-      managerName: values.managerName.trim(),
-      managerPhone: values.managerPhone.trim(),
-      accessInstructions: [
-        {
-          id: accessId,
-          type: "instructions",
-          label: "Arrival",
-          details:
-            "Contact the property manager when you arrive. Update these steps on the property detail page.",
+    try {
+      const property: Property = {
+        id,
+        slug,
+        name: values.name.trim(),
+        city: values.city.trim(),
+        province: values.province.trim(),
+        address: values.address.trim(),
+        description: values.description.trim(),
+        accent: values.accent,
+        photos: [],
+        amenities: values.amenities
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+        houseRules: values.houseRules
+          .split("\n")
+          .map((rule) => rule.trim())
+          .filter(Boolean),
+        checkInTime: values.checkInTime,
+        checkOutTime: values.checkOutTime,
+        managerName: values.managerName.trim(),
+        managerPhone: values.managerPhone.trim(),
+        accessInstructions: [
+          {
+            id: accessId,
+            type: "instructions",
+            label: "Arrival",
+            details:
+              "Contact the property manager when you arrive. Update these steps on the property detail page.",
+          },
+        ],
+        releaseConditions: {
+          requireRegistrationSubmitted: values.requireRegistrationSubmitted,
+          requireIdentityReviewed: values.requireIdentityReviewed,
+          requirePaymentCleared: values.requirePaymentCleared,
+          hoursBeforeArrival: values.hoursBeforeArrival,
         },
-      ],
-      releaseConditions: {
-        requireRegistrationSubmitted: values.requireRegistrationSubmitted,
-        requireIdentityReviewed: values.requireIdentityReviewed,
-        requirePaymentCleared: values.requirePaymentCleared,
-        hoursBeforeArrival: values.hoursBeforeArrival,
-      },
-    };
-    await upsertProperty(property);
-    toast.success("Property created", {
-      description: `${property.name} is ready for rooms and bookings.`,
-    });
-    reset(defaultValues);
-    onClose();
-    router.push(`/admin/properties/${property.id}`);
+      };
+      await upsertProperty(property);
+      toast.success("Property created", {
+        description: `${property.name} is ready for rooms and bookings.`,
+      });
+      reset(defaultValues);
+      onClose();
+      router.push(`/admin/properties/${property.id}`);
+    } catch (error) {
+      toast.error("Could not create property", {
+        description: userFacingError(error, "Check the form and try again."),
+      });
+    }
   });
 
   return (

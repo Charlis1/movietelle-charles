@@ -10,6 +10,7 @@ import type {
   Registration,
   Reservation,
 } from "@/types/domain";
+import { readApiErrorMessage, throwApiError } from "@/lib/api-error";
 import { adminApiFetch } from "@/services/http/admin-fetch";
 
 const API_BASE =
@@ -22,12 +23,16 @@ async function parseBookingError(
   const body = (await response.json().catch(() => null)) as {
     error?: BookingVerificationError;
   } | null;
-  if (body?.error?.code) {
+  if (body?.error?.code && body.error.message?.trim()) {
     return body.error;
   }
+  const message = await readApiErrorMessage(
+    response,
+    "Unable to verify this booking link.",
+  );
   return {
     code: response.status === 404 ? "invalid" : "not_found",
-    message: "Unable to verify this booking link.",
+    message,
   };
 }
 
@@ -49,12 +54,7 @@ async function postStaffReservationAction(
     },
   );
   if (!response.ok) {
-    const errorBody = (await response.json().catch(() => null)) as {
-      error?: { message?: string };
-    } | null;
-    throw new Error(
-      errorBody?.error?.message ?? "Unable to update this reservation.",
-    );
+    await throwApiError(response, "Unable to update this reservation.");
   }
   return (await response.json()) as StaffReservationActionResult;
 }
@@ -170,12 +170,7 @@ export const httpMovietelleApi: MovietelleApi = {
       `${API_BASE}/api/staff/reservations/${encodeURIComponent(reservationId)}/id-document`,
     );
     if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      throw new Error(
-        body?.error?.message ?? "Unable to open this ID document.",
-      );
+      await throwApiError(response, "Unable to open this ID document.");
     }
     return (await response.json()) as {
       downloadUrl: string;
@@ -186,7 +181,7 @@ export const httpMovietelleApi: MovietelleApi = {
   async getSnapshot() {
     const response = await adminApiFetch(`${API_BASE}/api/snapshot`);
     if (!response.ok) {
-      throw new Error("Unable to load application snapshot.");
+      await throwApiError(response, "Unable to load workspace data.");
     }
     return (await response.json()) as AppData;
   },

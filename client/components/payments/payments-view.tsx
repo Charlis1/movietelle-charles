@@ -22,6 +22,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useServerList } from "@/hooks/use-server-list";
+import { userFacingError } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import { fetchPaymentsList } from "@/services/http/admin-lists-api";
@@ -106,18 +107,24 @@ function PaymentEditDialog({
   }, [entry.payment, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    updatePayment(entry.payment.id, {
-      reference: values.reference,
-      amount: values.amount,
-      method: values.method,
-      status: values.status,
-      paidAt: `${values.paidAt}T11:00:00.000Z`,
-      refundedAmount: values.refundedAmount,
-    });
-    toast.success("Payment updated", {
-      description: `${values.reference} now shows ${values.status}.`,
-    });
-    onClose();
+    try {
+      await updatePayment(entry.payment.id, {
+        reference: values.reference,
+        amount: values.amount,
+        method: values.method,
+        status: values.status,
+        paidAt: `${values.paidAt}T11:00:00.000Z`,
+        refundedAmount: values.refundedAmount,
+      });
+      toast.success("Payment updated", {
+        description: `${values.reference} now shows ${values.status}.`,
+      });
+      onClose();
+    } catch (error) {
+      toast.error("Could not save payment", {
+        description: userFacingError(error, "Check the form and try again."),
+      });
+    }
   });
 
   return (
@@ -571,10 +578,23 @@ export function PaymentsView() {
                               label: action.label,
                               disabled: action.disabled,
                               onSelect: () => {
-                                updatePayment(entry.payment.id, action.patch);
-                                toast.success(
-                                  `${entry.payment.reference} ${action.label.toLowerCase()}`,
-                                );
+                                void updatePayment(
+                                  entry.payment.id,
+                                  action.patch,
+                                )
+                                  .then(() => {
+                                    toast.success(
+                                      `${entry.payment.reference} ${action.label.toLowerCase()}`,
+                                    );
+                                  })
+                                  .catch((error) => {
+                                    toast.error("Could not update payment", {
+                                      description: userFacingError(
+                                        error,
+                                        "Try again shortly.",
+                                      ),
+                                    });
+                                  });
                               },
                             }))}
                           />

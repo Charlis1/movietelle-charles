@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/toast";
 import { useToday } from "@/hooks/use-today";
+import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { movietelleApi } from "@/services/api";
@@ -157,10 +158,7 @@ export function ReservationDetailDrawer({
       });
     } catch (error) {
       toast.error("Unable to open ID document", {
-        description:
-          error instanceof Error
-            ? error.message
-            : "Try again or contact support.",
+        description: userFacingError(error, "Try again or contact support."),
       });
     } finally {
       setOpeningId(false);
@@ -183,9 +181,15 @@ export function ReservationDetailDrawer({
               variant="secondary"
               size="sm"
               onClick={() => {
-                void markUnderReview(reservation.id).then(() => {
-                  toast.info("Registration sent for review");
-                });
+                void markUnderReview(reservation.id)
+                  .then(() => {
+                    toast.info("Registration sent for review");
+                  })
+                  .catch((error) => {
+                    toast.error("Could not update review status", {
+                      description: userFacingError(error, "Try again shortly."),
+                    });
+                  });
               }}
             >
               Mark under review
@@ -213,12 +217,21 @@ export function ReservationDetailDrawer({
                     : "No ID on file. Open the registration or request changes."
                 }
                 onClick={() => {
-                  void approveIdentity(reservation.id).then(() => {
-                    toast.success("Identification approved", {
-                      description:
-                        "Release access when payment and arrival rules are satisfied.",
+                  void approveIdentity(reservation.id)
+                    .then(() => {
+                      toast.success("Identification approved", {
+                        description:
+                          "Release access when payment and arrival rules are satisfied.",
+                      });
+                    })
+                    .catch((error) => {
+                      toast.error("Could not approve identification", {
+                        description: userFacingError(
+                          error,
+                          "Try again shortly.",
+                        ),
+                      });
                     });
-                  });
                 }}
               >
                 Approve identification
@@ -234,12 +247,18 @@ export function ReservationDetailDrawer({
                 canRelease ? undefined : releaseEligibility.reasons.join(" ")
               }
               onClick={() => {
-                void releaseAccess(reservation.id).then(() => {
-                  toast.success("Access instructions released", {
-                    description:
-                      "The guest can now view manual access details.",
+                void releaseAccess(reservation.id)
+                  .then(() => {
+                    toast.success("Access instructions released", {
+                      description:
+                        "The guest can now view manual access details.",
+                    });
+                  })
+                  .catch((error) => {
+                    toast.error("Could not release access", {
+                      description: userFacingError(error, "Try again shortly."),
+                    });
                   });
-                });
               }}
             >
               Release access
@@ -250,11 +269,17 @@ export function ReservationDetailDrawer({
               variant="primary"
               size="sm"
               onClick={() => {
-                void confirmArrival(reservation.id).then(() => {
-                  toast.success("Arrival confirmed", {
-                    description: `${guest.fullName} is now checked in. Registration status is unchanged.`,
+                void confirmArrival(reservation.id)
+                  .then(() => {
+                    toast.success("Arrival confirmed", {
+                      description: `${guest.fullName} is now checked in. Registration status is unchanged.`,
+                    });
+                  })
+                  .catch((error) => {
+                    toast.error("Could not confirm arrival", {
+                      description: userFacingError(error, "Try again shortly."),
+                    });
                   });
-                });
               }}
             >
               Confirm arrival
@@ -265,9 +290,15 @@ export function ReservationDetailDrawer({
               variant="primary"
               size="sm"
               onClick={() => {
-                void completeCheckout(reservation.id).then(() => {
-                  toast.success("Check-out completed");
-                });
+                void completeCheckout(reservation.id)
+                  .then(() => {
+                    toast.success("Check-out completed");
+                  })
+                  .catch((error) => {
+                    toast.error("Could not complete check-out", {
+                      description: userFacingError(error, "Try again shortly."),
+                    });
+                  });
               }}
             >
               Complete check-out
@@ -537,10 +568,7 @@ export function ReservationDetailDrawer({
                   })
                   .catch((error) => {
                     toast.error("Unable to return registration", {
-                      description:
-                        error instanceof Error
-                          ? error.message
-                          : "Try again shortly.",
+                      description: userFacingError(error, "Try again shortly."),
                     });
                   })
                   .finally(() => setRejecting(false));

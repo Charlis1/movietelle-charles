@@ -1,5 +1,6 @@
 "use client";
 
+import { userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
 import { movietelleApi } from "@/services/api";
 import { emptyAppData } from "@/services/app-data/defaults";
@@ -159,9 +160,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setError(null);
       dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load workspace data.",
-      );
+      setError(userFacingError(err, "Failed to load workspace data."));
       throw err;
     }
   }, []);
@@ -178,11 +177,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load workspace data.",
-          );
+          setError(userFacingError(err, "Failed to load workspace data."));
         }
       }
       if (!cancelled) {
@@ -552,7 +547,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const releaseBookingHold = useCallback(async (holdId: string) => {
-    await httpReleaseBookingHold(holdId);
+    const result = await httpReleaseBookingHold(holdId);
+    if (!result.ok) {
+      throw new Error(result.message ?? "Unable to release the booking hold.");
+    }
     dispatch({ type: "booking/hold/status", id: holdId, status: "released" });
   }, []);
 

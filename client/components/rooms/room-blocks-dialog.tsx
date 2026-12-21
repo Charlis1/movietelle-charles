@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
+import { userFacingError } from "@/lib/api-error";
 import { addDays, formatDate } from "@/lib/dates";
 import {
   httpCreateRoomBlock,
@@ -44,9 +45,7 @@ export function RoomBlocksDialog({
       }
       onClose();
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Unable to update room blocks.",
-      );
+      setError(userFacingError(e, "Unable to update room blocks."));
     } finally {
       setBusy(false);
     }

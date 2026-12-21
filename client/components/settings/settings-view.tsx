@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/form-controls";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { userFacingError } from "@/lib/api-error";
 import type { AppData } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -107,11 +108,17 @@ export function SettingsView() {
   }, [ready, data.settings, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    updateSettings(values);
-    reset(values);
-    toast.success("Settings saved", {
-      description: "Portfolio settings were updated.",
-    });
+    try {
+      await updateSettings(values);
+      reset(values);
+      toast.success("Settings saved", {
+        description: "Portfolio settings were updated.",
+      });
+    } catch (error) {
+      toast.error("Could not save settings", {
+        description: userFacingError(error, "Check the form and try again."),
+      });
+    }
   });
 
   const discardChanges = () => {

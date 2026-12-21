@@ -8,6 +8,7 @@ import type {
   Reservation,
   Room,
 } from "@/types/domain";
+import { readApiErrorMessage } from "@/lib/api-error";
 import type { SimulatedPaymentOutcome } from "@/services/booking/checkout-types";
 import type {
   BeginBookingInput,
@@ -123,7 +124,13 @@ export async function httpReleaseBookingHold(holdId: string) {
     { method: "POST" },
   );
   if (!response.ok) {
-    return { ok: false as const };
+    return {
+      ok: false as const,
+      message: await readApiErrorMessage(
+        response,
+        "Unable to release the booking hold.",
+      ),
+    };
   }
   return { ok: true as const };
 }

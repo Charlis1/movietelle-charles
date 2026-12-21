@@ -3,6 +3,7 @@ import type {
   GuestDirectoryEntry,
   PaymentLedgerEntry,
 } from "@/services/selectors";
+import { throwApiError } from "@/lib/api-error";
 import { adminApiFetch } from "@/services/http/admin-fetch";
 
 const API_BASE =
@@ -35,10 +36,7 @@ async function fetchList<T>(
     `${API_BASE}/api/admin/lists/${path}?${query.toString()}`,
   );
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as {
-      error?: { message?: string };
-    } | null;
-    throw new Error(body?.error?.message ?? `Unable to load ${path} list.`);
+    await throwApiError(response, `Unable to load ${path} list.`);
   }
   return (await response.json()) as PaginatedList<T>;
 }

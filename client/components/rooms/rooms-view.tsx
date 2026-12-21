@@ -20,6 +20,7 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { usePagination } from "@/hooks/use-pagination";
 import { useToday } from "@/hooks/use-today";
+import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import type { Room, RoomStatus } from "@/types/domain";
@@ -98,25 +99,31 @@ function RoomEditDialog({
   });
 
   const onSubmit = handleSubmit(async (values) => {
-    upsertRoom({
-      ...room,
-      name: values.name,
-      type: values.type,
-      floor: values.floor,
-      capacity: values.capacity,
-      ratePerNight: values.ratePerNight,
-      sizeSqm: values.sizeSqm,
-      status: values.status,
-      readinessNote: values.readinessNote,
-      amenities: values.amenities
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    });
-    toast.success("Room updated", {
-      description: `${values.name} now shows the saved details.`,
-    });
-    onClose();
+    try {
+      await upsertRoom({
+        ...room,
+        name: values.name,
+        type: values.type,
+        floor: values.floor,
+        capacity: values.capacity,
+        ratePerNight: values.ratePerNight,
+        sizeSqm: values.sizeSqm,
+        status: values.status,
+        readinessNote: values.readinessNote,
+        amenities: values.amenities
+          .split(",")
+          .map((item) => item.trim())
+          .filter(Boolean),
+      });
+      toast.success("Room updated", {
+        description: `${values.name} now shows the saved details.`,
+      });
+      onClose();
+    } catch (error) {
+      toast.error("Could not save room", {
+        description: userFacingError(error, "Check the form and try again."),
+      });
+    }
   });
 
   return (
@@ -541,10 +548,23 @@ export function RoomsView() {
                                 icon: item.icon,
                                 disabled: room.status === item.value,
                                 onSelect: () => {
-                                  upsertRoom({ ...room, status: item.value });
-                                  toast.success(
-                                    `${room.name} marked ${item.value}`,
-                                  );
+                                  void upsertRoom({
+                                    ...room,
+                                    status: item.value,
+                                  })
+                                    .then(() => {
+                                      toast.success(
+                                        `${room.name} marked ${item.value}`,
+                                      );
+                                    })
+                                    .catch((error) => {
+                                      toast.error("Could not update status", {
+                                        description: userFacingError(
+                                          error,
+                                          "Try again shortly.",
+                                        ),
+                                      });
+                                    });
                                 },
                               })),
                               {
@@ -554,8 +574,23 @@ export function RoomsView() {
                                 ),
                                 disabled: room.status === "occupied",
                                 onSelect: () => {
-                                  upsertRoom({ ...room, status: "occupied" });
-                                  toast.success(`${room.name} marked occupied`);
+                                  void upsertRoom({
+                                    ...room,
+                                    status: "occupied",
+                                  })
+                                    .then(() => {
+                                      toast.success(
+                                        `${room.name} marked occupied`,
+                                      );
+                                    })
+                                    .catch((error) => {
+                                      toast.error("Could not update status", {
+                                        description: userFacingError(
+                                          error,
+                                          "Try again shortly.",
+                                        ),
+                                      });
+                                    });
                                 },
                               },
                             ]}

@@ -18,6 +18,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { useServerList } from "@/hooks/use-server-list";
 import { useToday } from "@/hooks/use-today";
+import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import { fetchReservationsList } from "@/services/http/admin-lists-api";
@@ -125,11 +126,7 @@ function ReservationStayEditDialog({
               void onSave({ checkIn, checkOut, roomId })
                 .then(() => onClose())
                 .catch((cause) => {
-                  setError(
-                    cause instanceof Error
-                      ? cause.message
-                      : "Unable to save this stay.",
-                  );
+                  setError(userFacingError(cause, "Unable to save this stay."));
                 })
                 .finally(() => setSaving(false));
             }}
@@ -746,12 +743,19 @@ export function ReservationsView({
           if (!selected) {
             return;
           }
-          cancelReservation(selected.reservation.id);
-          setConfirmCancel(false);
-          setSelectedId(null);
-          toast.success("Reservation cancelled", {
-            description: `${selected.reservation.code} is now marked cancelled.`,
-          });
+          void cancelReservation(selected.reservation.id)
+            .then(() => {
+              setConfirmCancel(false);
+              setSelectedId(null);
+              toast.success("Reservation cancelled", {
+                description: `${selected.reservation.code} is now marked cancelled.`,
+              });
+            })
+            .catch((error) => {
+              toast.error("Could not cancel reservation", {
+                description: userFacingError(error, "Try again shortly."),
+              });
+            });
         }}
       >
         <div className="flex items-start gap-2.5 rounded-control border border-danger/20 bg-danger/8 p-3.5">

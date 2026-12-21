@@ -17,6 +17,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useServerList } from "@/hooks/use-server-list";
+import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatShortDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { fetchGuestsList } from "@/services/http/admin-lists-api";
@@ -97,25 +98,31 @@ function GuestProfileDrawer({
   }, [entry, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    updateGuest({
-      ...entry.guest,
-      fullName: values.fullName,
-      email: values.email,
-      phone: values.phone,
-      address: values.address,
-      city: values.city,
-      country: values.country,
-      idType: values.idType || null,
-      idNumber: values.idNumber || null,
-      tags: values.tags
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter(Boolean),
-    });
-    toast.success("Guest profile saved", {
-      description: `${values.fullName}'s contact details were updated.`,
-    });
-    onClose();
+    try {
+      await updateGuest({
+        ...entry.guest,
+        fullName: values.fullName,
+        email: values.email,
+        phone: values.phone,
+        address: values.address,
+        city: values.city,
+        country: values.country,
+        idType: values.idType || null,
+        idNumber: values.idNumber || null,
+        tags: values.tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+      });
+      toast.success("Guest profile saved", {
+        description: `${values.fullName}'s contact details were updated.`,
+      });
+      onClose();
+    } catch (error) {
+      toast.error("Could not save guest", {
+        description: userFacingError(error, "Check the form and try again."),
+      });
+    }
   });
 
   return (

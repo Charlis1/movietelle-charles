@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { userFacingError } from "@/lib/api-error";
 import type { Room, RoomType } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
@@ -114,36 +115,42 @@ export function RoomCreateDialog({
   const hasProperties = data.properties.length > 0;
 
   const onSubmit = handleSubmit(async (values) => {
-    const roomTypeId = await resolveRoomTypeId(
-      values.propertyId,
-      values,
-      data.roomTypes,
-      upsertRoomType,
-    );
-    const amenities = values.amenities
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-    const room: Room = {
-      id: crypto.randomUUID(),
-      propertyId: values.propertyId,
-      roomTypeId,
-      name: values.name.trim(),
-      type: values.type.trim(),
-      floor: values.floor.trim(),
-      capacity: values.capacity,
-      ratePerNight: values.ratePerNight,
-      sizeSqm: values.sizeSqm,
-      status: "ready",
-      amenities,
-      readinessNote: values.readinessNote.trim(),
-      lastInspectedAt: new Date().toISOString(),
-    };
-    await upsertRoom(room);
-    toast.success("Room added", {
-      description: `${room.name} is listed and ready for bookings.`,
-    });
-    onClose();
+    try {
+      const roomTypeId = await resolveRoomTypeId(
+        values.propertyId,
+        values,
+        data.roomTypes,
+        upsertRoomType,
+      );
+      const amenities = values.amenities
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+      const room: Room = {
+        id: crypto.randomUUID(),
+        propertyId: values.propertyId,
+        roomTypeId,
+        name: values.name.trim(),
+        type: values.type.trim(),
+        floor: values.floor.trim(),
+        capacity: values.capacity,
+        ratePerNight: values.ratePerNight,
+        sizeSqm: values.sizeSqm,
+        status: "ready",
+        amenities,
+        readinessNote: values.readinessNote.trim(),
+        lastInspectedAt: new Date().toISOString(),
+      };
+      await upsertRoom(room);
+      toast.success("Room added", {
+        description: `${room.name} is listed and ready for bookings.`,
+      });
+      onClose();
+    } catch (error) {
+      toast.error("Could not add room", {
+        description: userFacingError(error, "Check the form and try again."),
+      });
+    }
   });
 
   return (

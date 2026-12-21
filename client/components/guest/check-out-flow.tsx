@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
 import { movietelleApi } from "@/services/api";
+import { userFacingError } from "@/lib/api-error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -70,16 +71,22 @@ export function CheckOutFlow({ token }: { token: string }) {
     if (!reservation) {
       return;
     }
-    await submitGuestCheckout({
-      token: normalizedToken,
-      notes: values.notes,
-      inventoryConfirmed: values.inventory,
-    });
-    toast.success("Check-out confirmed", {
-      description:
-        "Your departure has been recorded. Staff will verify the unit.",
-    });
-    setDone(true);
+    try {
+      await submitGuestCheckout({
+        token: normalizedToken,
+        notes: values.notes,
+        inventoryConfirmed: values.inventory,
+      });
+      toast.success("Check-out confirmed", {
+        description:
+          "Your departure has been recorded. Staff will verify the unit.",
+      });
+      setDone(true);
+    } catch (error) {
+      toast.error("Could not confirm check-out", {
+        description: userFacingError(error, "Try again shortly."),
+      });
+    }
   });
 
   const resetLink = useCallback(() => {

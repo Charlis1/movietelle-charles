@@ -19,6 +19,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { usePagination } from "@/hooks/use-pagination";
 import { useToday } from "@/hooks/use-today";
+import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import {
   enrichReservation,
@@ -315,11 +316,20 @@ export function CheckOutView() {
                   variant="primary"
                   size="sm"
                   onClick={() => {
-                    void completeCheckout(selected.reservation.id).then(() => {
-                      toast.success("Check-out completed", {
-                        description: `${selected.guest.fullName}'s departure is recorded.`,
+                    void completeCheckout(selected.reservation.id)
+                      .then(() => {
+                        toast.success("Check-out completed", {
+                          description: `${selected.guest.fullName}'s departure is recorded.`,
+                        });
+                      })
+                      .catch((error) => {
+                        toast.error("Could not complete check-out", {
+                          description: userFacingError(
+                            error,
+                            "Try again shortly.",
+                          ),
+                        });
                       });
-                    });
                   }}
                 >
                   Complete check-out

@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { userFacingError } from "@/lib/api-error";
 import type { Property } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save } from "lucide-react";
@@ -76,27 +77,33 @@ export function PropertyEditDialog({
   }, [open, property, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    upsertProperty({
-      ...property,
-      managerName: values.managerName,
-      managerPhone: values.managerPhone,
-      checkInTime: values.checkInTime,
-      checkOutTime: values.checkOutTime,
-      houseRules: values.houseRules
-        .split("\n")
-        .map((rule) => rule.trim())
-        .filter(Boolean),
-      releaseConditions: {
-        requireRegistrationSubmitted: values.requireRegistrationSubmitted,
-        requireIdentityReviewed: values.requireIdentityReviewed,
-        requirePaymentCleared: values.requirePaymentCleared,
-        hoursBeforeArrival: values.hoursBeforeArrival,
-      },
-    });
-    toast.success("Property settings saved", {
-      description: `${property.name} now uses the updated release conditions.`,
-    });
-    onClose();
+    try {
+      await upsertProperty({
+        ...property,
+        managerName: values.managerName,
+        managerPhone: values.managerPhone,
+        checkInTime: values.checkInTime,
+        checkOutTime: values.checkOutTime,
+        houseRules: values.houseRules
+          .split("\n")
+          .map((rule) => rule.trim())
+          .filter(Boolean),
+        releaseConditions: {
+          requireRegistrationSubmitted: values.requireRegistrationSubmitted,
+          requireIdentityReviewed: values.requireIdentityReviewed,
+          requirePaymentCleared: values.requirePaymentCleared,
+          hoursBeforeArrival: values.hoursBeforeArrival,
+        },
+      });
+      toast.success("Property settings saved", {
+        description: `${property.name} now uses the updated release conditions.`,
+      });
+      onClose();
+    } catch (error) {
+      toast.error("Could not save property", {
+        description: userFacingError(error, "Check the form and try again."),
+      });
+    }
   });
 
   return (
