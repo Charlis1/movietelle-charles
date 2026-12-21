@@ -74,6 +74,13 @@ adminOrganizationsRouter.post(
         `INSERT INTO app_settings (id, payload) VALUES ($1, $2::jsonb)`,
         [id, JSON.stringify(settings)],
       );
+      if (req.adminUser) {
+        await client.query(
+          `INSERT INTO organization_members (user_id, organization_id, role)
+           VALUES ($1, $2, 'owner')`,
+          [req.adminUser.userId, id],
+        );
+      }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
