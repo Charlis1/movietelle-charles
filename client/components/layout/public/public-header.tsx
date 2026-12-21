@@ -9,6 +9,15 @@ import { Suspense, useState } from "react";
 
 const links = [
   {
+    href: "/explore",
+    label: "Hosts",
+    headline: "Independent hosts on MovieTelle",
+    description:
+      "Browse property managers, compare portfolios, and book direct on each host storefront.",
+    cta: "Explore marketplace",
+    image: "/images/movietelle/blush-horizon-backdrop.jpg",
+  },
+  {
     href: "/search",
     label: "Rooms",
     headline: "Room types with live availability",

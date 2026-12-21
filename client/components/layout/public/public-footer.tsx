@@ -2,12 +2,15 @@
 
 import { useToday } from "@/hooks/use-today";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { hostDeskHref } from "@/lib/host-desk-path";
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 
 export function PublicFooter() {
   const today = useToday();
   const { data, ready } = useAppData();
+  const { hostSlug } = useOrganizationScope();
   const year = today ? today.slice(0, 4) : "";
   const settings = data.settings;
   const brand =
@@ -57,6 +60,11 @@ export function PublicFooter() {
           </p>
           <ul className="mt-4 space-y-2.5 text-sm text-white/80">
             <li>
+              <Link href="/explore" className="hover:text-white">
+                Explore hosts
+              </Link>
+            </li>
+            <li>
               <Link href="/properties" className="hover:text-white">
                 Browse properties
               </Link>
@@ -64,6 +72,11 @@ export function PublicFooter() {
             <li>
               <Link href="/search" className="hover:text-white">
                 Check availability
+              </Link>
+            </li>
+            <li>
+              <Link href="/become-a-host" className="hover:text-white">
+                List your properties
               </Link>
             </li>
             <li>
@@ -84,12 +97,18 @@ export function PublicFooter() {
               </Link>
             </li>
             <li>
-              <Link href="/settings" className="hover:text-white">
+              <Link
+                href={hostDeskHref(hostSlug, "/settings")}
+                className="hover:text-white"
+              >
                 Staff settings
               </Link>
             </li>
             <li>
-              <Link href="/dashboard" className="hover:text-white">
+              <Link
+                href={hostDeskHref(hostSlug, "/dashboard")}
+                className="hover:text-white"
+              >
                 Staff workspace
               </Link>
             </li>
