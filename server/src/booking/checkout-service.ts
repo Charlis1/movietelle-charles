@@ -1,11 +1,15 @@
 import { pool } from "../db.js";
 import { withTransaction } from "../db/with-transaction.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
+import { isPhysicalRoomAvailable, validateStayDates } from "./availability.js";
 import {
-  findAvailableRoomForType,
-  isPhysicalRoomAvailable,
-  validateStayDates,
-} from "./availability.js";
+  convertHoldLockToReservation,
+  expireActiveHoldLock,
+  expireStaleHoldLocks,
+  releaseActiveHoldLock,
+  roomPassesInventorySoftChecks,
+  tryInsertActiveHoldLock,
+} from "./room-stay-locks.js";
 import { processSimulatedPayment } from "./payment.js";
 import { calculateStayPricing, toPricingSnapshot } from "./pricing.js";
 import {
@@ -26,14 +30,6 @@ function asRecord(value: unknown): JsonRecord {
 
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
-}
-
-async function saveHold(hold: JsonRecord) {
-  await pool.query(
-    `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
-     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-    [hold.id, JSON.stringify(hold)],
-  );
 }
 
 async function saveAttempt(attempt: JsonRecord) {
@@ -126,14 +122,10 @@ export async function beginPublicBooking(
     })),
   };
 
-  const room = findAvailableRoomForType(
-    availabilityData,
-    input.roomTypeId,
-    input.checkIn,
-    input.checkOut,
-    startedAt,
+  const candidateRooms = availabilityData.rooms.filter(
+    (room) => room.roomTypeId === input.roomTypeId,
   );
-  if (!room) {
+  if (!candidateRooms.length) {
     return {
       ok: false as const,
       message:
@@ -142,20 +134,12 @@ export async function beginPublicBooking(
   }
 
   const holdMinutes = Math.max(1, Number(settings.holdMinutes ?? 15));
-  const hold = {
-    id: bookingId("hold"),
-    roomTypeId: roomType.id,
-    propertyId: roomType.propertyId,
-    roomId: room.id,
-    checkIn: input.checkIn,
-    checkOut: input.checkOut,
-    createdAt: startedAt,
-    expiresAt: new Date(Date.now() + holdMinutes * 60_000).toISOString(),
-    status: "active",
-  };
-  const attempt = {
-    id: bookingId("attempt"),
-    holdId: hold.id,
+  const expiresAt = new Date(Date.now() + holdMinutes * 60_000).toISOString();
+  const holdId = bookingId("hold");
+  const attemptId = bookingId("attempt");
+  const attemptTemplate = {
+    id: attemptId,
+    holdId,
     roomTypeId: roomType.id,
     propertyId: roomType.propertyId,
     checkIn: input.checkIn,
@@ -176,9 +160,78 @@ export async function beginPublicBooking(
     updatedAt: startedAt,
   };
 
-  await saveHold(hold);
-  await saveAttempt(attempt);
-  return { ok: true as const, attempt, hold };
+  const acquired = await withTransaction(async (client) => {
+    await expireStaleHoldLocks(client);
+    for (const candidate of candidateRooms) {
+      await client.query(`SELECT id FROM rooms WHERE id = $1 FOR UPDATE`, [
+        candidate.id,
+      ]);
+      const softOk = await roomPassesInventorySoftChecks(
+        client,
+        candidate.id,
+        input.checkIn,
+        input.checkOut,
+      );
+      if (!softOk) {
+        continue;
+      }
+      if (
+        !isPhysicalRoomAvailable(
+          availabilityData,
+          candidate.id,
+          input.checkIn,
+          input.checkOut,
+          startedAt,
+        )
+      ) {
+        continue;
+      }
+      const lockInserted = await tryInsertActiveHoldLock(client, {
+        roomId: candidate.id,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+        holdId,
+        expiresAt,
+      });
+      if (!lockInserted) {
+        continue;
+      }
+      const hold = {
+        id: holdId,
+        roomTypeId: roomType.id,
+        propertyId: roomType.propertyId,
+        roomId: candidate.id,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+        createdAt: startedAt,
+        expiresAt,
+        status: "active",
+      };
+      const attempt = { ...attemptTemplate };
+      await client.query(
+        `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [hold.id, JSON.stringify(hold)],
+      );
+      await client.query(
+        `INSERT INTO booking_attempts (id, payload) VALUES ($1, $2::jsonb)
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [attempt.id, JSON.stringify(attempt)],
+      );
+      return { attempt, hold };
+    }
+    return null;
+  });
+
+  if (!acquired) {
+    return {
+      ok: false as const,
+      message:
+        "No physical room is available for these dates. Another guest may have just booked it.",
+    };
+  }
+
+  return { ok: true as const, ...acquired };
 }
 
 export async function releasePublicHold(
@@ -193,7 +246,14 @@ export async function releasePublicHold(
     return { ok: false as const, message: "Hold not found." };
   }
   const next = { ...hold, status: "released" };
-  await saveHold(next);
+  await withTransaction(async (client) => {
+    await releaseActiveHoldLock(client, holdId);
+    await client.query(
+      `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+      [holdId, JSON.stringify(next)],
+    );
+  });
   return { ok: true as const, hold: next };
 }
 
@@ -254,7 +314,14 @@ export async function processPublicBookingPayment(
 
   if (!hold || !holdActive) {
     if (hold && hold.status === "active") {
-      await saveHold({ ...hold, status: "expired" });
+      await withTransaction(async (client) => {
+        await expireActiveHoldLock(client, String(hold.id));
+        await client.query(
+          `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+           ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+          [hold.id, JSON.stringify({ ...hold, status: "expired" })],
+        );
+      });
     }
     const patch = {
       ...attempt,
@@ -308,7 +375,14 @@ export async function processPublicBookingPayment(
       updatedAt: result.processedAt,
     };
     await saveAttempt(failedAttempt);
-    await saveHold({ ...hold, status: "released" });
+    await withTransaction(async (client) => {
+      await releaseActiveHoldLock(client, String(hold.id));
+      await client.query(
+        `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [hold.id, JSON.stringify({ ...hold, status: "released" })],
+      );
+    });
     return {
       ok: false as const,
       message:
@@ -369,7 +443,14 @@ export async function processPublicBookingPayment(
       updatedAt: confirmedAt,
     };
     await saveAttempt(expiredAttempt);
-    await saveHold({ ...hold, status: "expired" });
+    await withTransaction(async (client) => {
+      await expireActiveHoldLock(client, String(hold.id));
+      await client.query(
+        `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [hold.id, JSON.stringify({ ...hold, status: "expired" })],
+      );
+    });
     return {
       ok: false as const,
       message:
@@ -507,20 +588,29 @@ export async function processPublicBookingPayment(
     reservationId: reservation.id,
   };
 
-  await withTransaction(async (client) => {
-    const run = (text: string, params?: unknown[]) =>
-      client.query(text, params);
-    const saveGuestTx = async (row: JsonRecord) => {
-      const guestId = String(row.id);
-      await run(
-        `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
+  try {
+    await withTransaction(async (client) => {
+      await expireStaleHoldLocks(client);
+      const lockConverted = await convertHoldLockToReservation(client, {
+        holdId: String(hold.id),
+        reservationId: String(reservation.id),
+      });
+      if (!lockConverted) {
+        throw new Error("ROOM_INVENTORY_CONFLICT");
+      }
+      const run = (text: string, params?: unknown[]) =>
+        client.query(text, params);
+      const saveGuestTx = async (row: JsonRecord) => {
+        const guestId = String(row.id);
+        await run(
+          `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
      ON CONFLICT (id) DO UPDATE SET payload = guests.payload || EXCLUDED.payload`,
-        [guestId, JSON.stringify(row)],
-      );
-    };
-    const saveReservationTx = async (row: JsonRecord) => {
-      await run(
-        `INSERT INTO reservations (
+          [guestId, JSON.stringify(row)],
+        );
+      };
+      const saveReservationTx = async (row: JsonRecord) => {
+        await run(
+          `INSERT INTO reservations (
        id, token, guest_id, property_id, room_id, check_in, check_out,
        booking_status, operational_status, payload
      ) VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10::jsonb)
@@ -529,66 +619,91 @@ export async function processPublicBookingPayment(
        booking_status = EXCLUDED.booking_status,
        operational_status = EXCLUDED.operational_status,
        payload = EXCLUDED.payload`,
-        [
-          row.id,
-          row.token,
-          row.guestId,
-          row.propertyId,
-          row.roomId,
-          row.checkIn,
-          row.checkOut,
-          row.bookingStatus,
-          row.operationalStatus,
-          JSON.stringify(row),
-        ],
-      );
-    };
-    const savePaymentTx = async (row: JsonRecord) => {
-      await run(
-        `INSERT INTO payments (id, reservation_id, payload) VALUES ($1, $2, $3::jsonb)
+          [
+            row.id,
+            row.token,
+            row.guestId,
+            row.propertyId,
+            row.roomId,
+            row.checkIn,
+            row.checkOut,
+            row.bookingStatus,
+            row.operationalStatus,
+            JSON.stringify(row),
+          ],
+        );
+      };
+      const savePaymentTx = async (row: JsonRecord) => {
+        await run(
+          `INSERT INTO payments (id, reservation_id, payload) VALUES ($1, $2, $3::jsonb)
      ON CONFLICT (id) DO UPDATE SET
        reservation_id = EXCLUDED.reservation_id,
        payload = EXCLUDED.payload`,
-        [row.id, row.reservationId, JSON.stringify(row)],
-      );
-    };
-    const saveTransactionTx = async (row: JsonRecord) => {
-      await run(
-        `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
+          [row.id, row.reservationId, JSON.stringify(row)],
+        );
+      };
+      const saveTransactionTx = async (row: JsonRecord) => {
+        await run(
+          `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [row.id, JSON.stringify(row)],
-      );
-    };
-    const saveAttemptTx = async (row: JsonRecord) => {
-      await run(
-        `INSERT INTO booking_attempts (id, payload) VALUES ($1, $2::jsonb)
+          [row.id, JSON.stringify(row)],
+        );
+      };
+      const saveAttemptTx = async (row: JsonRecord) => {
+        await run(
+          `INSERT INTO booking_attempts (id, payload) VALUES ($1, $2::jsonb)
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [row.id, JSON.stringify(row)],
-      );
-    };
-    const saveHoldTx = async (row: JsonRecord) => {
-      await run(
-        `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+          [row.id, JSON.stringify(row)],
+        );
+      };
+      const saveHoldTx = async (row: JsonRecord) => {
+        await run(
+          `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [row.id, JSON.stringify(row)],
-      );
-    };
-    const saveActivityTx = async (row: JsonRecord) => {
-      await run(
-        `INSERT INTO activities (id, payload) VALUES ($1, $2::jsonb)
+          [row.id, JSON.stringify(row)],
+        );
+      };
+      const saveActivityTx = async (row: JsonRecord) => {
+        await run(
+          `INSERT INTO activities (id, payload) VALUES ($1, $2::jsonb)
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [row.id, JSON.stringify(row)],
-      );
-    };
+          [row.id, JSON.stringify(row)],
+        );
+      };
 
-    await saveGuestTx(guest);
-    await saveReservationTx(reservation);
-    await savePaymentTx(payment);
-    await saveTransactionTx(transaction);
-    await saveAttemptTx(confirmedAttempt);
-    await saveHoldTx(convertedHold);
-    await saveActivityTx(activityItem);
-  });
+      await saveGuestTx(guest);
+      await saveReservationTx(reservation);
+      await savePaymentTx(payment);
+      await saveTransactionTx(transaction);
+      await saveAttemptTx(confirmedAttempt);
+      await saveHoldTx(convertedHold);
+      await saveActivityTx(activityItem);
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "ROOM_INVENTORY_CONFLICT") {
+      const expiredAttempt = {
+        ...attempt,
+        status: "EXPIRED",
+        paymentState: "FAILED",
+        updatedAt: new Date().toISOString(),
+      };
+      await saveAttempt(expiredAttempt);
+      await withTransaction(async (client) => {
+        await expireActiveHoldLock(client, String(hold.id));
+        await client.query(
+          `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+           ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+          [hold.id, JSON.stringify({ ...hold, status: "expired" })],
+        );
+      });
+      return {
+        ok: false as const,
+        message:
+          "The room became unavailable before confirmation. No booking was created.",
+      };
+    }
+    throw error;
+  }
 
   const payload: BookingConfirmPayload = {
     guest,

@@ -1,0 +1,168 @@
+import type { PoolClient } from "pg";
+import { bookingId } from "./records.js";
+
+export function isExclusionViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code: string }).code === "23P01"
+  );
+}
+
+export async function expireStaleHoldLocks(
+  client: PoolClient,
+): Promise<string[]> {
+  const result = await client.query<{ source_id: string }>(
+    `UPDATE room_stay_locks
+     SET status = 'expired'
+     WHERE status = 'active'
+       AND lock_kind = 'hold'
+       AND expires_at IS NOT NULL
+       AND expires_at <= now()
+     RETURNING source_id`,
+  );
+  const holdIds = result.rows.map((row) => row.source_id);
+  if (holdIds.length > 0) {
+    await client.query(
+      `UPDATE booking_holds
+       SET payload = jsonb_set(payload, '{status}', '"expired"', true)
+       WHERE id = ANY($1::text[])`,
+      [holdIds],
+    );
+  }
+  return holdIds;
+}
+
+export async function roomPassesInventorySoftChecks(
+  client: PoolClient,
+  roomId: string,
+  checkIn: string,
+  checkOut: string,
+): Promise<boolean> {
+  const roomResult = await client.query<{ payload: Record<string, unknown> }>(
+    `SELECT payload FROM rooms WHERE id = $1`,
+    [roomId],
+  );
+  const room = roomResult.rows[0];
+  if (!room) {
+    return false;
+  }
+  const status = String(room.payload.status ?? "available");
+  if (status === "blocked" || status === "maintenance") {
+    return false;
+  }
+  const blockResult = await client.query(
+    `SELECT 1
+     FROM room_blocks
+     WHERE room_id = $1
+       AND starts_on < $3::date
+       AND ends_on > $2::date
+     LIMIT 1`,
+    [roomId, checkIn, checkOut],
+  );
+  return (blockResult.rowCount ?? 0) === 0;
+}
+
+export async function tryInsertActiveHoldLock(
+  client: PoolClient,
+  input: {
+    roomId: string;
+    checkIn: string;
+    checkOut: string;
+    holdId: string;
+    expiresAt: string;
+  },
+): Promise<boolean> {
+  const lockId = bookingId("rsl");
+  try {
+    await client.query(
+      `INSERT INTO room_stay_locks (
+         id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
+       ) VALUES ($1, $2, $3::date, $4::date, 'hold', $5, 'active', $6::timestamptz)`,
+      [
+        lockId,
+        input.roomId,
+        input.checkIn,
+        input.checkOut,
+        input.holdId,
+        input.expiresAt,
+      ],
+    );
+    return true;
+  } catch (error) {
+    if (isExclusionViolation(error)) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+export async function releaseActiveHoldLock(
+  client: PoolClient,
+  holdId: string,
+): Promise<void> {
+  await client.query(
+    `UPDATE room_stay_locks
+     SET status = 'released'
+     WHERE source_id = $1 AND lock_kind = 'hold' AND status = 'active'`,
+    [holdId],
+  );
+}
+
+export async function convertHoldLockToReservation(
+  client: PoolClient,
+  input: {
+    holdId: string;
+    reservationId: string;
+  },
+): Promise<boolean> {
+  const converted = await client.query<{
+    room_id: string;
+    check_in: string;
+    check_out: string;
+  }>(
+    `UPDATE room_stay_locks
+     SET status = 'converted'
+     WHERE source_id = $1 AND lock_kind = 'hold' AND status = 'active'
+     RETURNING room_id, check_in::text, check_out::text`,
+    [input.holdId],
+  );
+  if (!converted.rowCount) {
+    return false;
+  }
+  const row = converted.rows[0]!;
+  const reservationLockId = bookingId("rsl");
+  try {
+    await client.query(
+      `INSERT INTO room_stay_locks (
+         id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
+       ) VALUES ($1, $2, $3::date, $4::date, 'reservation', $5, 'active', NULL)`,
+      [
+        reservationLockId,
+        row.room_id,
+        row.check_in,
+        row.check_out,
+        input.reservationId,
+      ],
+    );
+    return true;
+  } catch (error) {
+    if (isExclusionViolation(error)) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+export async function expireActiveHoldLock(
+  client: PoolClient,
+  holdId: string,
+): Promise<void> {
+  await client.query(
+    `UPDATE room_stay_locks
+     SET status = 'expired'
+     WHERE source_id = $1 AND lock_kind = 'hold' AND status = 'active'`,
+    [holdId],
+  );
+}

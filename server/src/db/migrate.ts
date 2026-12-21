@@ -5,6 +5,14 @@ import { env } from "../env.js";
 
 const { Pool } = pg;
 
+function isMigrationRace(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return false;
+  }
+  const code = (error as { code?: string }).code;
+  return code === "23505" || code === "40P01";
+}
+
 function migrationsDirectory(): string {
   return path.resolve(process.cwd(), "migrations");
 }
@@ -19,6 +27,7 @@ export async function runMigrations(): Promise<void> {
   const pool = migrationPool();
   const client = await pool.connect();
   try {
+    await client.query("SELECT pg_advisory_lock(714932110)");
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         version text PRIMARY KEY,
@@ -48,10 +57,24 @@ export async function runMigrations(): Promise<void> {
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");
+        if (isMigrationRace(error) && version === "010_room_stay_locks") {
+          const retry = await client.query(
+            "SELECT 1 FROM schema_migrations WHERE version = $1",
+            [version],
+          );
+          if (retry.rowCount && retry.rowCount > 0) {
+            continue;
+          }
+        }
         throw error;
       }
     }
   } finally {
+    try {
+      await client.query("SELECT pg_advisory_unlock(714932110)");
+    } catch {
+      // ignore unlock errors when connect already closed
+    }
     client.release();
     await pool.end();
   }
