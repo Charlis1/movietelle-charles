@@ -10,6 +10,7 @@ import {
   type MarketplaceHost,
 } from "@/services/http/marketplace-api";
 import { useQuery } from "@tanstack/react-query";
+import { MarketplaceExploreSearch } from "@/components/public/marketplace-explore-search";
 import { Building2, MapPin } from "lucide-react";
 import Link from "next/link";
 
@@ -83,6 +84,10 @@ export function MarketplaceHostsView() {
         >
           List your properties
         </Link>
+      </div>
+
+      <div className="mt-10">
+        <MarketplaceExploreSearch />
       </div>
 
       {query.isLoading ? (

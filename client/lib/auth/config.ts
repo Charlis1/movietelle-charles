@@ -7,6 +7,7 @@ export function isNeonAuthConfigured(): boolean {
 export const neonAuthPublicRoutes = [
   "/",
   "/explore",
+  "/explore/search",
   "/become-a-host",
   "/hosts",
   "/properties",

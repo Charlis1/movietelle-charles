@@ -1,0 +1,148 @@
+"use client";
+
+import { MarketplaceExploreSearch } from "@/components/public/marketplace-explore-search";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
+import { buttonStyles } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListErrorState } from "@/components/ui/empty-state";
+import { PageSkeleton } from "@/components/ui/skeleton";
+import { formatDate } from "@/lib/dates";
+import { formatCurrency } from "@/lib/format";
+import {
+  httpSearchMarketplaceStays,
+  type MarketplaceSearchResult,
+} from "@/services/http/marketplace-search-api";
+import { useQuery } from "@tanstack/react-query";
+import { Building2, Search } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+
+function bookHref(result: MarketplaceSearchResult, params: URLSearchParams) {
+  const query = new URLSearchParams();
+  query.set("checkIn", params.get("checkIn") ?? "");
+  query.set("checkOut", params.get("checkOut") ?? "");
+  query.set("adults", params.get("adults") ?? "2");
+  query.set("children", params.get("children") ?? "0");
+  return `/hosts/${encodeURIComponent(result.host.slug)}/book/${encodeURIComponent(result.roomType.id)}?${query.toString()}`;
+}
+
+export function MarketplaceSearchResultsView() {
+  const searchParams = useSearchParams();
+  const checkIn = searchParams.get("checkIn") ?? "";
+  const checkOut = searchParams.get("checkOut") ?? "";
+  const adults = Math.max(1, Number(searchParams.get("adults") ?? 2) || 1);
+  const children = Math.max(0, Number(searchParams.get("children") ?? 0) || 0);
+  const q = searchParams.get("q") ?? "";
+
+  const ready = Boolean(checkIn && checkOut);
+
+  const query = useQuery({
+    queryKey: ["marketplace-search", checkIn, checkOut, adults, children, q],
+    queryFn: () =>
+      httpSearchMarketplaceStays({ checkIn, checkOut, adults, children, q }),
+    enabled: ready,
+  });
+
+  return (
+    <PublicContainer>
+      <PublicPageHeading
+        eyebrow="Marketplace"
+        title="Stays across all hosts"
+        description="Search availability from every approved property manager on MovieTelle."
+      />
+
+      <div className="mt-6">
+        <MarketplaceExploreSearch />
+      </div>
+
+      {!ready ? (
+        <p className="mt-8 text-sm text-muted">
+          Choose dates above to search the marketplace.
+        </p>
+      ) : null}
+
+      {ready && query.isPending ? (
+        <PageSkeleton contentClassName="mt-8 h-96" />
+      ) : null}
+
+      {ready && query.isError ? (
+        <div className="mt-8">
+          <ListErrorState
+            title="Search failed"
+            error={query.error}
+            fallbackDescription="Check that the API is running and try again."
+            onRetry={() => void query.refetch()}
+          />
+        </div>
+      ) : null}
+
+      {ready && query.isSuccess && query.data.length === 0 ? (
+        <div className="mt-8">
+          <EmptyState
+            icon={<Search className="size-4 text-muted" aria-hidden />}
+            title="No matching stays"
+            description="Try different dates, guest counts, or a broader location."
+          />
+        </div>
+      ) : null}
+
+      {ready && query.isSuccess && query.data.length > 0 ? (
+        <ul className="mt-8 flex flex-col gap-4">
+          {query.data.map((result) => (
+            <li
+              key={`${result.host.id}-${result.roomType.id}-${result.property.id}`}
+              className="rounded-card border border-line bg-surface p-5 shadow-subtle"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-semibold tracking-[0.16em] text-primary uppercase">
+                    {result.host.name}
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold text-ink">
+                    {result.roomType.name}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {result.property.name}
+                    {result.property.city ? ` · ${result.property.city}` : null}
+                  </p>
+                  <p className="mt-2 text-xs text-muted">
+                    {formatDate(checkIn)} → {formatDate(checkOut)} ·{" "}
+                    {result.availableCount}{" "}
+                    {result.availableCount === 1 ? "room" : "rooms"} left
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-semibold text-ink">
+                    {formatCurrency(result.total)}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {formatCurrency(result.nightlyRate)} / night ·{" "}
+                    {result.nights} nights
+                  </p>
+                  <Link
+                    href={bookHref(result, searchParams)}
+                    className={buttonStyles({ className: "mt-3" })}
+                  >
+                    Book with host
+                  </Link>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <Link
+        href="/explore"
+        className={buttonStyles({
+          variant: "ghost",
+          className: "mt-10 inline-flex",
+        })}
+      >
+        <Building2 className="size-4" aria-hidden />
+        Browse all hosts
+      </Link>
+    </PublicContainer>
+  );
+}
