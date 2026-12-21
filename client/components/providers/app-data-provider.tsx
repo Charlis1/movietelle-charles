@@ -1,6 +1,7 @@
 "use client";
 
 import { userFacingError } from "@/lib/api-error";
+import { useRouteHostSlug } from "@/hooks/use-public-href";
 import { useToday } from "@/hooks/use-today";
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
@@ -48,7 +49,6 @@ import type {
   RoomType,
   StaffTask,
 } from "@/types/domain";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
 import {
   createContext,
   useCallback,
@@ -160,7 +160,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = useToday();
-  const { hostSlug } = useOrganizationScope();
+  const hostSlug = useRouteHostSlug();
   const hydrationMode = useWorkspaceHydrationMode();
 
   const loadWorkspaceData = useCallback(async () => {
