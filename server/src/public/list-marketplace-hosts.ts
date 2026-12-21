@@ -1,4 +1,5 @@
 import { pool } from "../db.js";
+import { marketplaceListingSqlClause } from "../tenancy/listing-status.js";
 
 export type MarketplaceHost = {
   id: string;
@@ -32,7 +33,7 @@ export async function listMarketplaceHosts(): Promise<MarketplaceHost[]> {
      FROM organizations o
      LEFT JOIN properties p ON p.organization_id = o.id
      LEFT JOIN rooms r ON r.property_id = p.id
-     WHERE COALESCE(o.payload->>'listed', 'true') <> 'false'
+     WHERE ${marketplaceListingSqlClause("o")}
      GROUP BY o.id, o.slug, o.payload
      ORDER BY o.slug`,
   );

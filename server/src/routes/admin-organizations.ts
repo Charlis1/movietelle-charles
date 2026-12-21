@@ -4,6 +4,8 @@ import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { defaultWorkspaceSettings } from "../settings/workspace-defaults.js";
+import type { ListingStatus } from "../tenancy/listing-status.js";
+import { isPlatformAdminUser } from "../tenancy/platform-admin.js";
 import {
   isValidOrganizationSlug,
   normalizeOrganizationSlug,
@@ -53,10 +55,20 @@ adminOrganizationsRouter.post(
     const id = `org_${randomUUID()}`;
     const tagline =
       typeof body.tagline === "string" ? body.tagline.trim().slice(0, 240) : "";
+    const platformAutoList =
+      Boolean(req.adminUser) && isPlatformAdminUser(req.adminUser!.userId);
+    let listingStatus: ListingStatus = "pending";
+    if (
+      platformAutoList &&
+      (body.listingStatus === "approved" || body.listed === true)
+    ) {
+      listingStatus = "approved";
+    }
     const organizationPayload = {
       name,
       tagline,
-      listed: body.listed !== false,
+      listed: listingStatus === "approved",
+      listingStatus,
     };
     const settings = {
       ...defaultWorkspaceSettings(),
