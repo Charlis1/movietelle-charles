@@ -7,7 +7,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/form-controls";
-import { Textarea } from "@/components/ui/input";
+import { Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
@@ -66,6 +66,8 @@ export function CheckOutFlow({ token }: { token: string }) {
     defaultValues: { belongings: false, inventory: false, notes: "" },
   });
   const [done, setDone] = useState(false);
+  const [hostRating, setHostRating] = useState(0);
+  const [hostReviewComment, setHostReviewComment] = useState("");
 
   const onSubmit = handleSubmit(async (values) => {
     if (!reservation) {
@@ -76,6 +78,13 @@ export function CheckOutFlow({ token }: { token: string }) {
         token: normalizedToken,
         notes: values.notes,
         inventoryConfirmed: values.inventory,
+        hostReview:
+          hostRating >= 1
+            ? {
+                rating: hostRating,
+                comment: hostReviewComment.slice(0, 500),
+              }
+            : undefined,
       });
       toast.success("Check-out confirmed", {
         description:
@@ -268,6 +277,37 @@ export function CheckOutFlow({ token }: { token: string }) {
                   id="checkout-notes"
                   placeholder="Everything is in order."
                   {...register("notes")}
+                />
+              </Field>
+              <Field
+                label="Rate your stay (optional)"
+                htmlFor="checkout-host-rating"
+                hint="Helps other guests choose property managers on the marketplace."
+              >
+                <Select
+                  id="checkout-host-rating"
+                  value={String(hostRating)}
+                  onChange={(event) =>
+                    setHostRating(Number(event.target.value))
+                  }
+                >
+                  <option value={0}>Skip</option>
+                  <option value={5}>5 — Excellent</option>
+                  <option value={4}>4 — Good</option>
+                  <option value={3}>3 — Okay</option>
+                  <option value={2}>2 — Fair</option>
+                  <option value={1}>1 — Poor</option>
+                </Select>
+              </Field>
+              <Field
+                label="Public review (optional)"
+                htmlFor="checkout-host-review"
+              >
+                <Textarea
+                  id="checkout-host-review"
+                  placeholder="Share a short note about your host."
+                  value={hostReviewComment}
+                  onChange={(event) => setHostReviewComment(event.target.value)}
                 />
               </Field>
               <div className="flex items-start gap-2.5 rounded-control border border-primary/15 bg-primary/5 p-4">

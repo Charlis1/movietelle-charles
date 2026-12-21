@@ -121,13 +121,23 @@ export const httpMovietelleApi: MovietelleApi = {
     };
   },
 
-  async completeCheckout({ token, notes, inventoryConfirmed }) {
+  async completeCheckout({
+    token,
+    notes,
+    inventoryConfirmed,
+    hostReview,
+  }: {
+    token: string;
+    notes: string;
+    inventoryConfirmed: boolean;
+    hostReview?: { rating: number; comment?: string };
+  }) {
     const response = await fetch(
       `${API_BASE}/api/guest/check-in/${encodeURIComponent(token)}/checkout`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes, inventoryConfirmed }),
+        body: JSON.stringify({ notes, inventoryConfirmed, hostReview }),
       },
     );
     if (!response.ok) {

@@ -76,6 +76,7 @@ interface AppDataContextValue {
     token: string;
     notes: string;
     inventoryConfirmed: boolean;
+    hostReview?: { rating: number; comment?: string };
   }) => Promise<void>;
   markUnderReview: (reservationId: string) => Promise<void>;
   approveIdentity: (reservationId: string) => Promise<void>;
@@ -246,6 +247,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       token: string;
       notes: string;
       inventoryConfirmed: boolean;
+      hostReview?: { rating: number; comment?: string };
     }) => {
       const result = await movietelleApi.completeCheckout(input);
       dispatch({
