@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
 import { applyStaffCheckout } from "../staff/apply-checkout.js";
 import {
@@ -19,6 +20,7 @@ export const staffReservationsRouter = Router();
 
 staffReservationsRouter.use(requireAdminAuth);
 staffReservationsRouter.use(requireOrganization());
+staffReservationsRouter.use(requireOrganizationMembership());
 
 function staffError(message: string) {
   return { error: { message } };

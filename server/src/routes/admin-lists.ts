@@ -5,11 +5,13 @@ import { listPayments } from "../admin/list-payments.js";
 import { listReservations } from "../admin/list-reservations.js";
 import { asyncRoute } from "../async-route.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
 
 export const adminListsRouter = Router();
 adminListsRouter.use(requireAdminAuth);
 adminListsRouter.use(requireOrganization());
+adminListsRouter.use(requireOrganizationMembership());
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);

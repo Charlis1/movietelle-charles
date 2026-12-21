@@ -5,11 +5,13 @@ import {
   realtimeAdminEnabled,
   sealAdminQueueLiveQuery,
 } from "../realtime/admin-queues.js";
+import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
 
 export const adminRealtimeRouter = Router();
 adminRealtimeRouter.use(requireAdminAuth);
 adminRealtimeRouter.use(requireOrganization());
+adminRealtimeRouter.use(requireOrganizationMembership());
 
 function errorMessage(message: string) {
   return { error: { message } };

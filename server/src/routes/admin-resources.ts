@@ -10,11 +10,13 @@ import {
 } from "../admin/reservation-stay-patch.js";
 import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
+import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
 
 export const adminResourcesRouter = Router();
 adminResourcesRouter.use(requireAdminAuth);
 adminResourcesRouter.use(requireOrganization());
+adminResourcesRouter.use(requireOrganizationMembership());
 
 function errorMessage(message: string) {
   return { error: { message } };
