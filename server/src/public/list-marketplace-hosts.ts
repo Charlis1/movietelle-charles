@@ -75,7 +75,11 @@ export async function listMarketplaceHosts(): Promise<MarketplaceHost[]> {
       tagline,
       propertyCount,
       startingRate: Number.isFinite(startingRate) ? startingRate : null,
-      verified: true,
+      verified:
+        reviewCount >= 3 &&
+        averageRaw !== null &&
+        Number.isFinite(averageRaw) &&
+        averageRaw >= 4,
       reviewCount,
       averageRating:
         averageRaw !== null && Number.isFinite(averageRaw)
