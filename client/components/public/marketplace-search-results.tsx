@@ -34,13 +34,33 @@ export function MarketplaceSearchResultsView() {
   const adults = Math.max(1, Number(searchParams.get("adults") ?? 2) || 1);
   const children = Math.max(0, Number(searchParams.get("children") ?? 0) || 0);
   const q = searchParams.get("q") ?? "";
+  const maxTotalParam = searchParams.get("maxTotal");
+  const maxTotal =
+    maxTotalParam != null && maxTotalParam !== ""
+      ? Math.max(0, Number(maxTotalParam) || 0)
+      : null;
 
   const ready = Boolean(checkIn && checkOut);
 
   const query = useQuery({
-    queryKey: ["marketplace-search", checkIn, checkOut, adults, children, q],
+    queryKey: [
+      "marketplace-search",
+      checkIn,
+      checkOut,
+      adults,
+      children,
+      q,
+      maxTotal,
+    ],
     queryFn: () =>
-      httpSearchMarketplaceStays({ checkIn, checkOut, adults, children, q }),
+      httpSearchMarketplaceStays({
+        checkIn,
+        checkOut,
+        adults,
+        children,
+        q,
+        maxTotal,
+      }),
     enabled: ready,
   });
 

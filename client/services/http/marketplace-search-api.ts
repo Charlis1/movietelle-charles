@@ -30,6 +30,7 @@ export async function httpSearchMarketplaceStays(query: {
   adults: number;
   children: number;
   q?: string;
+  maxTotal?: number | null;
 }): Promise<MarketplaceSearchResult[]> {
   const params = new URLSearchParams();
   params.set("checkIn", query.checkIn);
@@ -38,6 +39,9 @@ export async function httpSearchMarketplaceStays(query: {
   params.set("children", String(query.children));
   if (query.q?.trim()) {
     params.set("q", query.q.trim());
+  }
+  if (query.maxTotal != null && query.maxTotal > 0) {
+    params.set("maxTotal", String(query.maxTotal));
   }
   const response = await fetch(
     `${API_BASE}/api/public/marketplace/search?${params.toString()}`,

@@ -21,6 +21,7 @@ export function MarketplaceExploreSearch({
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
   const [location, setLocation] = useState("");
+  const [maxTotal, setMaxTotal] = useState("");
   const [error, setError] = useState("");
 
   const effectiveCheckIn = checkIn || (today ? addDays(today, 1) : "");
@@ -44,6 +45,10 @@ export function MarketplaceExploreSearch({
     if (location.trim()) {
       params.set("q", location.trim());
     }
+    const budget = Number(maxTotal);
+    if (maxTotal.trim() && Number.isFinite(budget) && budget > 0) {
+      params.set("maxTotal", String(Math.round(budget)));
+    }
     router.push(`/explore/search?${params.toString()}`);
   }
 
@@ -52,7 +57,7 @@ export function MarketplaceExploreSearch({
       onSubmit={submit}
       className={`rounded-card border border-line bg-surface p-5 shadow-subtle ${className ?? ""}`}
     >
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
         <Field label="Location" htmlFor="explore-location">
           <div className="relative">
             <MapPin
@@ -125,6 +130,21 @@ export function MarketplaceExploreSearch({
               </option>
             ))}
           </Select>
+        </Field>
+        <Field
+          label="Max stay total"
+          htmlFor="explore-max-total"
+          hint="Optional budget for the whole stay (PHP)."
+        >
+          <Input
+            id="explore-max-total"
+            type="number"
+            min={0}
+            step={100}
+            value={maxTotal}
+            onChange={(event) => setMaxTotal(event.target.value)}
+            placeholder="Any"
+          />
         </Field>
       </div>
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
