@@ -24,6 +24,9 @@ export type TenancyFixture = {
   blockA: string;
   blockB: string;
   taskA: string;
+  roomTypeA: string;
+  roomTypeB: string;
+  registrationA: string;
 };
 
 function id(label: string): string {
@@ -53,6 +56,9 @@ export function fixedTenancyFixtureIds(): TenancyFixture {
     blockA: id("block_a"),
     blockB: id("block_b"),
     taskA: id("task_a"),
+    roomTypeA: id("rt_a"),
+    roomTypeB: id("rt_b"),
+    registrationA: id("reg_a"),
   };
 }
 
@@ -81,6 +87,9 @@ export async function seedTenancyFixture(): Promise<TenancyFixture> {
     blockA: id("block_a"),
     blockB: id("block_b"),
     taskA: id("task_a"),
+    roomTypeA: id("rt_a"),
+    roomTypeB: id("rt_b"),
+    registrationA: id("reg_a"),
   };
 
   await pool.query(
@@ -112,20 +121,32 @@ export async function seedTenancyFixture(): Promise<TenancyFixture> {
   );
 
   await pool.query(
+    `INSERT INTO room_types (id, property_id, payload) VALUES
+     ($1, $2, '{"name":"Type A","capacity":2,"baseRate":100,"sizeSqm":20}'::jsonb),
+     ($3, $4, '{"name":"Type B","capacity":2,"baseRate":200,"sizeSqm":25}'::jsonb)`,
+    [
+      fixture.roomTypeA,
+      fixture.propertyA,
+      fixture.roomTypeB,
+      fixture.propertyB,
+    ],
+  );
+
+  await pool.query(
     `INSERT INTO rooms (id, property_id, payload) VALUES ($1, $2, $3::jsonb), ($4, $5, $6::jsonb)`,
     [
       fixture.roomA,
       fixture.propertyA,
       JSON.stringify({
         propertyId: fixture.propertyA,
-        roomTypeId: "rt-a",
+        roomTypeId: fixture.roomTypeA,
         status: "available",
       }),
       fixture.roomB,
       fixture.propertyB,
       JSON.stringify({
         propertyId: fixture.propertyB,
-        roomTypeId: "rt-b",
+        roomTypeId: fixture.roomTypeB,
         status: "available",
       }),
     ],
@@ -158,6 +179,24 @@ export async function seedTenancyFixture(): Promise<TenancyFixture> {
       fixture.guestB,
       fixture.propertyB,
       fixture.roomB,
+    ],
+  );
+
+  const regToken = `${fixture.reservationA}-token`;
+  const documentKey = `registrations/${regToken}/http-sec-id.pdf`;
+  await pool.query(
+    `INSERT INTO registrations (id, reservation_id, token, status, payload) VALUES
+     ($1, $2, $3, 'submitted', $4::jsonb)`,
+    [
+      fixture.registrationA,
+      fixture.reservationA,
+      regToken,
+      JSON.stringify({
+        identification: {
+          documentKey,
+          documentName: "passport.pdf",
+        },
+      }),
     ],
   );
 
@@ -199,6 +238,9 @@ export async function cleanupTenancyFixture(
     [fixture.blockA, fixture.blockB],
   ]);
   await pool.query("DELETE FROM payments WHERE id = $1", [fixture.paymentA]);
+  await pool.query("DELETE FROM registrations WHERE id = $1", [
+    fixture.registrationA,
+  ]);
   await pool.query("DELETE FROM reservations WHERE id = ANY($1::text[])", [
     [fixture.reservationA, fixture.reservationB],
   ]);
@@ -207,6 +249,9 @@ export async function cleanupTenancyFixture(
   ]);
   await pool.query("DELETE FROM rooms WHERE id = ANY($1::text[])", [
     [fixture.roomA, fixture.roomB],
+  ]);
+  await pool.query("DELETE FROM room_types WHERE id = ANY($1::text[])", [
+    [fixture.roomTypeA, fixture.roomTypeB],
   ]);
   await pool.query("DELETE FROM properties WHERE id = ANY($1::text[])", [
     [fixture.propertyA, fixture.propertyB],
