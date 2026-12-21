@@ -1,10 +1,5 @@
-import { RoomsView } from "@/components/rooms/rooms-view";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Rooms",
-};
+import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
 
 export default function RoomsPage() {
-  return <RoomsView />;
+  return <HostDeskRedirect deskPath="/rooms" />;
 }

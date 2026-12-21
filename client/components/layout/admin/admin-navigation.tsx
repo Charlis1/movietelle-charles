@@ -1,15 +1,24 @@
 "use client";
 
-import { adminNavSections } from "@/components/layout/nav-config";
+import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { cn } from "@/lib/cn";
 import { filterReservations } from "@/services/selectors";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useMemo } from "react";
 
 export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const { hostSlug } = useOrganizationScope();
+  const deskBase = hostDeskBaseFromSlug(hostSlug);
+  const navSections = useMemo(
+    () => adminNavSectionsForBase(deskBase),
+    [deskBase],
+  );
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const pendingCount = filterReservations(data, {
@@ -19,7 +28,7 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <nav className="flex flex-col gap-5 px-3 py-5" aria-label="Main navigation">
-      {adminNavSections.map((section) => (
+      {navSections.map((section) => (
         <div key={section.label}>
           <p className="mb-1.5 px-2 text-[10px] font-semibold tracking-[0.13em] text-muted/70 uppercase">
             {section.label}
@@ -30,7 +39,7 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
               const showCount =
-                item.href === "/admin/check-in" && pendingCount > 0;
+                item.href.endsWith("/admin/check-in") && pendingCount > 0;
               return (
                 <Link
                   key={item.href}

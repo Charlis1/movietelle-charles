@@ -1,0 +1,63 @@
+"use client";
+
+import { buttonStyles } from "@/components/ui/button";
+import { hostDeskHref } from "@/lib/host-desk-path";
+import type { HostMembership } from "@/services/http/memberships-api";
+import Link from "next/link";
+
+export function HostWorkspacePicker({
+  deskPath,
+  memberships = [],
+  errorMessage,
+}: {
+  deskPath: string;
+  memberships?: HostMembership[];
+  errorMessage?: string;
+}) {
+  return (
+    <div className="mx-auto flex max-w-lg flex-col gap-6 py-16">
+      <div>
+        <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
+          Host workspace
+        </p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-ink">
+          Choose a property manager
+        </h1>
+        {errorMessage ? (
+          <p className="mt-3 text-sm leading-6 text-muted">{errorMessage}</p>
+        ) : (
+          <p className="mt-3 text-sm leading-6 text-muted">
+            Your account can access multiple hosts. Open the workspace you want
+            to manage.
+          </p>
+        )}
+      </div>
+      {memberships.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {memberships.map((membership) => (
+            <li key={membership.organizationId}>
+              <Link
+                href={hostDeskHref(membership.slug, deskPath)}
+                className={buttonStyles({
+                  variant: "secondary",
+                  className: "w-full justify-between",
+                })}
+              >
+                <span>{membership.name}</span>
+                <span className="font-mono text-xs text-muted">
+                  @{membership.slug}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Link
+        href="/explore"
+        className={buttonStyles({ variant: "ghost", className: "self-start" })}
+      >
+        Browse marketplace
+      </Link>
+    </div>
+  );
+}

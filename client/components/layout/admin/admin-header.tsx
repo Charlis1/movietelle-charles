@@ -2,8 +2,10 @@
 
 import { StaffAuthActions } from "@/components/auth/staff-auth-actions";
 import { HeaderSearch } from "@/components/layout/header-search";
-import { adminNavSections } from "@/components/layout/nav-config";
+import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { hostDeskBaseFromSlug, hostDeskHref } from "@/lib/host-desk-path";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { Bell, Menu } from "lucide-react";
@@ -12,8 +14,9 @@ import { Suspense } from "react";
 
 function Breadcrumb() {
   const pathname = usePathname();
+  const { hostSlug } = useOrganizationScope();
   const navSection =
-    adminNavSections
+    adminNavSectionsForBase(hostDeskBaseFromSlug(hostSlug))
       .flatMap((group) => group.items)
       .find((item) => pathname.startsWith(item.href))?.label ?? "Overview";
 
@@ -27,7 +30,9 @@ function Breadcrumb() {
 
 function Notifications() {
   const router = useRouter();
+  const { hostSlug } = useOrganizationScope();
   const { data } = useAppData();
+  const dashboardHref = hostDeskHref(hostSlug, "/dashboard");
   const recent = data.activities.slice(0, 3);
 
   return (
@@ -44,13 +49,16 @@ function Notifications() {
                 onSelect: () =>
                   router.push(
                     activity.reservationId
-                      ? `/reservations?reservation=${activity.reservationId}`
-                      : "/dashboard",
+                      ? hostDeskHref(
+                          hostSlug,
+                          `/reservations?reservation=${activity.reservationId}`,
+                        )
+                      : dashboardHref,
                   ),
               })),
               {
                 label: "View all activity",
-                onSelect: () => router.push("/dashboard"),
+                onSelect: () => router.push(dashboardHref),
               },
             ]
           : [

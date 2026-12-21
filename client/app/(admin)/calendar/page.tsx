@@ -1,10 +1,5 @@
-import { CalendarView } from "@/components/calendar/calendar-view";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Calendar",
-};
+import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
 
 export default function CalendarPage() {
-  return <CalendarView />;
+  return <HostDeskRedirect deskPath="/calendar" />;
 }

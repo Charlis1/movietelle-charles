@@ -1,10 +1,5 @@
-import { PropertiesView } from "@/components/properties/properties-view";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Properties",
-};
+import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
 
 export default function PropertiesPage() {
-  return <PropertiesView />;
+  return <HostDeskRedirect deskPath="/admin/properties" />;
 }

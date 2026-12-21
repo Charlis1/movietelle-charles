@@ -1,10 +1,5 @@
-import { CheckOutView } from "@/components/check-out/check-out-view";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Check-out",
-};
+import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
 
 export default function CheckOutOperationsPage() {
-  return <CheckOutView />;
+  return <HostDeskRedirect deskPath="/admin/check-out" />;
 }

@@ -1,0 +1,64 @@
+const LEGACY_STAFF_PREFIXES = [
+  "/dashboard",
+  "/reservations",
+  "/guests",
+  "/payments",
+  "/rooms",
+  "/calendar",
+  "/settings",
+  "/admin",
+] as const;
+
+const HOST_SLUG_PATTERN = /^\/hosts\/([^/]+)(?:\/|$)/;
+
+export function parseHostSlugFromPathname(pathname: string): string | null {
+  const match = pathname.match(HOST_SLUG_PATTERN);
+  if (!match?.[1]) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(match[1]).trim().toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function hostDeskBaseFromSlug(hostSlug: string | null): string {
+  if (!hostSlug) {
+    return "";
+  }
+  return `/hosts/${encodeURIComponent(hostSlug)}`;
+}
+
+export function hostDeskHref(
+  hostSlug: string | null,
+  deskPath: string,
+): string {
+  const base = hostDeskBaseFromSlug(hostSlug);
+  const normalized = deskPath.startsWith("/") ? deskPath : `/${deskPath}`;
+  return `${base}${normalized}`;
+}
+
+export function isHostDeskPathname(pathname: string): boolean {
+  const slug = parseHostSlugFromPathname(pathname);
+  if (!slug) {
+    return false;
+  }
+  const rest = pathname.slice(`/hosts/${slug}`.length);
+  if (!rest || rest === "/") {
+    return false;
+  }
+  return LEGACY_STAFF_PREFIXES.some(
+    (prefix) => rest === prefix || rest.startsWith(`${prefix}/`),
+  );
+}
+
+export function isLegacyStaffPathname(pathname: string): boolean {
+  return LEGACY_STAFF_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+export function isStaffWorkspacePathname(pathname: string): boolean {
+  return isHostDeskPathname(pathname) || isLegacyStaffPathname(pathname);
+}

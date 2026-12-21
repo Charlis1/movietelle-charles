@@ -22,7 +22,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-export const adminNavSections: NavSection[] = [
+const adminNavSectionsTemplate: NavSection[] = [
   {
     label: "Workspace",
     items: [{ href: "/dashboard", label: "Overview", icon: LayoutDashboard }],
@@ -50,3 +50,16 @@ export const adminNavSections: NavSection[] = [
     items: [{ href: "/settings", label: "Settings", icon: Settings2 }],
   },
 ];
+
+export const adminNavSections: NavSection[] = adminNavSectionsTemplate;
+
+export function adminNavSectionsForBase(basePath: string): NavSection[] {
+  const base = basePath.replace(/\/$/, "");
+  return adminNavSectionsTemplate.map((section) => ({
+    ...section,
+    items: section.items.map((item) => ({
+      ...item,
+      href: `${base}${item.href}`,
+    })),
+  }));
+}

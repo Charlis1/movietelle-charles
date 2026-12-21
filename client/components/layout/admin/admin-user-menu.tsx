@@ -1,6 +1,8 @@
 "use client";
 
 import { useAppData } from "@/components/providers/app-data-provider";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { hostDeskHref } from "@/lib/host-desk-path";
 import { Avatar } from "@/components/ui/avatar";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { ArrowUpRight, Settings2 } from "lucide-react";
@@ -8,6 +10,7 @@ import { useRouter } from "next/navigation";
 
 export function AdminUserMenu() {
   const router = useRouter();
+  const { hostSlug } = useOrganizationScope();
   const { data } = useAppData();
   const workspaceName = data.settings.propertyName;
 
@@ -38,7 +41,7 @@ export function AdminUserMenu() {
           {
             label: "Settings",
             icon: <Settings2 className="size-3.5" aria-hidden />,
-            onSelect: () => router.push("/settings"),
+            onSelect: () => router.push(hostDeskHref(hostSlug, "/settings")),
           },
           {
             label: "Guest portal",

@@ -1,10 +1,5 @@
-import { PaymentsView } from "@/components/payments/payments-view";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Payments",
-};
+import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
 
 export default function PaymentsPage() {
-  return <PaymentsView />;
+  return <HostDeskRedirect deskPath="/payments" />;
 }

@@ -1,10 +1,5 @@
-import { DashboardView } from "@/components/dashboard/dashboard-view";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Overview",
-};
+import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
 
 export default function DashboardPage() {
-  return <DashboardView />;
+  return <HostDeskRedirect deskPath="/dashboard" />;
 }

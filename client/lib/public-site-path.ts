@@ -1,24 +1,10 @@
-const STAFF_PREFIXES = [
-  "/dashboard",
-  "/reservations",
-  "/guests",
-  "/payments",
-  "/rooms",
-  "/calendar",
-  "/settings",
-  "/admin",
-] as const;
+import {
+  isStaffWorkspacePathname,
+  parseHostSlugFromPathname,
+} from "@/lib/host-desk-path";
 
 export function hostSlugFromPathname(pathname: string): string | null {
-  const match = pathname.match(/^\/hosts\/([^/]+)(?:\/|$)/);
-  if (!match?.[1]) {
-    return null;
-  }
-  try {
-    return decodeURIComponent(match[1]).trim().toLowerCase();
-  } catch {
-    return null;
-  }
+  return parseHostSlugFromPathname(pathname);
 }
 
 export function publicSiteBase(pathname: string): string {
@@ -27,7 +13,5 @@ export function publicSiteBase(pathname: string): string {
 }
 
 export function isStaffWorkspacePath(pathname: string): boolean {
-  return STAFF_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return isStaffWorkspacePathname(pathname);
 }
