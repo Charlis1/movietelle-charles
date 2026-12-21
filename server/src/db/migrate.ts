@@ -26,12 +26,24 @@ export function listMigrationVersions(): string[] {
     .map((file) => file.replace(/\.sql$/, ""));
 }
 
+function resolveMigrationConnectionString(connectionString?: string): string {
+  const unpooled = env.postgres.databaseUrlUnpooled ?? env.postgres.databaseUrl;
+  const pooled = env.postgres.databaseUrl;
+  if (!connectionString) {
+    return unpooled;
+  }
+  const trimmed = connectionString.trim();
+  if (trimmed === pooled.trim()) {
+    return unpooled;
+  }
+  return trimmed;
+}
+
 function migrationPool(connectionString?: string): pg.Pool {
-  const resolved =
-    connectionString ??
-    env.postgres.databaseUrlUnpooled ??
-    env.postgres.databaseUrl;
-  return new Pool({ connectionString: resolved });
+  return new Pool({
+    connectionString: resolveMigrationConnectionString(connectionString),
+    max: 1,
+  });
 }
 
 function isRetriableRaceVersion(version: string): boolean {
@@ -40,8 +52,47 @@ function isRetriableRaceVersion(version: string): boolean {
     version === "011_room_stay_lock_backfill_audit" ||
     version === "012_room_stay_lock_conflict_pairs" ||
     version === "013_room_stay_lock_inventory_sync" ||
-    version === "014_room_stay_lock_inventory_assert"
+    version === "014_room_stay_lock_inventory_assert" ||
+    version === "015_room_stay_lock_legacy_conflict_purge" ||
+    version === "016_room_stay_lock_conflict_refresh_prune"
   );
+}
+
+export function migrationTestConnectionString(): string | undefined {
+  const dedicated = process.env.MOVIETELLE_MIGRATION_TEST_DATABASE_URL?.trim();
+  if (dedicated) {
+    return dedicated;
+  }
+  return env.postgres.databaseUrlUnpooled ?? env.postgres.databaseUrl;
+}
+
+export async function resetMigrationTestDatabase(
+  connectionString: string,
+): Promise<void> {
+  const pool = migrationPool(connectionString);
+  const client = await pool.connect();
+  try {
+    await client.query("DROP SCHEMA IF EXISTS public CASCADE");
+    await client.query("CREATE SCHEMA public");
+    await client.query("GRANT ALL ON SCHEMA public TO PUBLIC");
+    await client.query("GRANT ALL ON SCHEMA public TO CURRENT_USER");
+  } finally {
+    client.release();
+    await pool.end();
+  }
+}
+
+export async function runMigrationsThrough(
+  lastVersionInclusive: string,
+  connectionString?: string,
+): Promise<void> {
+  for (const version of listMigrationVersions()) {
+    await applyMigrationVersion(version, connectionString);
+    if (version === lastVersionInclusive) {
+      return;
+    }
+  }
+  throw new Error(`Migration version not found: ${lastVersionInclusive}`);
 }
 
 export async function unapplyMigrationVersionsForTest(
@@ -98,16 +149,28 @@ async function applyMigrationFile(
   }
 }
 
+async function migrationPeerAlreadyApplied(
+  version: string,
+  connectionString: string | undefined,
+): Promise<boolean> {
+  if (!isRetriableRaceVersion(version)) {
+    return false;
+  }
+  return isMigrationApplied(version, connectionString);
+}
+
 export async function applyMigrationVersion(
   version: string,
   connectionString?: string,
 ): Promise<void> {
   const pool = migrationPool(connectionString);
   const client = await pool.connect();
+  let lockHeld = false;
   try {
     await client.query(
       `SELECT pg_advisory_lock(${MIGRATION_ADVISORY_LOCK_KEY})`,
     );
+    lockHeld = true;
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         version text PRIMARY KEY,
@@ -124,24 +187,25 @@ export async function applyMigrationVersion(
     try {
       await applyMigrationFile(client, version);
     } catch (error) {
+      if (await migrationPeerAlreadyApplied(version, connectionString)) {
+        return;
+      }
       if (isMigrationRace(error) && isRetriableRaceVersion(version)) {
-        const retry = await client.query(
-          "SELECT 1 FROM schema_migrations WHERE version = $1",
-          [version],
-        );
-        if (retry.rowCount && retry.rowCount > 0) {
+        if (await isMigrationApplied(version, connectionString)) {
           return;
         }
       }
       throw error;
     }
   } finally {
-    try {
-      await client.query(
-        `SELECT pg_advisory_unlock(${MIGRATION_ADVISORY_LOCK_KEY})`,
-      );
-    } catch {
-      // ignore unlock errors when connect already closed
+    if (lockHeld) {
+      try {
+        await client.query(
+          `SELECT pg_advisory_unlock(${MIGRATION_ADVISORY_LOCK_KEY})`,
+        );
+      } catch {
+        // ignore unlock errors when connect already closed
+      }
     }
     client.release();
     await pool.end();
@@ -151,10 +215,12 @@ export async function applyMigrationVersion(
 export async function runMigrations(connectionString?: string): Promise<void> {
   const pool = migrationPool(connectionString);
   const client = await pool.connect();
+  let lockHeld = false;
   try {
     await client.query(
       `SELECT pg_advisory_lock(${MIGRATION_ADVISORY_LOCK_KEY})`,
     );
+    lockHeld = true;
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         version text PRIMARY KEY,
@@ -172,6 +238,9 @@ export async function runMigrations(connectionString?: string): Promise<void> {
       try {
         await applyMigrationFile(client, version);
       } catch (error) {
+        if (await migrationPeerAlreadyApplied(version, connectionString)) {
+          continue;
+        }
         if (isMigrationRace(error) && isRetriableRaceVersion(version)) {
           const retry = await client.query(
             "SELECT 1 FROM schema_migrations WHERE version = $1",
@@ -185,12 +254,14 @@ export async function runMigrations(connectionString?: string): Promise<void> {
       }
     }
   } finally {
-    try {
-      await client.query(
-        `SELECT pg_advisory_unlock(${MIGRATION_ADVISORY_LOCK_KEY})`,
-      );
-    } catch {
-      // ignore unlock errors when connect already closed
+    if (lockHeld) {
+      try {
+        await client.query(
+          `SELECT pg_advisory_unlock(${MIGRATION_ADVISORY_LOCK_KEY})`,
+        );
+      } catch {
+        // ignore unlock errors when connect already closed
+      }
     }
     client.release();
     await pool.end();
