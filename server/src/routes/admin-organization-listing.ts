@@ -50,3 +50,40 @@ adminOrganizationListingRouter.get(
     });
   }),
 );
+
+adminOrganizationListingRouter.post(
+  "/listing/resubmit",
+  asyncRoute(async (req, res) => {
+    const row = await pool.query<{ payload: unknown }>(
+      `SELECT payload FROM organizations WHERE id = $1`,
+      [req.organization!.id],
+    );
+    const payload = asRecord(row.rows[0]?.payload);
+    if (listingStatusFromPayload(payload) !== "rejected") {
+      return res.status(409).json({
+        error: {
+          message: "Only rejected listings can be resubmitted for review.",
+        },
+      });
+    }
+    const updated = await pool.query<{ payload: unknown }>(
+      `UPDATE organizations
+       SET payload = payload || $2::jsonb
+       WHERE id = $1
+       RETURNING payload`,
+      [
+        req.organization!.id,
+        JSON.stringify({
+          listingStatus: "pending",
+          listed: false,
+          listingReviewNote: "",
+        }),
+      ],
+    );
+    const nextPayload = asRecord(updated.rows[0]?.payload);
+    return res.json({
+      listingStatus: listingStatusFromPayload(nextPayload),
+      marketplaceListed: isVisibleOnMarketplace(nextPayload),
+    });
+  }),
+);
