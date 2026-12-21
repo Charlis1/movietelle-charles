@@ -36,8 +36,10 @@ import {
   Search,
   ShieldAlert,
 } from "lucide-react";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -299,15 +301,22 @@ const quickStatuses: Array<{
   },
 ];
 
-export function RoomsView() {
+export function RoomsView({
+  initialPropertyId,
+  initialCreateOpen = false,
+}: {
+  initialPropertyId?: string;
+  initialCreateOpen?: boolean;
+} = {}) {
   const { data, ready, upsertRoom } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const { toast } = useToast();
+  const deskHref = useHostDeskHref();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [blockRoom, setBlockRoom] = useState<Room | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(initialCreateOpen);
   const today = useToday();
 
   const rooms = useMemo(
@@ -346,10 +355,18 @@ export function RoomsView() {
   const editingProperty = data.properties.find(
     (property) => property.id === editingRoom?.propertyId,
   );
-  const defaultPropertyId =
-    selectedPropertyId !== "all"
-      ? selectedPropertyId
-      : (data.properties[0]?.id ?? "");
+  const defaultPropertyId = useMemo(() => {
+    if (
+      initialPropertyId &&
+      data.properties.some((property) => property.id === initialPropertyId)
+    ) {
+      return initialPropertyId;
+    }
+    if (selectedPropertyId !== "all") {
+      return selectedPropertyId;
+    }
+    return data.properties[0]?.id ?? "";
+  }, [data.properties, initialPropertyId, selectedPropertyId]);
   const statusCounts = data.rooms.reduce<Record<string, number>>(
     (counts, room) => {
       counts[room.status] = (counts[room.status] ?? 0) + 1;
@@ -376,7 +393,7 @@ export function RoomsView() {
               Add room
             </Button>
             <Link
-              href="/admin/properties"
+              href={deskHref("/admin/properties")}
               className={buttonStyles({ size: "sm", className: "text-xs" })}
             >
               <Building2 className="size-3.5" aria-hidden />
@@ -655,5 +672,28 @@ export function RoomsView() {
         defaultPropertyId={defaultPropertyId}
       />
     </div>
+  );
+}
+
+export function RoomsViewFromLocation() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const deskHref = useHostDeskHref();
+  const propertyId = searchParams.get("propertyId")?.trim() || undefined;
+  const openCreate = searchParams.get("addRoom") === "1";
+
+  useEffect(() => {
+    if (!openCreate && !propertyId) {
+      return;
+    }
+    router.replace(deskHref("/rooms"), { scroll: false });
+  }, [deskHref, openCreate, propertyId, router]);
+
+  return (
+    <RoomsView
+      key={`${propertyId ?? ""}:${openCreate}`}
+      initialPropertyId={propertyId}
+      initialCreateOpen={openCreate}
+    />
   );
 }

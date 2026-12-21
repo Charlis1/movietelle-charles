@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { slugifyName, uniqueSlug } from "@/lib/slug";
 import type { Property } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -77,6 +78,7 @@ export function PropertyCreateDialog({
   const { data, upsertProperty } = useAppData();
   const { toast } = useToast();
   const router = useRouter();
+  const deskHref = useHostDeskHref();
   const usedSlugs = useMemo(
     () => new Set(data.properties.map((property) => property.slug)),
     [data.properties],
@@ -148,7 +150,8 @@ export function PropertyCreateDialog({
       });
       reset(defaultValues);
       onClose();
-      router.push(`/admin/properties/${property.id}`);
+      const roomsUrl = `${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(property.id)}`;
+      router.push(roomsUrl);
     } catch (error) {
       toast.error("Could not create property", {
         description: userFacingError(error, "Check the form and try again."),
