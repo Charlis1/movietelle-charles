@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { StaffProfileSettings } from "@/components/settings/staff-profile-settings";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -413,6 +414,9 @@ export function SettingsView() {
   }
 
   return (
-    <SettingsForm settings={data.settings} updateSettings={updateSettings} />
+    <>
+      <StaffProfileSettings />
+      <SettingsForm settings={data.settings} updateSettings={updateSettings} />
+    </>
   );
 }
