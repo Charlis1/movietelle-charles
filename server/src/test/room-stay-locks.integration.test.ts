@@ -20,7 +20,8 @@ function id(label: string): string {
 async function cleanupRoomStayLockFixture() {
   const { pool } = await import("../db.js");
   await pool.query(
-    `DELETE FROM room_stay_lock_inventory_conflicts WHERE source_id LIKE $1`,
+    `DELETE FROM room_stay_lock_inventory_conflicts
+     WHERE id LIKE 'rslc_pair_' || $1 || '%' OR room_id LIKE $1`,
     [`${PREFIX}%`],
   );
   await pool.query(`DELETE FROM room_stay_locks WHERE source_id LIKE $1`, [
@@ -159,19 +160,13 @@ if (!databaseUrl) {
         [resA, `${resA}-tok`, guestId, propertyId, room, resB, `${resB}-tok`],
       );
 
-      await pool.query(
-        `DELETE FROM room_stay_lock_inventory_conflicts WHERE source_id LIKE $1`,
-        [`${PREFIX}%`],
-      );
-      await pool.query(
-        `SELECT movietelle_detect_reservation_overlap_conflicts()`,
-      );
+      await pool.query(`SELECT movietelle_refresh_inventory_conflicts()`);
       const conflicts = await pool.query<{ count: string }>(
         `SELECT count(*)::text AS count FROM room_stay_lock_inventory_conflicts
-         WHERE source_id IN ($1, $2)`,
-        [resA, resB],
+         WHERE id = $1`,
+        [`rslc_pair_${[resA, resB].toSorted().join("__")}`],
       );
-      assert.equal(Number(conflicts.rows[0]?.count ?? 0), 2);
+      assert.equal(Number(conflicts.rows[0]?.count ?? 0), 1);
 
       await assert.rejects(
         () => pool.query(`SELECT movietelle_assert_inventory_lock_coverage()`),
@@ -179,8 +174,8 @@ if (!databaseUrl) {
       );
 
       await pool.query(
-        `DELETE FROM room_stay_lock_inventory_conflicts WHERE source_id LIKE $1`,
-        [`${PREFIX}%`],
+        `DELETE FROM room_stay_lock_inventory_conflicts WHERE id LIKE $1`,
+        [`rslc_pair_${PREFIX}%`],
       );
     });
 
