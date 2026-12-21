@@ -442,15 +442,10 @@ if (!databaseUrl) {
           organizationSlug: fixture.orgA.slug,
         },
       );
-      assert.ok(
-        allowed.status === 200 || allowed.status === 500,
-        `expected 200 or 500 (storage), got ${allowed.status}`,
-      );
-      if (allowed.status === 200) {
-        const body = asRecord(allowed.body);
-        assert.equal(typeof body.downloadUrl, "string");
-        assert.ok((body.downloadUrl as string).length > 0);
-      }
+      assert.equal(allowed.status, 200);
+      const body = asRecord(allowed.body);
+      assert.equal(typeof body.downloadUrl, "string");
+      assert.ok((body.downloadUrl as string).length > 0);
     });
 
     it("authorizes realtime seal by membership and staff role", async () => {
