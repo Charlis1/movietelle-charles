@@ -3,9 +3,11 @@ import { organizationRequestHeaders } from "@/services/http/organization-headers
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
-export async function httpGetPublicCatalog(): Promise<AppData> {
+export async function httpGetPublicCatalog(
+  organizationSlug?: string | null,
+): Promise<AppData> {
   const response = await fetch(`${API_BASE}/api/public/catalog`, {
-    headers: organizationRequestHeaders(),
+    headers: organizationRequestHeaders(organizationSlug),
   });
   if (!response.ok) {
     throw new Error("Unable to load booking catalog.");

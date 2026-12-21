@@ -170,8 +170,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (hydrationMode === "admin-snapshot") {
       return movietelleApi.getSnapshot();
     }
-    return httpGetPublicCatalog();
-  }, [hydrationMode]);
+    return httpGetPublicCatalog(hostSlug);
+  }, [hydrationMode, hostSlug]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     try {
@@ -213,7 +213,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [hostSlug, loadWorkspaceData]);
+  }, [loadWorkspaceData]);
 
   useEffect(() => {
     const expire = () =>

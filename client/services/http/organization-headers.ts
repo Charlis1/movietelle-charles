@@ -15,6 +15,10 @@ export function organizationSlug(): string {
   return fromEnv && fromEnv.length > 0 ? fromEnv : "default";
 }
 
-export function organizationRequestHeaders(): HeadersInit {
-  return { [ORGANIZATION_HEADER]: organizationSlug() };
+export function organizationRequestHeaders(slug?: string | null): HeadersInit {
+  const resolved = slug?.trim().toLowerCase();
+  return {
+    [ORGANIZATION_HEADER]:
+      resolved && resolved.length > 0 ? resolved : organizationSlug(),
+  };
 }
