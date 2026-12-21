@@ -1,0 +1,89 @@
+import { Router } from "express";
+import { asyncRoute } from "../async-route.js";
+import { pool } from "../db.js";
+import { verifyAdminBearer } from "../middleware/verify-admin-bearer.js";
+
+export const staffProfileRouter = Router();
+
+function errorMessage(message: string) {
+  return { error: { message } };
+}
+
+type StaffProfilePayload = {
+  firstName: string;
+  lastName: string;
+  email: string;
+};
+
+function asProfilePayload(
+  row: { payload: StaffProfilePayload } | undefined,
+): StaffProfilePayload | null {
+  if (!row?.payload) {
+    return null;
+  }
+  const { firstName, lastName, email } = row.payload;
+  if (
+    typeof firstName !== "string" ||
+    typeof lastName !== "string" ||
+    typeof email !== "string"
+  ) {
+    return null;
+  }
+  return { firstName, lastName, email };
+}
+
+staffProfileRouter.get(
+  "/",
+  asyncRoute(async (req, res) => {
+    const admin = await verifyAdminBearer(req, res);
+    if (!admin) {
+      return;
+    }
+    const result = await pool.query<{ payload: StaffProfilePayload }>(
+      `SELECT payload FROM staff_profiles WHERE user_id = $1`,
+      [admin.userId],
+    );
+    const profile = asProfilePayload(result.rows[0]);
+    if (!profile) {
+      res.status(404).json(errorMessage("Staff profile not found."));
+      return;
+    }
+    res.json({ userId: admin.userId, ...profile });
+  }),
+);
+
+staffProfileRouter.put(
+  "/",
+  asyncRoute(async (req, res) => {
+    const admin = await verifyAdminBearer(req, res);
+    if (!admin) {
+      return;
+    }
+    const body = req.body as Record<string, unknown>;
+    const firstName =
+      typeof body.firstName === "string" ? body.firstName.trim() : "";
+    const lastName =
+      typeof body.lastName === "string" ? body.lastName.trim() : "";
+    const bodyEmail = typeof body.email === "string" ? body.email.trim() : "";
+    const email = admin.email ?? bodyEmail;
+
+    if (!firstName || !lastName) {
+      res.status(400).json(errorMessage("First and last name are required."));
+      return;
+    }
+    if (!email) {
+      res.status(400).json(errorMessage("Email is required for this profile."));
+      return;
+    }
+
+    const payload: StaffProfilePayload = { firstName, lastName, email };
+    await pool.query(
+      `INSERT INTO staff_profiles (user_id, payload)
+       VALUES ($1, $2::jsonb)
+       ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload`,
+      [admin.userId, JSON.stringify(payload)],
+    );
+
+    res.json({ userId: admin.userId, ...payload });
+  }),
+);

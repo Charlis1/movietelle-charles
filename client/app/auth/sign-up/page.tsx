@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
+import { httpUpsertStaffProfile } from "@/services/http/staff-profile-api";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
@@ -57,6 +58,11 @@ export default function StaffSignUpPage() {
         setError(signUpError.message ?? "Unable to create this account.");
         return;
       }
+      await httpUpsertStaffProfile({
+        firstName: trimmedFirst,
+        lastName: trimmedLast,
+        email: trimmedEmail,
+      });
       router.replace("/dashboard");
     } catch (caught) {
       setError(userFacingError(caught, "Unable to create this account."));

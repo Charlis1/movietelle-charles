@@ -382,6 +382,13 @@ export interface AppSettings {
   cancellationPolicy: string;
 }
 
+export interface StaffProfile {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
 export interface AppData {
   properties: Property[];
   roomTypes: RoomType[];

@@ -8,6 +8,7 @@ import { guestBookingsRouter } from "./routes/guest-bookings.js";
 import { guestCheckInRouter } from "./routes/guest-check-in.js";
 import { publicBookingRouter } from "./routes/public-booking.js";
 import { snapshotRouter } from "./routes/snapshot.js";
+import { staffProfileRouter } from "./routes/staff-profile.js";
 import { staffReservationsRouter } from "./routes/staff-reservations.js";
 import {
   authConfig,
@@ -31,6 +32,7 @@ app.use("/api/admin", adminResourcesRouter);
 app.use("/api/admin/lists", adminListsRouter);
 app.use("/api/admin/realtime", adminRealtimeRouter);
 app.use("/api/staff", staffReservationsRouter);
+app.use("/api/admin/staff-profile", staffProfileRouter);
 
 app.get("/", (_req, res) => {
   res.json({ message: "Movietelle self check-in API" });
