@@ -1,4 +1,19 @@
-TRUNCATE room_stay_lock_inventory_conflicts;
+CREATE OR REPLACE FUNCTION movietelle_purge_legacy_conflict_audit_rows()
+RETURNS integer
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  removed integer;
+BEGIN
+  DELETE FROM room_stay_lock_inventory_conflicts
+  WHERE id NOT LIKE 'rslc_pair_%'
+    AND id NOT LIKE 'rslc_hold_block_%';
+  GET DIAGNOSTICS removed = ROW_COUNT;
+  RETURN removed;
+END;
+$$;
+
+SELECT movietelle_purge_legacy_conflict_audit_rows();
 
 CREATE TABLE IF NOT EXISTS room_stay_lock_inventory_conflicts (
   id text PRIMARY KEY,
@@ -16,6 +31,17 @@ ALTER TABLE room_stay_lock_inventory_conflicts
   DROP COLUMN IF EXISTS source_kind,
   DROP COLUMN IF EXISTS check_in,
   DROP COLUMN IF EXISTS check_out;
+
+ALTER TABLE room_stay_lock_inventory_conflicts
+  DROP CONSTRAINT IF EXISTS room_stay_lock_inventory_conflicts_id_pair_chk;
+
+ALTER TABLE room_stay_lock_inventory_conflicts
+  ADD CONSTRAINT room_stay_lock_inventory_conflicts_id_pair_chk CHECK (
+    id ~ '^rslc_pair_.+__.+$' OR id ~ '^rslc_hold_block_.+'
+  );
+
+CREATE INDEX IF NOT EXISTS room_stay_lock_inventory_conflicts_room_idx
+  ON room_stay_lock_inventory_conflicts (room_id);
 
 CREATE OR REPLACE FUNCTION movietelle_pair_conflict_id(
   p_source_id_a text,
@@ -205,6 +231,78 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION movietelle_prune_stale_inventory_conflicts()
+RETURNS integer
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  removed integer;
+BEGIN
+  CREATE TEMP TABLE _movietelle_expected_conflict_ids (
+    id text PRIMARY KEY
+  ) ON COMMIT DROP;
+
+  INSERT INTO _movietelle_expected_conflict_ids (id)
+  SELECT movietelle_pair_conflict_id(a.id, b.id)
+  FROM reservations a
+  JOIN reservations b
+    ON a.room_id = b.room_id
+   AND a.id < b.id
+   AND a.operational_status NOT IN ('cancelled', 'expired')
+   AND b.operational_status NOT IN ('cancelled', 'expired')
+   AND daterange(a.check_in, a.check_out, '[)')
+       && daterange(b.check_in, b.check_out, '[)')
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO _movietelle_expected_conflict_ids (id)
+  SELECT movietelle_pair_conflict_id(r.id, other.id)
+  FROM reservations r
+  JOIN reservations other
+    ON other.id <> r.id
+   AND other.room_id = r.room_id
+   AND other.operational_status NOT IN ('cancelled', 'expired')
+   AND r.operational_status NOT IN ('cancelled', 'expired')
+   AND daterange(other.check_in, other.check_out, '[)')
+       && daterange(r.check_in, r.check_out, '[)')
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM room_stay_locks l
+    WHERE l.source_id = r.id
+      AND l.lock_kind = 'reservation'
+      AND l.status = 'active'
+  )
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO _movietelle_expected_conflict_ids (id)
+  SELECT movietelle_pair_conflict_id(r.id, l.source_id)
+  FROM reservations r
+  JOIN room_stay_locks l
+    ON l.status = 'active'
+   AND l.room_id = r.room_id
+   AND daterange(l.check_in, l.check_out, '[)')
+       && daterange(r.check_in, r.check_out, '[)')
+  WHERE r.operational_status NOT IN ('cancelled', 'expired')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM room_stay_locks active
+      WHERE active.source_id = r.id
+        AND active.lock_kind = 'reservation'
+        AND active.status = 'active'
+    )
+  ON CONFLICT DO NOTHING;
+
+  DELETE FROM room_stay_lock_inventory_conflicts c
+  WHERE c.id LIKE 'rslc_pair_%'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM _movietelle_expected_conflict_ids e
+      WHERE e.id = c.id
+    );
+  GET DIAGNOSTICS removed = ROW_COUNT;
+  RETURN removed;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION movietelle_refresh_inventory_conflicts()
 RETURNS integer
 LANGUAGE plpgsql
@@ -212,7 +310,7 @@ AS $$
 DECLARE
   total integer := 0;
 BEGIN
-  TRUNCATE room_stay_lock_inventory_conflicts;
+  PERFORM movietelle_prune_stale_inventory_conflicts();
   total := movietelle_detect_reservation_overlap_conflicts();
   total := total + movietelle_backfill_inventory_conflicts();
   RETURN total;
