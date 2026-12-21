@@ -1,6 +1,8 @@
 import { env } from "./env.js";
+import { validateHttpTestAuthDeployment } from "./http-test-auth.js";
 
 export function validateDeploymentAuth(): void {
+  validateHttpTestAuthDeployment();
   const baseUrl = env.auth?.baseUrl?.trim();
   const jwksUrl = env.auth?.jwksUrl?.trim();
   if (!baseUrl || !jwksUrl) {

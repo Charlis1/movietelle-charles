@@ -1,13 +1,10 @@
 import type { Request, Response } from "express";
 import { createRemoteJWKSet, importSPKI, jwtVerify } from "jose";
 import { env } from "../env.js";
+import { isHttpTestAuthActive } from "../http-test-auth.js";
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 let httpTestPublicKey: CryptoKey | null = null;
-
-function httpTestAuthEnabled(): boolean {
-  return process.env.MOVIETELLE_HTTP_TEST_AUTH === "1";
-}
 
 async function httpTestPublicKeyFromEnv(): Promise<CryptoKey | null> {
   const spki = process.env.MOVIETELLE_TEST_JWT_PUBLIC_SPKI?.trim();
@@ -78,7 +75,7 @@ export async function tryVerifyAdminBearer(
   }
 
   const token = header.slice("Bearer ".length);
-  if (httpTestAuthEnabled()) {
+  if (isHttpTestAuthActive()) {
     return verifyHttpTestBearerToken(token);
   }
 
