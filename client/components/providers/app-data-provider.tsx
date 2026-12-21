@@ -2,7 +2,9 @@
 
 import { userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
+import { isStaffWorkspacePath } from "@/lib/public-site-path";
 import { movietelleApi } from "@/services/api";
+import { httpGetPublicCatalog } from "@/services/http/public-catalog-api";
 import {
   emptyAppData,
   mergeWorkspaceSettings,
@@ -46,6 +48,8 @@ import type {
   RoomType,
   StaffTask,
 } from "@/types/domain";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -156,24 +160,35 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const today = useToday();
+  const pathname = usePathname() ?? "/";
+  const { hostSlug } = useOrganizationScope();
+  const staffWorkspace = isStaffWorkspacePath(pathname);
+
+  const loadWorkspaceData = useCallback(async () => {
+    if (staffWorkspace) {
+      return movietelleApi.getSnapshot();
+    }
+    return httpGetPublicCatalog();
+  }, [staffWorkspace]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     try {
-      const snapshot = await movietelleApi.getSnapshot();
+      const snapshot = await loadWorkspaceData();
       setError(null);
       dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
     } catch (err) {
       setError(userFacingError(err, "Failed to load workspace data."));
       throw err;
     }
-  }, []);
+  }, [loadWorkspaceData]);
 
   useEffect(() => {
     let cancelled = false;
 
     const init = async () => {
+      setReady(false);
       try {
-        const snapshot = await movietelleApi.getSnapshot();
+        const snapshot = await loadWorkspaceData();
         if (!cancelled) {
           setError(null);
           dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
@@ -196,7 +211,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [hostSlug, loadWorkspaceData]);
 
   useEffect(() => {
     const expire = () =>
