@@ -13,7 +13,10 @@ if (!auth) {
 
 export default auth.middleware({
   loginUrl: "/auth/sign-in",
-  publicRoutes: [...neonAuthPublicRoutes],
+  // The access-token route checks the session itself and answers 401 JSON.
+  // Keeping it public stops the proxy redirecting it to the sign-in HTML page,
+  // which the admin fetch client cannot parse.
+  publicRoutes: [...neonAuthPublicRoutes, "/api/admin/access-token"],
 });
 
 export const config = {

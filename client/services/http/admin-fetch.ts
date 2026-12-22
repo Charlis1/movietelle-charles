@@ -19,6 +19,9 @@ export async function getAdminBearerToken(): Promise<string | null> {
   const response = await fetch("/api/admin/access-token", {
     credentials: "include",
     cache: "no-store",
+    // A redirect here means "not signed in" (e.g. to the sign-in page); do not
+    // follow it, or the HTML page arrives as a 200 that is not JSON.
+    redirect: "manual",
   });
   if (response.status === 503) {
     return null;
@@ -28,8 +31,10 @@ export async function getAdminBearerToken(): Promise<string | null> {
     return null;
   }
 
-  const body = (await response.json()) as { token?: string };
-  if (!body.token) {
+  const body = (await response.json().catch(() => null)) as {
+    token?: string;
+  } | null;
+  if (!body?.token) {
     return null;
   }
 
