@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { httpUpsertStaffProfile } from "@/services/http/staff-profile-api";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -64,8 +65,7 @@ function StaffSignUpForm() {
         lastName: trimmedLast,
         email: trimmedEmail,
       });
-      const redirectTo = searchParams.get("redirectTo");
-      router.replace(redirectTo?.startsWith("/") ? redirectTo : "/dashboard");
+      router.replace(safeRedirectPath(searchParams.get("redirectTo")));
     } catch (caught) {
       setError(userFacingError(caught, "Unable to create this account."));
     } finally {

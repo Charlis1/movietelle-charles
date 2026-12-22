@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { userFacingError } from "@/lib/api-error";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { authClient } from "@/lib/auth/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -32,8 +33,7 @@ function StaffSignInForm() {
         setError(signInError.message ?? "Invalid email or password.");
         return;
       }
-      const redirectTo = searchParams.get("redirectTo");
-      router.replace(redirectTo?.startsWith("/") ? redirectTo : "/dashboard");
+      router.replace(safeRedirectPath(searchParams.get("redirectTo")));
     } catch (caught) {
       setError(userFacingError(caught, "Unable to sign in. Try again."));
     } finally {
