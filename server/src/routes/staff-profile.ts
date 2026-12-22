@@ -65,26 +65,30 @@ staffProfileRouter.put(
     const lastName =
       typeof body.lastName === "string" ? body.lastName.trim() : "";
     // Never trust a client-supplied email: it is displayed and used for
-    // invite duplicate checks, so it must come from the verified JWT.
-    const email = admin.email?.trim();
+    // invite duplicate checks, so it only ever comes from the verified JWT.
+    // A missing claim must not block saving the name; keep any stored email.
+    const email = admin.email?.trim() ?? "";
 
     if (!firstName || !lastName) {
       res.status(400).json(errorMessage("First and last name are required."));
-      return;
-    }
-    if (!email) {
-      res
-        .status(400)
-        .json(errorMessage("The signed-in account has no verified email."));
       return;
     }
 
     const payload: StaffProfilePayload = { firstName, lastName, email };
     await pool.query(
       `INSERT INTO staff_profiles (user_id, payload)
-       VALUES ($1, $2::jsonb)
-       ON CONFLICT (user_id) DO UPDATE SET payload = EXCLUDED.payload`,
-      [admin.userId, JSON.stringify(payload)],
+       VALUES ($1, jsonb_build_object(
+         'firstName', $2, 'lastName', $3, 'email', $4
+       ))
+       ON CONFLICT (user_id) DO UPDATE SET payload =
+         jsonb_build_object(
+           'firstName', $2,
+           'lastName', $3,
+           'email', CASE WHEN $4 = ''
+             THEN COALESCE(staff_profiles.payload->>'email', '')
+             ELSE $4 END
+         )`,
+      [admin.userId, firstName, lastName, email],
     );
 
     res.json({ userId: admin.userId, ...payload });
