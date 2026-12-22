@@ -5,15 +5,28 @@ import { authClient } from "@/lib/auth/client";
 import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
 import { httpGetStaffProfile } from "@/services/http/staff-profile-api";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { isNeonAuthConfigured } from "@/lib/auth/config";
+
+const emptySubscribe = () => () => {};
+const getMountedSnapshot = () => true;
+const getServerMountedSnapshot = () => false;
+
+function useMounted(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    getMountedSnapshot,
+    getServerMountedSnapshot,
+  );
+}
 
 export function StaffAuthActions() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const userId = session?.user?.id;
   const email = session?.user?.email;
+  const mounted = useMounted();
   const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
 
@@ -47,6 +60,17 @@ export function StaffAuthActions() {
 
   const displayName =
     loadedForUserId === userId && profileName ? profileName : email;
+
+  // The session cache can resolve synchronously on the client while SSR has
+  // no session yet. Keep the first client render identical to the server HTML
+  // and swap in the real auth state after mount.
+  if (!mounted) {
+    return (
+      <span className="text-xs text-muted" aria-live="polite">
+        Session…
+      </span>
+    );
+  }
 
   if (!isNeonAuthConfigured()) {
     return null;
