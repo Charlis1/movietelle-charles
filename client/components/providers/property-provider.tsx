@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { parseHostSlugFromPathname } from "@/lib/host-desk-path";
+import { usePathname } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 const STORAGE_KEY = "movietelle:selected-property:v1";
 const ALL = "all";
@@ -15,26 +23,28 @@ const PropertyFilterContext = createContext<PropertyFilterContextValue | null>(
 );
 
 export function PropertyProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? "";
+  const hostSlug = parseHostSlugFromPathname(pathname);
+  // Property ids belong to one host, so the selection is stored and reset per
+  // host workspace instead of leaking across them.
+  const storageKey = `${STORAGE_KEY}:${hostSlug ?? "default"}`;
   const [selectedPropertyId, setSelectedPropertyId] = useState(ALL);
-  const [hydrated, setHydrated] = useState(false);
+  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setSelectedPropertyId(stored);
-      }
-      setHydrated(true);
+      setSelectedPropertyId(window.localStorage.getItem(storageKey) ?? ALL);
+      setHydratedKey(storageKey);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
-    if (!hydrated) {
+    if (hydratedKey !== storageKey) {
       return;
     }
-    window.localStorage.setItem(STORAGE_KEY, selectedPropertyId);
-  }, [hydrated, selectedPropertyId]);
+    window.localStorage.setItem(storageKey, selectedPropertyId);
+  }, [hydratedKey, storageKey, selectedPropertyId]);
 
   const value = useMemo(
     () => ({ selectedPropertyId, setSelectedPropertyId }),
