@@ -301,7 +301,8 @@ adminResourcesRouter.put(
          WHERE rt.id = $4 AND rt.property_id = $2 AND p.organization_id = $5
        ON CONFLICT (id) DO UPDATE SET
          property_id = EXCLUDED.property_id,
-         payload = EXCLUDED.payload`,
+         payload = EXCLUDED.payload
+       WHERE rooms.property_id = EXCLUDED.property_id`,
         [
           id,
           propertyId,

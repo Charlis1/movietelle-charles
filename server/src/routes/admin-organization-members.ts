@@ -49,6 +49,17 @@ function canAssignRole(
   return actorRole === "owner" || actorRole === "admin";
 }
 
+/** Owners manage everyone; admins manage staff only. */
+function canManageMember(
+  actorRole: OrganizationMemberRole,
+  targetRole: OrganizationMemberRole,
+): boolean {
+  if (targetRole === "owner" || targetRole === "admin") {
+    return actorRole === "owner";
+  }
+  return actorRole === "owner" || actorRole === "admin";
+}
+
 async function countOwners(organizationId: string): Promise<number> {
   const result = await pool.query<{ count: string }>(
     `SELECT count(*)::text AS count
@@ -316,6 +327,11 @@ adminOrganizationMembersRouter.patch(
     if (!currentRole) {
       return res.status(404).json(errorMessage("Team member not found."));
     }
+    if (!canManageMember(actor, currentRole)) {
+      return res.status(403).json({
+        error: { message: "You cannot manage a team member with that role." },
+      });
+    }
 
     if (currentRole === "owner" && roleRaw !== "owner") {
       const owners = await countOwners(organizationId);
@@ -344,6 +360,7 @@ adminOrganizationMembersRouter.delete(
   asyncRoute(async (req, res) => {
     const organizationId = req.organization!.id;
     const adminUser = req.adminUser!;
+    const actor = req.organizationMemberRole!;
     const targetUserId = String(req.params.userId ?? "");
 
     if (targetUserId === adminUser.userId) {
@@ -358,6 +375,11 @@ adminOrganizationMembersRouter.delete(
     );
     if (!currentRole) {
       return res.status(404).json(errorMessage("Team member not found."));
+    }
+    if (!canManageMember(actor, currentRole)) {
+      return res.status(403).json({
+        error: { message: "You cannot manage a team member with that role." },
+      });
     }
 
     if (currentRole === "owner") {
