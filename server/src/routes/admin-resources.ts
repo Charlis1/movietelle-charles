@@ -9,7 +9,10 @@ import {
   mergeReservationStayPatch,
   persistReservationRow,
 } from "../admin/reservation-stay-patch.js";
-import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
+import {
+  mergeWorkspaceSettings,
+  validateWorkspaceSettingsPatch,
+} from "../settings/workspace-defaults.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { withTransaction } from "../db/with-transaction.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
@@ -461,6 +464,10 @@ adminResourcesRouter.patch(
   requireOrganizationRole("owner"),
   asyncRoute(async (req, res) => {
     const patch = asRecord(req.body);
+    const invalid = validateWorkspaceSettingsPatch(patch);
+    if (invalid) {
+      return res.status(400).json(errorMessage(invalid));
+    }
     try {
       const organizationId = req.organization!.id;
       const data = await buildAppSnapshot(organizationId);
