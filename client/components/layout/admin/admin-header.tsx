@@ -79,6 +79,8 @@ export function AdminHeader({
   onOpenNavigation: () => void;
 }) {
   const router = useRouter();
+  const { hostSlug } = useOrganizationScope();
+  const checkInHref = hostDeskHref(hostSlug, "/admin/check-in");
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/92 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -112,7 +114,7 @@ export function AdminHeader({
         <Button
           size="sm"
           variant="primary"
-          onClick={() => router.push("/admin/check-in")}
+          onClick={() => router.push(checkInHref)}
           className="hidden sm:inline-flex"
         >
           Open check-in desk
