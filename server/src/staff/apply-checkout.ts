@@ -35,12 +35,21 @@ export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
       checkOut: String(row.reservation_payload.checkOut ?? ""),
       active: false,
     });
-    await client.query(
+    const updated = await client.query(
       `UPDATE reservations
        SET operational_status = $1, payload = $2::jsonb
-       WHERE id = $3`,
-      ["checked_out", JSON.stringify(reservation), row.reservation_id],
+       WHERE id = $3 AND operational_status = $4
+       RETURNING id`,
+      [
+        "checked_out",
+        JSON.stringify(reservation),
+        row.reservation_id,
+        row.operational_status,
+      ],
     );
+    if (updated.rowCount === 0) {
+      throw new Error("RESERVATION_TRANSITION_CONFLICT");
+    }
     await client.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
       JSON.stringify(roomPayload),
       row.room_id,

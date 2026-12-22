@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { asyncRoute } from "../async-route.js";
 import { withTransaction } from "../db/with-transaction.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
@@ -51,6 +51,8 @@ function registrationStatus(row: StaffReservationRow): string {
     : (row.registration_status ?? "not_started");
 }
 
+class ReservationTransitionConflict extends Error {}
+
 async function saveReservationAndRegistration(input: {
   row: StaffReservationRow;
   reservation: Record<string, unknown>;
@@ -59,29 +61,56 @@ async function saveReservationAndRegistration(input: {
   registrationStatus?: string;
 }) {
   await withTransaction(async (client) => {
-    await client.query(
+    // Optimistic guard: only apply the transition if the row is still in the
+    // state this request loaded. Concurrent desk actions otherwise overwrite
+    // each other.
+    const updated = await client.query(
       `UPDATE reservations
        SET operational_status = $1, payload = $2::jsonb
-       WHERE id = $3`,
+       WHERE id = $3 AND operational_status = $4
+       RETURNING id`,
       [
         input.operationalStatus,
         JSON.stringify(input.reservation),
         input.row.reservation_id,
+        input.row.operational_status,
       ],
     );
+    if (updated.rowCount === 0) {
+      throw new ReservationTransitionConflict();
+    }
     if (input.registration && input.row.registration_id) {
-      await client.query(
+      const registration = await client.query(
         `UPDATE registrations
          SET status = $1, payload = $2::jsonb, updated_at = now()
-         WHERE id = $3`,
+         WHERE id = $3 AND status = $4
+         RETURNING id`,
         [
           input.registrationStatus ?? "submitted",
           JSON.stringify(input.registration),
           input.row.registration_id,
+          input.row.registration_status ??
+            registrationStatus(input.row),
         ],
       );
+      if (registration.rowCount === 0) {
+        throw new ReservationTransitionConflict();
+      }
     }
   });
+}
+
+function handleTransitionConflict(
+  error: unknown,
+  res: Response,
+): boolean {
+  if (!(error instanceof ReservationTransitionConflict)) {
+    return false;
+  }
+  res
+    .status(409)
+    .json(staffError("This reservation changed. Reload it and try again."));
+  return true;
 }
 
 staffReservationsRouter.post(
@@ -135,6 +164,9 @@ staffReservationsRouter.post(
         registration,
       });
     } catch (error) {
+      if (handleTransitionConflict(error, res)) {
+        return;
+      }
       console.error("staff under-review failed", error);
       return res
         .status(500)
@@ -195,6 +227,9 @@ staffReservationsRouter.post(
         registration,
       });
     } catch (error) {
+      if (handleTransitionConflict(error, res)) {
+        return;
+      }
       console.error("staff approve failed", error);
       return res
         .status(500)
@@ -288,6 +323,9 @@ staffReservationsRouter.post(
         registration: row.registration_payload,
       });
     } catch (error) {
+      if (handleTransitionConflict(error, res)) {
+        return;
+      }
       console.error("staff release-access failed", error);
       return res
         .status(500)
@@ -360,6 +398,9 @@ staffReservationsRouter.post(
         registration,
       });
     } catch (error) {
+      if (handleTransitionConflict(error, res)) {
+        return;
+      }
       console.error("staff reject-identity failed", error);
       return res
         .status(500)
@@ -417,12 +458,21 @@ staffReservationsRouter.post(
       };
 
       await withTransaction(async (client) => {
-        await client.query(
+        const updated = await client.query(
           `UPDATE reservations
            SET operational_status = $1, payload = $2::jsonb
-           WHERE id = $3`,
-          ["checked_in", JSON.stringify(reservation), row.reservation_id],
+           WHERE id = $3 AND operational_status = $4
+           RETURNING id`,
+          [
+            "checked_in",
+            JSON.stringify(reservation),
+            row.reservation_id,
+            row.operational_status,
+          ],
         );
+        if (updated.rowCount === 0) {
+          throw new ReservationTransitionConflict();
+        }
         await client.query(
           `UPDATE rooms SET payload = $1::jsonb WHERE id = $2`,
           [JSON.stringify(roomPayload), row.room_id],
@@ -431,6 +481,9 @@ staffReservationsRouter.post(
 
       return res.json({ reservation, checkIn });
     } catch (error) {
+      if (handleTransitionConflict(error, res)) {
+        return;
+      }
       console.error("staff confirm-arrival failed", error);
       return res
         .status(500)
@@ -467,6 +520,16 @@ staffReservationsRouter.post(
       const { reservation, checkOut } = await applyStaffCheckout(row);
       return res.json({ reservation, checkOut });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "RESERVATION_TRANSITION_CONFLICT"
+      ) {
+        return res
+          .status(409)
+          .json(
+            staffError("This reservation changed. Reload it and try again."),
+          );
+      }
       console.error("staff checkout failed", error);
       return res
         .status(500)
