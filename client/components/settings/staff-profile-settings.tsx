@@ -28,6 +28,20 @@ const staffProfileSchema = z.object({
 
 type StaffProfileFormValues = z.infer<typeof staffProfileSchema>;
 
+function splitName(name: string | null | undefined): {
+  firstName: string;
+  lastName: string;
+} {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return { firstName: "", lastName: "" };
+  }
+  return {
+    firstName: parts[0],
+    lastName: parts.slice(1).join(" "),
+  };
+}
+
 export function StaffProfileSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -48,8 +62,8 @@ export function StaffProfileSettings() {
     resolver: zodResolver(staffProfileSchema),
     mode: "onBlur",
     defaultValues: {
-      firstName: "",
-      lastName: "",
+      firstName: splitName(session?.user?.name).firstName,
+      lastName: splitName(session?.user?.name).lastName,
     },
   });
 
@@ -57,12 +71,15 @@ export function StaffProfileSettings() {
     if (!profileQuery.isSuccess) {
       return;
     }
+    // With no saved profile, start from the name on the sign-in account
+    // instead of an empty form.
     const profile = profileQuery.data;
+    const fromAccount = splitName(session?.user?.name);
     reset({
-      firstName: profile?.firstName ?? "",
-      lastName: profile?.lastName ?? "",
+      firstName: profile?.firstName ?? fromAccount.firstName,
+      lastName: profile?.lastName ?? fromAccount.lastName,
     });
-  }, [profileQuery.data, profileQuery.isSuccess, reset]);
+  }, [profileQuery.data, profileQuery.isSuccess, reset, session?.user?.name]);
 
   if (!mounted || sessionPending || profileQuery.isPending) {
     return <PageSkeleton contentClassName="h-48" />;
