@@ -33,20 +33,147 @@ function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
-async function saveAttempt(attempt: JsonRecord) {
-  await pool.query(
-    `INSERT INTO booking_attempts (id, payload) VALUES ($1, $2::jsonb)
-     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-    [attempt.id, JSON.stringify(attempt)],
+const PROCESSING_TIMEOUT_MS = 2 * 60_000;
+
+type Queryable = {
+  query: (
+    text: string,
+    params?: unknown[],
+  ) => Promise<{ rowCount: number | null; rows: unknown[] }>;
+};
+
+function attemptProcessingIsFresh(attempt: JsonRecord): boolean {
+  const raw = attempt.processingStartedAt;
+  if (typeof raw !== "string") {
+    return false;
+  }
+  const startedAt = Date.parse(raw);
+  return (
+    Number.isFinite(startedAt) && Date.now() - startedAt < PROCESSING_TIMEOUT_MS
   );
 }
 
-async function saveTransaction(transaction: JsonRecord) {
-  await pool.query(
-    `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
-     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-    [transaction.id, JSON.stringify(transaction)],
+function endedAttemptMessage(attempt: JsonRecord): string {
+  if (attempt.status === "EXPIRED") {
+    return "Your room hold has expired. Choose your room again to restart the booking.";
+  }
+  if (attempt.status === "PAYMENT_FAILED") {
+    return "Payment failed. No booking was created. Start a new booking to try again.";
+  }
+  if (attempt.status === "CANCELLED") {
+    return "Payment was cancelled. No booking was created.";
+  }
+  return "This payment session has already been completed.";
+}
+
+async function loadAttemptForOrganization(
+  attemptId: string,
+  organizationId: string,
+): Promise<JsonRecord | null> {
+  const result = await pool.query<{ payload: JsonRecord }>(
+    `SELECT ba.payload
+     FROM booking_attempts ba
+     JOIN properties p ON p.id = ba.payload->>'propertyId'
+     WHERE ba.id = $1 AND p.organization_id = $2`,
+    [attemptId, organizationId],
   );
+  return result.rows[0]?.payload ?? null;
+}
+
+/** Returns the already-committed booking for an attempt, if there is one. */
+async function loadConfirmedAttemptResult(
+  attempt: JsonRecord,
+  organizationId: string,
+): Promise<{
+  ok: true;
+  reservation: JsonRecord;
+  confirmationToken: string;
+} | null> {
+  const reservationId =
+    typeof attempt.reservationId === "string" ? attempt.reservationId : "";
+  if (attempt.paymentState !== "SUCCEEDED" || !reservationId) {
+    return null;
+  }
+  const result = await pool.query<{ payload: JsonRecord }>(
+    `SELECT r.payload
+     FROM reservations r
+     JOIN properties p ON p.id = r.property_id
+     WHERE r.id = $1 AND p.organization_id = $2`,
+    [reservationId, organizationId],
+  );
+  const reservation = result.rows[0]?.payload;
+  if (!reservation) {
+    return null;
+  }
+  const token =
+    typeof reservation.confirmationToken === "string"
+      ? reservation.confirmationToken
+      : typeof attempt.confirmationToken === "string"
+        ? attempt.confirmationToken
+        : "";
+  if (!token) {
+    return null;
+  }
+  return { ok: true, reservation, confirmationToken: token };
+}
+
+/**
+ * Atomically claims an attempt. A stale PROCESSING claim (crashed request) is
+ * reclaimable after PROCESSING_TIMEOUT_MS; a fresh one is not.
+ */
+async function claimAttemptForProcessing(
+  attemptId: string,
+  processingToken: string,
+  startedAt: string,
+): Promise<JsonRecord | null> {
+  const staleBefore = new Date(
+    Date.now() - PROCESSING_TIMEOUT_MS,
+  ).toISOString();
+  const result = await pool.query<{ payload: JsonRecord }>(
+    `UPDATE booking_attempts
+     SET payload = payload || jsonb_build_object(
+       'paymentState', 'PROCESSING',
+       'processingStartedAt', $2::text,
+       'processingToken', $3::text,
+       'updatedAt', $2::text
+     )
+     WHERE id = $1
+       AND payload->>'status' = 'PENDING_PAYMENT'
+       AND (
+         COALESCE(payload->>'paymentState', 'PENDING') IN ('PENDING', 'FAILED')
+         OR (
+           payload->>'paymentState' = 'PROCESSING'
+           AND COALESCE(payload->>'processingStartedAt', '') < $4
+         )
+       )
+     RETURNING payload`,
+    [attemptId, startedAt, processingToken, staleBefore],
+  );
+  return result.rows[0]?.payload ?? null;
+}
+
+/**
+ * Writes an attempt result only while this request still owns the PROCESSING
+ * claim. Returns null when another request has taken over or finalized it.
+ */
+async function finalizeAttemptIfOwned(
+  queryable: Queryable,
+  attempt: JsonRecord,
+  processingToken: string,
+  patch: JsonRecord,
+): Promise<JsonRecord | null> {
+  const next = { ...attempt, ...patch };
+  const result = await queryable.query(
+    `UPDATE booking_attempts
+     SET payload = $2::jsonb
+     WHERE id = $1
+       AND payload->>'processingToken' = $3
+       AND payload->>'paymentState' = 'PROCESSING'
+     RETURNING payload`,
+    [String(attempt.id), JSON.stringify(next), processingToken],
+  );
+  const row = result.rows[0] as { payload: JsonRecord } | undefined;
+  return row?.payload ?? null;
 }
 
 export async function beginPublicBooking(
@@ -281,76 +408,121 @@ export async function processPublicBookingPayment(
   outcome: SimulatedPaymentOutcome,
   organizationId: string,
 ) {
-  const data = await buildAppSnapshot(organizationId);
-  const attempts = asArray<JsonRecord>(data.bookingAttempts);
-  const attempt = attempts.find((item) => item.id === attemptId);
-  if (!attempt) {
+  const storedAttempt = await loadAttemptForOrganization(
+    attemptId,
+    organizationId,
+  );
+  if (!storedAttempt) {
     return {
       ok: false as const,
       message: "This payment session was not found.",
     };
   }
-  if (attempt.paymentState === "SUCCEEDED" && attempt.reservationId) {
-    const existing = asArray<JsonRecord>(data.reservations).find(
-      (item) => item.id === attempt.reservationId,
-    );
-    if (existing?.confirmationToken) {
-      return {
-        ok: true as const,
-        reservation: existing,
-        confirmationToken: String(existing.confirmationToken),
-      };
-    }
+
+  const existingResult = await loadConfirmedAttemptResult(
+    storedAttempt,
+    organizationId,
+  );
+  if (existingResult) {
+    return existingResult;
   }
-  if (attempt.paymentState === "PROCESSING") {
+  if (
+    storedAttempt.paymentState === "PROCESSING" &&
+    attemptProcessingIsFresh(storedAttempt)
+  ) {
     return {
       ok: false as const,
       message: "This payment is already being processed. Please wait.",
     };
   }
-  if (attempt.status !== "PENDING_PAYMENT") {
+  if (storedAttempt.status !== "PENDING_PAYMENT") {
     return {
       ok: false as const,
-      message: "This payment session has already been completed.",
+      message: endedAttemptMessage(storedAttempt),
     };
   }
 
-  const processingAt = new Date().toISOString();
+  const data = await buildAppSnapshot(organizationId);
   const holds = asArray<JsonRecord>(data.bookingHolds);
-  const hold = holds.find((item) => item.id === attempt.holdId);
+  const hold = holds.find((item) => item.id === storedAttempt.holdId);
+
+  const processingAt = new Date().toISOString();
+  const processingToken = crypto.randomUUID();
+  const claimedAttempt = await claimAttemptForProcessing(
+    attemptId,
+    processingToken,
+    processingAt,
+  );
+  if (!claimedAttempt) {
+    const current = await loadAttemptForOrganization(attemptId, organizationId);
+    const raced = current
+      ? await loadConfirmedAttemptResult(current, organizationId)
+      : null;
+    if (raced) {
+      return raced;
+    }
+    if (current?.paymentState === "PROCESSING") {
+      return {
+        ok: false as const,
+        message: "This payment is already being processed. Please wait.",
+      };
+    }
+    return {
+      ok: false as const,
+      message: current
+        ? endedAttemptMessage(current)
+        : "This payment session was not found.",
+    };
+  }
+
+  const attempt = claimedAttempt;
   const holdActive =
     hold && hold.status === "active" && String(hold.expiresAt) > processingAt;
 
   if (!hold || !holdActive) {
-    if (hold && hold.status === "active") {
-      await withTransaction(async (client) => {
+    const expiredAt = new Date().toISOString();
+    const finalized = await withTransaction(async (client) => {
+      const owned = await finalizeAttemptIfOwned(
+        client,
+        attempt,
+        processingToken,
+        {
+          status: "EXPIRED",
+          paymentState: "FAILED",
+          updatedAt: expiredAt,
+        },
+      );
+      if (!owned) {
+        return false;
+      }
+      if (hold) {
         await expireActiveHoldLock(client, String(hold.id));
         await client.query(
           `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
            ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
           [hold.id, JSON.stringify({ ...hold, status: "expired" })],
         );
-      });
+      }
+      return true;
+    });
+    if (!finalized) {
+      const current = await loadAttemptForOrganization(
+        attemptId,
+        organizationId,
+      );
+      const raced = current
+        ? await loadConfirmedAttemptResult(current, organizationId)
+        : null;
+      if (raced) {
+        return raced;
+      }
     }
-    const patch = {
-      ...attempt,
-      status: "EXPIRED",
-      updatedAt: processingAt,
-    };
-    await saveAttempt(patch);
     return {
       ok: false as const,
       message:
         "Your room hold has expired. Choose your room again to restart the booking.",
     };
   }
-
-  const processingAttempt = {
-    ...attempt,
-    paymentState: "PROCESSING",
-    updatedAt: processingAt,
-  };
-  await saveAttempt(processingAttempt);
 
   const pricing = asRecord(attempt.pricing);
   const dueNow = Number(pricing.dueNow ?? 0);
@@ -376,22 +548,51 @@ export async function processPublicBookingPayment(
       createdAt: result.processedAt,
       note: "Simulated payment did not complete.",
     };
-    await saveTransaction(transaction);
-    const failedAttempt = {
-      ...attempt,
-      status: result.state === "CANCELLED" ? "CANCELLED" : "PAYMENT_FAILED",
-      paymentState: result.state,
-      updatedAt: result.processedAt,
-    };
-    await saveAttempt(failedAttempt);
-    await withTransaction(async (client) => {
+    const failedAttempt = await withTransaction(async (client) => {
+      const owned = await finalizeAttemptIfOwned(
+        client,
+        attempt,
+        processingToken,
+        {
+          status: result.state === "CANCELLED" ? "CANCELLED" : "PAYMENT_FAILED",
+          paymentState: result.state,
+          updatedAt: result.processedAt,
+        },
+      );
+      if (!owned) {
+        return null;
+      }
       await releaseActiveHoldLock(client, String(hold.id));
       await client.query(
         `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
          ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
         [hold.id, JSON.stringify({ ...hold, status: "released" })],
       );
+      await client.query(
+        `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [transaction.id, JSON.stringify(transaction)],
+      );
+      return owned;
     });
+    if (!failedAttempt) {
+      const current = await loadAttemptForOrganization(
+        attemptId,
+        organizationId,
+      );
+      const raced = current
+        ? await loadConfirmedAttemptResult(current, organizationId)
+        : null;
+      if (raced) {
+        return raced;
+      }
+      return {
+        ok: false as const,
+        message: current
+          ? endedAttemptMessage(current)
+          : "This payment session was not found.",
+      };
+    }
     return {
       ok: false as const,
       message:
@@ -445,21 +646,41 @@ export async function processPublicBookingPayment(
     );
 
   if (!roomStillAvailable) {
-    const expiredAttempt = {
-      ...attempt,
-      status: "EXPIRED",
-      paymentState: "FAILED",
-      updatedAt: confirmedAt,
-    };
-    await saveAttempt(expiredAttempt);
-    await withTransaction(async (client) => {
+    const expiredAt = new Date().toISOString();
+    const finalized = await withTransaction(async (client) => {
+      const owned = await finalizeAttemptIfOwned(
+        client,
+        attempt,
+        processingToken,
+        {
+          status: "EXPIRED",
+          paymentState: "FAILED",
+          updatedAt: expiredAt,
+        },
+      );
+      if (!owned) {
+        return null;
+      }
       await expireActiveHoldLock(client, String(hold.id));
       await client.query(
         `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
          ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
         [hold.id, JSON.stringify({ ...hold, status: "expired" })],
       );
+      return owned;
     });
+    if (!finalized) {
+      const current = await loadAttemptForOrganization(
+        attemptId,
+        organizationId,
+      );
+      const raced = current
+        ? await loadConfirmedAttemptResult(current, organizationId)
+        : null;
+      if (raced) {
+        return raced;
+      }
+    }
     return {
       ok: false as const,
       message:
@@ -578,7 +799,7 @@ export async function processPublicBookingPayment(
         : "Full payment collected.",
   };
 
-  const confirmedAttempt = {
+  let confirmedAttempt: JsonRecord = {
     ...attempt,
     status: "CONFIRMED",
     paymentState: "SUCCEEDED",
@@ -612,9 +833,12 @@ export async function processPublicBookingPayment(
       const saveGuestTx = async (row: JsonRecord) => {
         const guestId = String(row.id);
         await run(
-          `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
-     ON CONFLICT (id) DO UPDATE SET payload = guests.payload || EXCLUDED.payload`,
-          [guestId, JSON.stringify(row)],
+          `INSERT INTO guests (id, organization_id, payload)
+           VALUES ($1, $2, $3::jsonb)
+           ON CONFLICT (id) DO UPDATE
+           SET payload = guests.payload || EXCLUDED.payload
+           WHERE guests.organization_id = EXCLUDED.organization_id`,
+          [guestId, organizationId, JSON.stringify(row)],
         );
       };
       const saveReservationTx = async (row: JsonRecord) => {
@@ -659,11 +883,16 @@ export async function processPublicBookingPayment(
         );
       };
       const saveAttemptTx = async (row: JsonRecord) => {
-        await run(
-          `INSERT INTO booking_attempts (id, payload) VALUES ($1, $2::jsonb)
-     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-          [row.id, JSON.stringify(row)],
+        const finalized = await finalizeAttemptIfOwned(
+          client,
+          attempt,
+          processingToken,
+          row,
         );
+        if (!finalized) {
+          throw new Error("ATTEMPT_ALREADY_FINALIZED");
+        }
+        confirmedAttempt = finalized;
       };
       const saveHoldTx = async (row: JsonRecord) => {
         await run(
@@ -689,26 +918,58 @@ export async function processPublicBookingPayment(
       await saveActivityTx(activityItem);
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "ROOM_INVENTORY_CONFLICT") {
-      const expiredAttempt = {
-        ...attempt,
-        status: "EXPIRED",
-        paymentState: "FAILED",
-        updatedAt: new Date().toISOString(),
-      };
-      await saveAttempt(expiredAttempt);
-      await withTransaction(async (client) => {
-        await expireActiveHoldLock(client, String(hold.id));
-        await client.query(
-          `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
-           ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-          [hold.id, JSON.stringify({ ...hold, status: "expired" })],
-        );
-      });
+    const message = error instanceof Error ? error.message : "";
+    if (
+      message === "ROOM_INVENTORY_CONFLICT" ||
+      message === "ATTEMPT_ALREADY_FINALIZED"
+    ) {
+      const current = await loadAttemptForOrganization(
+        attemptId,
+        organizationId,
+      );
+      const raced = current
+        ? await loadConfirmedAttemptResult(current, organizationId)
+        : null;
+      if (raced) {
+        return raced;
+      }
+      if (message === "ROOM_INVENTORY_CONFLICT") {
+        const expiredAt = new Date().toISOString();
+        await withTransaction(async (client) => {
+          const owned = await finalizeAttemptIfOwned(
+            client,
+            attempt,
+            processingToken,
+            {
+              status: "EXPIRED",
+              paymentState: "FAILED",
+              updatedAt: expiredAt,
+            },
+          );
+          if (!owned) {
+            return;
+          }
+          await expireActiveHoldLock(client, String(hold.id));
+          await client.query(
+            `INSERT INTO booking_holds (id, payload) VALUES ($1, $2::jsonb)
+             ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+            [hold.id, JSON.stringify({ ...hold, status: "expired" })],
+          );
+        });
+        return {
+          ok: false as const,
+          message:
+            "The room became unavailable before confirmation. No booking was created.",
+        };
+      }
       return {
         ok: false as const,
         message:
-          "The room became unavailable before confirmation. No booking was created.",
+          current?.paymentState === "PROCESSING"
+            ? "This payment is already being processed. Please wait."
+            : current
+              ? endedAttemptMessage(current)
+              : "This payment session was not found.",
       };
     }
     throw error;
@@ -761,6 +1022,7 @@ export async function getPublicBookingConfirmation(
      FROM reservations r
      JOIN guests g ON g.id = r.guest_id
      JOIN properties p ON p.id = r.property_id
+       AND g.organization_id = p.organization_id
      JOIN rooms rm ON rm.id = r.room_id
      WHERE r.payload->>'confirmationToken' = $1
        AND ($2::text IS NULL OR p.organization_id = $2)`,

@@ -57,14 +57,21 @@ if (!databaseUrl) {
   });
 
   after(async () => {
-    if (fixture) {
-      await cleanupBookingFixture({
-        property: fixture.property,
-        room: fixture.room,
-      });
-      await cleanupBookingFixture();
+    try {
+      if (fixture) {
+        await cleanupBookingFixture({
+          property: fixture.property,
+          room: fixture.room,
+        });
+        await cleanupBookingFixture({
+          property: fixture.propertyB,
+          room: fixture.roomB,
+        });
+        await cleanupBookingFixture();
+      }
+    } finally {
+      await closeServer?.();
     }
-    await closeServer?.();
   });
 
   describe("HTTP guest booking (integration)", () => {
@@ -78,9 +85,9 @@ if (!databaseUrl) {
       const expiredId = `${HTTP_TEST_PREFIX}book_expired_res`;
       const expiredToken = `${expiredId}-portal`;
       await pool.query(
-        `INSERT INTO guests (id, payload) VALUES ($1, '{"fullName":"Expired","email":"exp@g.test"}'::jsonb)
+        `INSERT INTO guests (id, organization_id, payload) VALUES ($1, $2, '{"fullName":"Expired","email":"exp@g.test"}'::jsonb)
          ON CONFLICT (id) DO NOTHING`,
-        [`${HTTP_TEST_PREFIX}book_expired_guest`],
+        [`${HTTP_TEST_PREFIX}book_expired_guest`, fixture.org.id],
       );
       await pool.query(
         `INSERT INTO reservations (
@@ -166,6 +173,30 @@ if (!databaseUrl) {
       const confirmationToken = String(payBody.confirmationToken);
       assert.ok(confirmationToken.length > 0);
 
+      const retry = await httpJson(
+        baseUrl,
+        `/api/public/booking/attempts/${attemptId}/payment`,
+        {
+          method: "POST",
+          organizationSlug: fixture.org.slug,
+          body: { outcome: "success" },
+        },
+      );
+      assert.equal(retry.status, 200);
+      const retryBody = asRecord(retry.body);
+      assert.equal(
+        asRecord(retryBody.reservation).id,
+        reservation.id,
+        "retry must return the original reservation",
+      );
+      assert.equal(retryBody.confirmationToken, confirmationToken);
+
+      const reservationCount = await pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM reservations WHERE room_id = $1`,
+        [fixture.room],
+      );
+      assert.equal(Number(reservationCount.rows[0]?.count ?? 0), 1);
+
       const confirmation = await httpJson(
         baseUrl,
         `/api/public/booking/confirmation/${confirmationToken}`,
@@ -232,7 +263,7 @@ if (!databaseUrl) {
       const guestId = `${HTTP_TEST_PREFIX}book_guest_co_guest`;
       const portalToken = `${resId}-portal`;
       await pool.query(
-        `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
+        `INSERT INTO guests (id, organization_id, payload) VALUES ($1, $3, $2::jsonb)
          ON CONFLICT (id) DO NOTHING`,
         [
           guestId,
@@ -240,6 +271,7 @@ if (!databaseUrl) {
             fullName: "Checkout Guest",
             email: "guest-co@http-test.local",
           }),
+          fixture.org.id,
         ],
       );
       await pool.query(
@@ -336,6 +368,200 @@ if (!databaseUrl) {
       }
       assert.equal(checkIn, fixture.checkIn);
       assert.equal(checkOut, fixture.checkOut);
+    });
+
+    it("finalizes one attempt exactly once under concurrent payment requests", async () => {
+      await cleanupBookingFixture({
+        property: fixture.property,
+        room: fixture.room,
+      });
+      fixture = await seedBookingFixture();
+      const begin = await httpJson(baseUrl, "/api/public/booking/begin", {
+        method: "POST",
+        organizationSlug: fixture.org.slug,
+        body: beginBookingBody(fixture, "concurrent-pay@http-test.local"),
+      });
+      assert.equal(begin.status, 201);
+      const attemptId = String(asRecord(asRecord(begin.body).attempt).id);
+
+      const responses = await Promise.all(
+        [0, 1].map(() =>
+          httpJson(
+            baseUrl,
+            `/api/public/booking/attempts/${attemptId}/payment`,
+            {
+              method: "POST",
+              organizationSlug: fixture.org.slug,
+              body: { outcome: "success" },
+            },
+          ),
+        ),
+      );
+      const statuses = responses.map((response) => response.status);
+      assert.ok(
+        statuses.every((status) => status === 200 || status === 409),
+        `unexpected payment statuses: ${statuses.join(", ")}`,
+      );
+      assert.ok(statuses.includes(200));
+      const reservationIds = new Set(
+        responses
+          .filter((response) => response.status === 200)
+          .map((response) =>
+            String(asRecord(asRecord(response.body).reservation).id),
+          ),
+      );
+      assert.equal(reservationIds.size, 1);
+
+      const reservations = await pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM reservations WHERE room_id = $1`,
+        [fixture.room],
+      );
+      assert.equal(Number(reservations.rows[0]?.count ?? 0), 1);
+      const attemptRow = await pool.query<{ payload: Record<string, unknown> }>(
+        `SELECT payload FROM booking_attempts WHERE id = $1`,
+        [attemptId],
+      );
+      assert.equal(attemptRow.rows[0]?.payload.status, "CONFIRMED");
+    });
+
+    it("recovers a stale PROCESSING attempt after a crash", async () => {
+      await cleanupBookingFixture({
+        property: fixture.property,
+        room: fixture.room,
+      });
+      fixture = await seedBookingFixture();
+      const begin = await httpJson(baseUrl, "/api/public/booking/begin", {
+        method: "POST",
+        organizationSlug: fixture.org.slug,
+        body: beginBookingBody(fixture, "stuck-pay@http-test.local"),
+      });
+      assert.equal(begin.status, 201);
+      const attemptId = String(asRecord(asRecord(begin.body).attempt).id);
+      const staleAt = new Date(Date.now() - 10 * 60_000).toISOString();
+      await pool.query(
+        `UPDATE booking_attempts
+         SET payload = payload || jsonb_build_object(
+           'paymentState', 'PROCESSING',
+           'processingStartedAt', $2::text
+         )
+         WHERE id = $1`,
+        [attemptId, staleAt],
+      );
+
+      const payment = await httpJson(
+        baseUrl,
+        `/api/public/booking/attempts/${attemptId}/payment`,
+        {
+          method: "POST",
+          organizationSlug: fixture.org.slug,
+          body: { outcome: "success" },
+        },
+      );
+      assert.equal(payment.status, 200);
+      const reservations = await pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM reservations WHERE room_id = $1`,
+        [fixture.room],
+      );
+      assert.equal(Number(reservations.rows[0]?.count ?? 0), 1);
+    });
+
+    it("rejects a fresh PROCESSING attempt instead of paying twice", async () => {
+      await cleanupBookingFixture({
+        property: fixture.property,
+        room: fixture.room,
+      });
+      fixture = await seedBookingFixture();
+      const begin = await httpJson(baseUrl, "/api/public/booking/begin", {
+        method: "POST",
+        organizationSlug: fixture.org.slug,
+        body: beginBookingBody(fixture, "in-flight@http-test.local"),
+      });
+      assert.equal(begin.status, 201);
+      const attemptId = String(asRecord(asRecord(begin.body).attempt).id);
+      await pool.query(
+        `UPDATE booking_attempts
+         SET payload = payload || jsonb_build_object(
+           'paymentState', 'PROCESSING',
+           'processingStartedAt', $2::text
+         )
+         WHERE id = $1`,
+        [attemptId, new Date().toISOString()],
+      );
+
+      const payment = await httpJson(
+        baseUrl,
+        `/api/public/booking/attempts/${attemptId}/payment`,
+        {
+          method: "POST",
+          organizationSlug: fixture.org.slug,
+          body: { outcome: "success" },
+        },
+      );
+      assert.equal(payment.status, 409);
+      assert.match(
+        String(asRecord(asRecord(payment.body).error).message ?? ""),
+        /already being processed/i,
+      );
+      const reservations = await pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM reservations WHERE room_id = $1`,
+        [fixture.room],
+      );
+      assert.equal(Number(reservations.rows[0]?.count ?? 0), 0);
+    });
+
+    it("keeps same-email guest profiles separate per organization", async () => {
+      await cleanupBookingFixture({
+        property: fixture.property,
+        room: fixture.room,
+      });
+      fixture = await seedBookingFixture();
+      const email = "shared-guest@http-test.local";
+      const attempts: { attemptId: string; slug: string }[] = [];
+      for (const [slug, roomTypeId] of [
+        [fixture.org.slug, fixture.roomType],
+        [fixture.orgB.slug, fixture.roomTypeB],
+      ] as const) {
+        const begin = await httpJson(baseUrl, "/api/public/booking/begin", {
+          method: "POST",
+          organizationSlug: slug,
+          body: {
+            ...beginBookingBody(fixture, email),
+            roomTypeId,
+          },
+        });
+        assert.equal(begin.status, 201);
+        attempts.push({
+          attemptId: String(asRecord(asRecord(begin.body).attempt).id),
+          slug,
+        });
+      }
+      for (const attempt of attempts) {
+        const payment = await httpJson(
+          baseUrl,
+          `/api/public/booking/attempts/${attempt.attemptId}/payment`,
+          {
+            method: "POST",
+            organizationSlug: attempt.slug,
+            body: { outcome: "success" },
+          },
+        );
+        assert.equal(payment.status, 200);
+      }
+
+      const guestRows = await pool.query<{
+        id: string;
+        organization_id: string;
+      }>(
+        `SELECT id, organization_id FROM guests
+         WHERE lower(payload->>'email') = $1`,
+        [email],
+      );
+      assert.equal(guestRows.rowCount, 2);
+      assert.deepEqual(
+        guestRows.rows.map((row) => row.organization_id).toSorted(),
+        [fixture.org.id, fixture.orgB.id].toSorted(),
+      );
+      assert.notEqual(guestRows.rows[0]?.id, guestRows.rows[1]?.id);
     });
 
     it("does not block booking after holds expire", async () => {

@@ -7,6 +7,9 @@ export type BookingFixture = {
   property: string;
   roomType: string;
   room: string;
+  propertyB: string;
+  roomTypeB: string;
+  roomB: string;
   checkIn: string;
   checkOut: string;
 };
@@ -45,6 +48,9 @@ export async function seedBookingFixture(): Promise<BookingFixture> {
     property: id("prop"),
     roomType: id("rt"),
     room: id("room"),
+    propertyB: id("prop_b"),
+    roomTypeB: id("rt_b"),
+    roomB: id("room_b"),
     checkIn,
     checkOut,
   };
@@ -57,7 +63,9 @@ export async function seedBookingFixture(): Promise<BookingFixture> {
   );
 
   await pool.query(
-    `INSERT INTO properties (id, organization_id, payload) VALUES ($1, $2, $3::jsonb)`,
+    `INSERT INTO properties (id, organization_id, payload) VALUES
+     ($1, $2, $3::jsonb),
+     ($4, $5, $6::jsonb)`,
     [
       fixture.property,
       fixture.org.id,
@@ -67,11 +75,21 @@ export async function seedBookingFixture(): Promise<BookingFixture> {
         listingStatus: "approved",
         listed: true,
       }),
+      fixture.propertyB,
+      fixture.orgB.id,
+      JSON.stringify({
+        name: "Booking Property B",
+        slug: "booking-prop-b",
+        listingStatus: "approved",
+        listed: true,
+      }),
     ],
   );
 
   await pool.query(
-    `INSERT INTO room_types (id, property_id, payload) VALUES ($1, $2, $3::jsonb)`,
+    `INSERT INTO room_types (id, property_id, payload) VALUES
+     ($1, $2, $3::jsonb),
+     ($4, $5, $6::jsonb)`,
     [
       fixture.roomType,
       fixture.property,
@@ -82,11 +100,22 @@ export async function seedBookingFixture(): Promise<BookingFixture> {
         sizeSqm: 22,
         propertyId: fixture.property,
       }),
+      fixture.roomTypeB,
+      fixture.propertyB,
+      JSON.stringify({
+        name: "Queen B",
+        capacity: 2,
+        baseRate: 1800,
+        sizeSqm: 24,
+        propertyId: fixture.propertyB,
+      }),
     ],
   );
 
   await pool.query(
-    `INSERT INTO rooms (id, property_id, payload) VALUES ($1, $2, $3::jsonb)`,
+    `INSERT INTO rooms (id, property_id, payload) VALUES
+     ($1, $2, $3::jsonb),
+     ($4, $5, $6::jsonb)`,
     [
       fixture.room,
       fixture.property,
@@ -95,14 +124,24 @@ export async function seedBookingFixture(): Promise<BookingFixture> {
         roomTypeId: fixture.roomType,
         status: "available",
       }),
+      fixture.roomB,
+      fixture.propertyB,
+      JSON.stringify({
+        propertyId: fixture.propertyB,
+        roomTypeId: fixture.roomTypeB,
+        status: "available",
+      }),
     ],
   );
 
   await pool.query(
-    `INSERT INTO app_settings (id, payload) VALUES ($1, $2::jsonb)
+    `INSERT INTO app_settings (id, payload) VALUES
+     ($1, $3::jsonb),
+     ($2, $3::jsonb)
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
     [
       fixture.org.id,
+      fixture.orgB.id,
       JSON.stringify({
         propertyName: "Booking Property",
         holdMinutes: 15,
@@ -141,9 +180,21 @@ export async function cleanupBookingFixture(
        )`,
       [scoped.property],
     );
+    const guestRows = await pool.query<{ guest_id: string }>(
+      `SELECT DISTINCT guest_id FROM reservations WHERE property_id = $1`,
+      [scoped.property],
+    );
     await pool.query(`DELETE FROM reservations WHERE property_id = $1`, [
       scoped.property,
     ]);
+    if (guestRows.rows.length > 0) {
+      await pool.query(
+        `DELETE FROM guests
+         WHERE id = ANY($1::text[])
+           AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.guest_id = guests.id)`,
+        [guestRows.rows.map((row) => row.guest_id)],
+      );
+    }
     await pool.query(
       `DELETE FROM activities
        WHERE payload->>'reservationId' IN (
@@ -177,7 +228,18 @@ export async function cleanupBookingFixture(
     prefix,
   ]);
   await pool.query(`DELETE FROM reservations WHERE id LIKE $1`, [prefix]);
+  await pool.query(
+    `DELETE FROM reservations
+     WHERE property_id IN (SELECT id FROM properties WHERE id LIKE $1)`,
+    [prefix],
+  );
   await pool.query(`DELETE FROM guests WHERE id LIKE $1`, [prefix]);
+  await pool.query(
+    `DELETE FROM guests
+     WHERE organization_id IN (SELECT id FROM organizations WHERE id LIKE $1)
+       AND NOT EXISTS (SELECT 1 FROM reservations r WHERE r.guest_id = guests.id)`,
+    [prefix],
+  );
   await pool.query(`DELETE FROM booking_attempts WHERE id LIKE $1`, [prefix]);
   await pool.query(`DELETE FROM booking_holds WHERE id LIKE $1`, [prefix]);
   await pool.query(
