@@ -17,6 +17,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
+import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
@@ -418,11 +419,19 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
     initialGuestId ?? null,
   );
 
-  const listResetKey = `${query}|${idStatus}|${selectedPropertyId}`;
+  const activeHostSlug = useActiveOrganizationSlug();
+  const listResetKey = `${activeHostSlug}|${query}|${idStatus}|${selectedPropertyId}`;
   const list = useServerList({
     enabled: ready,
     resetKey: listResetKey,
-    queryKey: ["admin-list", "guests", query, idStatus, selectedPropertyId],
+    queryKey: [
+      "admin-list",
+      "guests",
+      activeHostSlug,
+      query,
+      idStatus,
+      selectedPropertyId,
+    ],
     fetchPage: (page, pageSize) =>
       fetchGuestsList({
         page,

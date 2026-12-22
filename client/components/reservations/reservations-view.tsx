@@ -46,6 +46,7 @@ import {
 import { DetailRow as DetailLine } from "@/components/ui/detail-list";
 import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
+import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -210,13 +211,15 @@ export function ReservationsView({
     return () => window.clearTimeout(timer);
   }, [initialReservationId]);
 
-  const listResetKey = `${query}|${status}|${selectedPropertyId}|${todayValue}`;
+  const activeHostSlug = useActiveOrganizationSlug();
+  const listResetKey = `${activeHostSlug}|${query}|${status}|${selectedPropertyId}|${todayValue}`;
   const list = useServerList({
     enabled: ready,
     resetKey: listResetKey,
     queryKey: [
       "admin-list",
       "reservations",
+      activeHostSlug,
       query,
       status,
       selectedPropertyId,

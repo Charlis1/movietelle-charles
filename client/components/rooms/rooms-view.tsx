@@ -682,21 +682,24 @@ export function RoomsViewFromLocation() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const deskHref = useHostDeskHref();
-  const propertyId = searchParams.get("propertyId")?.trim() || undefined;
-  const openCreate = searchParams.get("addRoom") === "1";
+  // Capture deep-link params once so clearing the URL with router.replace()
+  // does not remount RoomsView and immediately close the modal.
+  const [initialLaunch] = useState(() => ({
+    propertyId: searchParams.get("propertyId")?.trim() || undefined,
+    openCreate: searchParams.get("addRoom") === "1",
+  }));
 
   useEffect(() => {
-    if (!openCreate && !propertyId) {
+    if (!initialLaunch.openCreate && !initialLaunch.propertyId) {
       return;
     }
     router.replace(deskHref("/rooms"), { scroll: false });
-  }, [deskHref, openCreate, propertyId, router]);
+  }, [deskHref, initialLaunch.openCreate, initialLaunch.propertyId, router]);
 
   return (
     <RoomsView
-      key={`${propertyId ?? ""}:${openCreate}`}
-      initialPropertyId={propertyId}
-      initialCreateOpen={openCreate}
+      initialPropertyId={initialLaunch.propertyId}
+      initialCreateOpen={initialLaunch.openCreate}
     />
   );
 }

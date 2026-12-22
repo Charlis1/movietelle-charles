@@ -75,7 +75,7 @@ function HostProfileCard() {
   const { publicBasePath, hostSlug } = useOrganizationScope();
 
   const listingQuery = useQuery({
-    queryKey: ["host-listing-summary"],
+    queryKey: ["host-listing-summary", hostSlug],
     queryFn: httpGetHostListingSummary,
   });
 
@@ -114,7 +114,7 @@ function HostProfileCard() {
     mutationFn: httpPatchHostOrganizationProfile,
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["host-listing-summary"],
+        queryKey: ["host-listing-summary", hostSlug],
       });
       await queryClient.invalidateQueries({ queryKey: ["host-memberships"] });
       toast.success("Host profile saved", {
@@ -268,7 +268,7 @@ function HostTeamCard() {
   const [removingUserId, setRemovingUserId] = useState<string | null>(null);
 
   const teamQuery = useQuery({
-    queryKey: ["host-organization-team"],
+    queryKey: ["host-organization-team", hostSlug],
     queryFn: httpGetHostOrganizationTeam,
   });
 
@@ -291,7 +291,7 @@ function HostTeamCard() {
 
   const invalidateTeam = async () => {
     await queryClient.invalidateQueries({
-      queryKey: ["host-organization-team"],
+      queryKey: ["host-organization-team", hostSlug],
     });
   };
 

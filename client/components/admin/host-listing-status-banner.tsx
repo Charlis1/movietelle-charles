@@ -3,6 +3,7 @@
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import Link from "next/link";
+import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import {
   httpGetHostListingSummary,
   httpResubmitHostListing,
@@ -16,8 +17,9 @@ function listingLiveDismissKey(slug: string) {
 
 export function HostListingStatusBanner() {
   const queryClient = useQueryClient();
+  const activeHostSlug = useActiveOrganizationSlug();
   const query = useQuery({
-    queryKey: ["host-listing-summary"],
+    queryKey: ["host-listing-summary", activeHostSlug],
     queryFn: httpGetHostListingSummary,
   });
   const [liveDismissed, setLiveDismissed] = useState(false);
@@ -25,7 +27,7 @@ export function HostListingStatusBanner() {
     mutationFn: httpResubmitHostListing,
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["host-listing-summary"],
+        queryKey: ["host-listing-summary", activeHostSlug],
       });
     },
   });

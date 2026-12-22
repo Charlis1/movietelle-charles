@@ -41,10 +41,17 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const toneStyles: Record<ToastTone, string> = {
-  success: "border-success/25 bg-success/8",
-  error: "border-danger/25 bg-danger/8",
-  info: "border-info/25 bg-info/8",
-  warning: "border-warning/30 bg-warning/10",
+  success: "border-success/35 bg-surface",
+  error: "border-danger/35 bg-surface",
+  info: "border-info/35 bg-surface",
+  warning: "border-warning/40 bg-surface",
+};
+
+const toneIconColors: Record<ToastTone, string> = {
+  success: "text-success",
+  error: "text-danger",
+  info: "text-info",
+  warning: "text-warning",
 };
 
 const toneIcons: Record<ToastTone, typeof Info> = {
@@ -77,7 +84,10 @@ function ToastRow({
         toneStyles[item.tone],
       )}
     >
-      <Icon className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
+      <Icon
+        className={cn("mt-0.5 size-4 shrink-0", toneIconColors[item.tone])}
+        aria-hidden
+      />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-ink">{item.title}</p>
         {item.description ? (

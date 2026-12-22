@@ -34,7 +34,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 function DetailRow({
   icon,
@@ -80,6 +80,34 @@ export function ReservationDetailDrawer({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectNote, setRejectNote] = useState("");
   const [rejecting, setRejecting] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    "review" | "approve" | "release" | "arrive" | "checkout" | null
+  >(null);
+  const actionInFlightRef = useRef(false);
+
+  const runLifecycleAction = (
+    action: "review" | "approve" | "release" | "arrive" | "checkout",
+    task: () => Promise<void>,
+    onSuccess: () => void,
+    errorTitle: string,
+  ) => {
+    if (actionInFlightRef.current) {
+      return;
+    }
+    actionInFlightRef.current = true;
+    setPendingAction(action);
+    void task()
+      .then(onSuccess)
+      .catch((error) => {
+        toast.error(errorTitle, {
+          description: userFacingError(error, "Try again shortly."),
+        });
+      })
+      .finally(() => {
+        actionInFlightRef.current = false;
+        setPendingAction(null);
+      });
+  };
 
   if (!reservationId) {
     return null;
@@ -182,17 +210,18 @@ export function ReservationDetailDrawer({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => {
-                void markUnderReview(reservation.id)
-                  .then(() => {
+              loading={pendingAction === "review"}
+              disabled={pendingAction !== null}
+              onClick={() =>
+                runLifecycleAction(
+                  "review",
+                  () => markUnderReview(reservation.id),
+                  () => {
                     toast.info("Registration sent for review");
-                  })
-                  .catch((error) => {
-                    toast.error("Could not update review status", {
-                      description: userFacingError(error, "Try again shortly."),
-                    });
-                  });
-              }}
+                  },
+                  "Could not update review status",
+                )
+              }
             >
               Mark under review
             </Button>
@@ -202,6 +231,7 @@ export function ReservationDetailDrawer({
               <Button
                 variant="outline"
                 size="sm"
+                disabled={pendingAction !== null}
                 onClick={() => {
                   setRejectNote("");
                   setRejectOpen(true);
@@ -212,29 +242,26 @@ export function ReservationDetailDrawer({
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={!hasUploadedId}
+                loading={pendingAction === "approve"}
+                disabled={!hasUploadedId || pendingAction !== null}
                 title={
                   hasUploadedId
                     ? undefined
                     : "No ID on file. Open the registration or request changes."
                 }
-                onClick={() => {
-                  void approveIdentity(reservation.id)
-                    .then(() => {
+                onClick={() =>
+                  runLifecycleAction(
+                    "approve",
+                    () => approveIdentity(reservation.id),
+                    () => {
                       toast.success("Identification approved", {
                         description:
                           "Release access when payment and arrival rules are satisfied.",
                       });
-                    })
-                    .catch((error) => {
-                      toast.error("Could not approve identification", {
-                        description: userFacingError(
-                          error,
-                          "Try again shortly.",
-                        ),
-                      });
-                    });
-                }}
+                    },
+                    "Could not approve identification",
+                  )
+                }
               >
                 Approve identification
               </Button>
@@ -244,24 +271,24 @@ export function ReservationDetailDrawer({
             <Button
               variant="secondary"
               size="sm"
-              disabled={!canRelease}
+              loading={pendingAction === "release"}
+              disabled={!canRelease || pendingAction !== null}
               title={
                 canRelease ? undefined : releaseEligibility.reasons.join(" ")
               }
-              onClick={() => {
-                void releaseAccess(reservation.id)
-                  .then(() => {
+              onClick={() =>
+                runLifecycleAction(
+                  "release",
+                  () => releaseAccess(reservation.id),
+                  () => {
                     toast.success("Access instructions released", {
                       description:
                         "The guest can now view manual access details.",
                     });
-                  })
-                  .catch((error) => {
-                    toast.error("Could not release access", {
-                      description: userFacingError(error, "Try again shortly."),
-                    });
-                  });
-              }}
+                  },
+                  "Could not release access",
+                )
+              }
             >
               Release access
             </Button>
@@ -270,19 +297,20 @@ export function ReservationDetailDrawer({
             <Button
               variant="primary"
               size="sm"
-              onClick={() => {
-                void confirmArrival(reservation.id)
-                  .then(() => {
+              loading={pendingAction === "arrive"}
+              disabled={pendingAction !== null}
+              onClick={() =>
+                runLifecycleAction(
+                  "arrive",
+                  () => confirmArrival(reservation.id),
+                  () => {
                     toast.success("Arrival confirmed", {
                       description: `${guest.fullName} is now checked in. Registration status is unchanged.`,
                     });
-                  })
-                  .catch((error) => {
-                    toast.error("Could not confirm arrival", {
-                      description: userFacingError(error, "Try again shortly."),
-                    });
-                  });
-              }}
+                  },
+                  "Could not confirm arrival",
+                )
+              }
             >
               Confirm arrival
             </Button>
@@ -291,17 +319,18 @@ export function ReservationDetailDrawer({
             <Button
               variant="primary"
               size="sm"
-              onClick={() => {
-                void completeCheckout(reservation.id)
-                  .then(() => {
+              loading={pendingAction === "checkout"}
+              disabled={pendingAction !== null}
+              onClick={() =>
+                runLifecycleAction(
+                  "checkout",
+                  () => completeCheckout(reservation.id),
+                  () => {
                     toast.success("Check-out completed");
-                  })
-                  .catch((error) => {
-                    toast.error("Could not complete check-out", {
-                      description: userFacingError(error, "Try again shortly."),
-                    });
-                  });
-              }}
+                  },
+                  "Could not complete check-out",
+                )
+              }
             >
               Complete check-out
             </Button>

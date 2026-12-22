@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { ListErrorState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { userFacingError } from "@/lib/api-error";
 import {
   httpGetPlatformSession,
   httpListMarketplaceListingReviews,
@@ -22,9 +24,14 @@ type ListingTab = "pending" | "approved" | "rejected";
 type ReviewScope = "hosts" | "properties";
 
 export function PlatformListingsView() {
+  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ListingTab>("pending");
   const [scope, setScope] = useState<ReviewScope>("properties");
+  const [activeReview, setActiveReview] = useState<{
+    id: string;
+    listingStatus: "approved" | "rejected";
+  } | null>(null);
   const sessionQuery = useQuery({
     queryKey: ["platform-session"],
     queryFn: httpGetPlatformSession,
@@ -47,9 +54,11 @@ export function PlatformListingsView() {
   const reviewMutation = useMutation({
     mutationFn: async (input: {
       id: string;
+      scope: ReviewScope;
       listingStatus: "approved" | "rejected";
+      label: string;
     }) => {
-      if (scope === "hosts") {
+      if (input.scope === "hosts") {
         await httpReviewMarketplaceListing(input.id, {
           listingStatus: input.listingStatus,
           listingReviewNote: notes[input.id] ?? "",
@@ -61,8 +70,44 @@ export function PlatformListingsView() {
         listingReviewNote: notes[input.id] ?? "",
       });
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["platform-listings"] });
+    onMutate: (variables) => {
+      setActiveReview({
+        id: variables.id,
+        listingStatus: variables.listingStatus,
+      });
+    },
+    onSuccess: async (_data, variables) => {
+      setNotes((current) => {
+        if (!(variables.id in current)) {
+          return current;
+        }
+        const next = { ...current };
+        delete next[variables.id];
+        return next;
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["platform-listings"] }),
+        queryClient.invalidateQueries({ queryKey: ["property-publication"] }),
+        queryClient.invalidateQueries({ queryKey: ["host-listing-summary"] }),
+      ]);
+      const actionLabel =
+        variables.listingStatus === "approved" ? "approved" : "rejected";
+      toast.success(
+        `${variables.scope === "hosts" ? "Host workspace" : "Property"} ${actionLabel}`,
+        {
+          description: `${variables.label} moved to the ${actionLabel} tab.`,
+        },
+      );
+    },
+    onError: (error, variables) => {
+      const action =
+        variables.listingStatus === "approved" ? "approve" : "reject";
+      toast.error(`Could not ${action} listing`, {
+        description: userFacingError(error, "Please try again."),
+      });
+    },
+    onSettled: () => {
+      setActiveReview(null);
     },
   });
 
@@ -160,17 +205,26 @@ export function PlatformListingsView() {
                     }))
                   }
                   pending={reviewMutation.isPending}
+                  activeAction={
+                    activeReview?.id === listing.organizationId
+                      ? activeReview.listingStatus
+                      : null
+                  }
                   showReviewActions={tab === "pending"}
                   onApprove={() =>
                     reviewMutation.mutate({
                       id: listing.organizationId,
+                      scope: "hosts",
                       listingStatus: "approved",
+                      label: listing.name,
                     })
                   }
                   onReject={() =>
                     reviewMutation.mutate({
                       id: listing.organizationId,
+                      scope: "hosts",
                       listingStatus: "rejected",
+                      label: listing.name,
                     })
                   }
                 />
@@ -187,17 +241,26 @@ export function PlatformListingsView() {
                     }))
                   }
                   pending={reviewMutation.isPending}
+                  activeAction={
+                    activeReview?.id === listing.propertyId
+                      ? activeReview.listingStatus
+                      : null
+                  }
                   showReviewActions={tab === "pending"}
                   onApprove={() =>
                     reviewMutation.mutate({
                       id: listing.propertyId,
+                      scope: "properties",
                       listingStatus: "approved",
+                      label: listing.propertyName,
                     })
                   }
                   onReject={() =>
                     reviewMutation.mutate({
                       id: listing.propertyId,
+                      scope: "properties",
                       listingStatus: "rejected",
+                      label: listing.propertyName,
                     })
                   }
                 />
@@ -213,6 +276,7 @@ function HostListingReviewCard({
   note,
   onNoteChange,
   pending,
+  activeAction,
   showReviewActions,
   onApprove,
   onReject,
@@ -221,6 +285,7 @@ function HostListingReviewCard({
   note: string;
   onNoteChange: (value: string) => void;
   pending: boolean;
+  activeAction: "approved" | "rejected" | null;
   showReviewActions: boolean;
   onApprove: () => void;
   onReject: () => void;
@@ -251,12 +316,18 @@ function HostListingReviewCard({
             />
           </Field>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="button" disabled={pending} onClick={onApprove}>
+            <Button
+              type="button"
+              loading={activeAction === "approved"}
+              disabled={pending}
+              onClick={onApprove}
+            >
               Approve listing
             </Button>
             <Button
               type="button"
               variant="secondary"
+              loading={activeAction === "rejected"}
               disabled={pending}
               onClick={onReject}
             >
@@ -281,6 +352,7 @@ function PropertyListingReviewCard({
   note,
   onNoteChange,
   pending,
+  activeAction,
   showReviewActions,
   onApprove,
   onReject,
@@ -289,6 +361,7 @@ function PropertyListingReviewCard({
   note: string;
   onNoteChange: (value: string) => void;
   pending: boolean;
+  activeAction: "approved" | "rejected" | null;
   showReviewActions: boolean;
   onApprove: () => void;
   onReject: () => void;
@@ -332,12 +405,18 @@ function PropertyListingReviewCard({
             />
           </Field>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="button" disabled={pending} onClick={onApprove}>
+            <Button
+              type="button"
+              loading={activeAction === "approved"}
+              disabled={pending}
+              onClick={onApprove}
+            >
               Approve property
             </Button>
             <Button
               type="button"
               variant="secondary"
+              loading={activeAction === "rejected"}
               disabled={pending}
               onClick={onReject}
             >

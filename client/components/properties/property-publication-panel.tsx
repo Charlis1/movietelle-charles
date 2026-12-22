@@ -8,6 +8,7 @@ import { ListErrorState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
+import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import {
   httpGetPropertyPublication,
   httpResubmitPropertyPublication,
@@ -51,8 +52,9 @@ export function PropertyPublicationPanel({
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const activeHostSlug = useActiveOrganizationSlug();
   const query = useQuery({
-    queryKey: ["property-publication", propertyId],
+    queryKey: ["property-publication", activeHostSlug, propertyId],
     queryFn: () => httpGetPropertyPublication(propertyId),
   });
 
@@ -60,7 +62,7 @@ export function PropertyPublicationPanel({
     mutationFn: () => httpSubmitPropertyPublication(propertyId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["property-publication", propertyId],
+        queryKey: ["property-publication", activeHostSlug, propertyId],
       });
       toast.success("Submitted for review", {
         description: "Platform administrators will review this property.",
@@ -77,7 +79,7 @@ export function PropertyPublicationPanel({
     mutationFn: () => httpResubmitPropertyPublication(propertyId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["property-publication", propertyId],
+        queryKey: ["property-publication", activeHostSlug, propertyId],
       });
       toast.success("Resubmitted for review");
     },

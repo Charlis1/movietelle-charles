@@ -6,6 +6,7 @@ import {
   httpSealAdminQueuesLiveQuery,
   type AdminQueueLiveRow,
 } from "@/services/http/admin-realtime-api";
+import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import {
   createRealtimeClient,
   type LiveQuerySnapshot,
@@ -33,6 +34,7 @@ const REFRESH_DEBOUNCE_MS = 400;
 export function AdminLiveSync() {
   const { refreshSnapshotFromApi } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
+  const activeHostSlug = useActiveOrganizationSlug();
   const refreshRef = useRef(refreshSnapshotFromApi);
 
   useEffect(() => {
@@ -124,7 +126,7 @@ export function AdminLiveSync() {
       stopListener?.();
       subscription?.unsubscribe();
     };
-  }, [selectedPropertyId]);
+  }, [activeHostSlug, selectedPropertyId]);
 
   return null;
 }

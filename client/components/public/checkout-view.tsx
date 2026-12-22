@@ -150,11 +150,40 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     ? data.bookingHolds.find((item) => item.id === activeAttempt.holdId)
     : undefined;
   const remainingSeconds = useHoldCountdown(hold?.expiresAt);
-  const holdExpired =
-    !hold ||
-    hold.status !== "active" ||
-    remainingSeconds <= 0 ||
-    activeAttempt?.status !== "PENDING_PAYMENT";
+  const holdState: "active" | "cancelled" | "failed" | "expired" =
+    hold?.status === "active" &&
+    remainingSeconds > 0 &&
+    activeAttempt?.status === "PENDING_PAYMENT"
+      ? "active"
+      : activeAttempt?.status === "CANCELLED" || hold?.status === "released"
+        ? "cancelled"
+        : activeAttempt?.status === "PAYMENT_FAILED"
+          ? "failed"
+          : "expired";
+  const holdInactive = holdState !== "active";
+  const holdBannerCopy = {
+    cancelled: {
+      badgeTone: "neutral" as const,
+      badge: "Hold released",
+      boxClass: "border-line bg-canvas/60",
+      heading: "Booking cancelled",
+      body: "No payment has been taken. Your room hold has been released. Start again whenever you are ready.",
+    },
+    failed: {
+      badgeTone: "danger" as const,
+      badge: "Payment failed",
+      boxClass: "border-danger/25 bg-danger/6",
+      heading: "Payment could not be completed",
+      body: "No payment has been taken for this session. Start again to check the room and try paying again.",
+    },
+    expired: {
+      badgeTone: "danger" as const,
+      badge: "Hold expired",
+      boxClass: "border-danger/25 bg-danger/6",
+      heading: "Your room hold has expired",
+      body: "No payment has been taken for this session. Start again to check the room and create a fresh hold.",
+    },
+  };
 
   useEffect(() => {
     if (!activeAttempt) {
@@ -304,7 +333,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   };
 
   const pay = async (outcome: "success" | "failure" | "cancelled") => {
-    if (!activeAttempt || payingRef.current || holdExpired) {
+    if (!activeAttempt || payingRef.current || holdInactive) {
       return;
     }
     payingRef.current = true;
@@ -683,43 +712,58 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
               <Card>
                 <CardHeader>
                   <CardTitle>Payment</CardTitle>
-                  <Badge tone={holdExpired ? "danger" : "success"}>
+                  <Badge
+                    tone={
+                      holdState === "active"
+                        ? "success"
+                        : holdBannerCopy[holdState].badgeTone
+                    }
+                  >
                     <Clock3 className="size-3" aria-hidden />
-                    {holdExpired
-                      ? "Hold expired"
-                      : `${formatCountdown(remainingSeconds)} remaining`}
+                    {holdState === "active"
+                      ? `${formatCountdown(remainingSeconds)} remaining`
+                      : holdBannerCopy[holdState].badge}
                   </Badge>
                 </CardHeader>
                 <CardBody className="space-y-4">
                   <div
                     className={`rounded-card border p-4 ${
-                      holdExpired
-                        ? "border-danger/25 bg-danger/6"
-                        : "border-line bg-canvas/60"
+                      holdState === "active"
+                        ? "border-line bg-canvas/60"
+                        : holdBannerCopy[holdState].boxClass
                     }`}
-                    role="timer"
-                    aria-label="Room hold countdown"
+                    role={holdState === "active" ? "timer" : "status"}
+                    aria-label={
+                      holdState === "active"
+                        ? "Room hold countdown"
+                        : holdBannerCopy[holdState].badge
+                    }
                   >
                     <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      {holdExpired ? (
-                        <CircleAlert
-                          className="size-4 text-danger"
-                          aria-hidden
-                        />
-                      ) : (
+                      {holdState === "active" ? (
                         <CircleCheck
                           className="size-4 text-success"
                           aria-hidden
                         />
+                      ) : holdState === "cancelled" ? (
+                        <CircleAlert
+                          className="size-4 text-muted"
+                          aria-hidden
+                        />
+                      ) : (
+                        <CircleAlert
+                          className="size-4 text-danger"
+                          aria-hidden
+                        />
                       )}
-                      {holdExpired
-                        ? "Your room hold has expired"
-                        : "Your room is held while you pay"}
+                      {holdState === "active"
+                        ? "Your room is held while you pay"
+                        : holdBannerCopy[holdState].heading}
                     </p>
                     <p className="mt-1 text-xs leading-5 text-muted">
-                      {holdExpired
-                        ? "No payment has been taken for this session. Start again to check the room and create a fresh hold."
-                        : `Held until ${hold ? formatDateTime(hold.expiresAt) : "—"}. Complete payment before the hold expires.`}
+                      {holdState === "active"
+                        ? `Held until ${hold ? formatDateTime(hold.expiresAt) : "—"}. Complete payment before the hold expires.`
+                        : holdBannerCopy[holdState].body}
                     </p>
                   </div>
 
@@ -748,7 +792,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                     </div>
                   </div>
 
-                  {holdExpired ? (
+                  {holdInactive ? (
                     <Button
                       variant="primary"
                       size="lg"

@@ -285,7 +285,7 @@ export function SpacesCarouselSection({
     <section
       ref={sectionRef}
       aria-label="Property highlights"
-      className="relative isolate flex min-h-svh flex-col justify-between overflow-hidden border-y border-line bg-canvas pt-24 pb-12 sm:pt-28 sm:pb-14 lg:h-svh"
+      className="relative isolate flex min-h-svh flex-col justify-between overflow-x-clip border-y border-line bg-canvas pt-24 pb-12 sm:pt-28 sm:pb-14"
     >
       <div
         aria-hidden="true"
@@ -411,7 +411,7 @@ export function SpacesCarouselSection({
           ref={stageRef}
           aria-roledescription="carousel"
           aria-label="Property highlights carousel"
-          className="relative flex h-56 w-full overflow-hidden select-none sm:h-64 md:h-72"
+          className="relative flex h-56 w-full overflow-x-clip select-none sm:h-64 md:h-72"
         >
           <motion.div
             onPointerDown={handlePointerDown}
@@ -507,19 +507,19 @@ export function SpacesCarouselSection({
         <div
           aria-live={autoPlayActive ? "off" : "polite"}
           aria-atomic="true"
-          className="mx-auto mt-3 flex max-w-lg flex-col items-center justify-center px-6 text-center"
+          className="mx-auto mt-3 flex w-full max-w-lg flex-col items-center justify-center px-4 text-center sm:px-6"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:gap-3">
             <button
               type="button"
               onClick={() => stepBy(-1)}
               onKeyDown={handleKeyDown}
               aria-label="Previous property"
-              className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
             >
               <ChevronLeft className="size-4" aria-hidden />
             </button>
-            <span className="min-w-48 font-brand text-xs font-semibold tracking-[0.14em] text-rose-ink uppercase">
+            <span className="min-w-0 flex-1 font-brand text-xs font-semibold tracking-[0.14em] text-rose-ink uppercase sm:min-w-48 sm:flex-none">
               {activeSlide?.category}
             </span>
             <button
@@ -527,7 +527,7 @@ export function SpacesCarouselSection({
               onClick={() => stepBy(1)}
               onKeyDown={handleKeyDown}
               aria-label="Next property"
-              className="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
             >
               <ChevronRight className="size-4" aria-hidden />
             </button>

@@ -36,7 +36,7 @@ import {
   Search,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 const statusTabs = [
   { value: "all", label: "All" },
@@ -53,6 +53,8 @@ export function CheckOutView() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const checkoutInFlightRef = useRef(false);
 
   const rows = useMemo(() => {
     const matches = filterReservations(data, {
@@ -302,7 +304,14 @@ export function CheckOutView() {
                 <Button
                   variant="primary"
                   size="sm"
+                  loading={checkingOut}
+                  disabled={checkingOut}
                   onClick={() => {
+                    if (checkoutInFlightRef.current) {
+                      return;
+                    }
+                    checkoutInFlightRef.current = true;
+                    setCheckingOut(true);
                     void completeCheckout(selected.reservation.id)
                       .then(() => {
                         toast.success("Check-out completed", {
@@ -316,6 +325,10 @@ export function CheckOutView() {
                             "Try again shortly.",
                           ),
                         });
+                      })
+                      .finally(() => {
+                        checkoutInFlightRef.current = false;
+                        setCheckingOut(false);
                       });
                   }}
                 >

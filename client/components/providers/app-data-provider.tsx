@@ -4,7 +4,7 @@ import { apiErrorStatus, userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
-import { organizationSlug } from "@/services/http/organization-headers";
+import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import { httpGetPublicCatalog } from "@/services/http/public-catalog-api";
 import {
   emptyAppData,
@@ -161,6 +161,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const today = useToday();
   const hydrationMode = useWorkspaceHydrationMode();
+  const activeHostSlug = useActiveOrganizationSlug();
 
   const loadWorkspaceData = useCallback(async () => {
     if (hydrationMode === "empty") {
@@ -179,8 +180,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         throw error;
       }
     }
-    return httpGetPublicCatalog(organizationSlug());
-  }, [hydrationMode]);
+    return httpGetPublicCatalog(activeHostSlug);
+  }, [activeHostSlug, hydrationMode]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     try {
@@ -198,6 +199,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
     const init = async () => {
       setReady(false);
+      // Clear the previous tenant's rows immediately so Host A data never
+      // flashes while Host B's snapshot is loading.
+      dispatch({ type: "hydrate", data: emptyAppData() });
       try {
         const snapshot = await loadWorkspaceData();
         if (!cancelled) {
