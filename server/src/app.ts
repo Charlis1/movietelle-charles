@@ -86,6 +86,22 @@ app.use(
     res: express.Response,
     _next: express.NextFunction,
   ) => {
+    const status =
+      typeof (error as { status?: unknown })?.status === "number"
+        ? (error as { status: number }).status
+        : typeof (error as { statusCode?: unknown })?.statusCode === "number"
+          ? (error as { statusCode: number }).statusCode
+          : 500;
+
+    if (status >= 400 && status < 500) {
+      const message =
+        status === 413 ? "Request body is too large." : "Invalid request body.";
+      if (!res.headersSent) {
+        res.status(status).json({ error: { message } });
+      }
+      return;
+    }
+
     console.error("request failed", error);
     if (!res.headersSent) {
       res.status(500).json({ error: { message: "Internal server error." } });
