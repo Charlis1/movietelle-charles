@@ -2,6 +2,7 @@ import { pool } from "../db.js";
 
 export type StaffReservationRow = {
   reservation_id: string;
+  reservation_token: string;
   reservation_payload: Record<string, unknown>;
   booking_status: string;
   operational_status: string;
@@ -19,6 +20,7 @@ export async function loadStaffReservation(
   const result = await pool.query<StaffReservationRow>(
     `SELECT
        r.id AS reservation_id,
+       r.token AS reservation_token,
        r.payload AS reservation_payload,
        r.booking_status,
        r.operational_status,

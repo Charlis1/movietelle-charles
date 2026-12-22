@@ -14,7 +14,10 @@ import {
   evaluateAccessEligibility,
   loadPropertyPayload,
 } from "../staff/access-eligibility.js";
-import { createRegistrationDownloadUrl } from "../storage.js";
+import {
+  createRegistrationDownloadUrl,
+  isRegistrationDocumentKeyForToken,
+} from "../storage.js";
 import { isReservationExpired } from "./booking-errors.js";
 
 export const staffReservationsRouter = Router();
@@ -498,7 +501,20 @@ staffReservationsRouter.get(
         identification.documentName.length > 0
           ? identification.documentName
           : "guest-id";
-      const downloadUrl = await createRegistrationDownloadUrl(documentKey);
+      if (
+        !isRegistrationDocumentKeyForToken(
+          documentKey,
+          row.reservation_token,
+        )
+      ) {
+        return res
+          .status(404)
+          .json(staffError("No uploaded ID document for this registration."));
+      }
+      const downloadUrl = await createRegistrationDownloadUrl(
+        documentKey,
+        row.reservation_token,
+      );
       return res.json({ downloadUrl, documentName });
     } catch (error) {
       console.error("staff id-document download failed", error);

@@ -32,10 +32,23 @@ export function isRegistrationDocumentKey(key: string): boolean {
   );
 }
 
+/** A key is only valid for the reservation token it was issued under. */
+export function isRegistrationDocumentKeyForToken(
+  key: string,
+  token: string,
+): boolean {
+  return (
+    Boolean(token) &&
+    isRegistrationDocumentKey(key) &&
+    key.startsWith(`registrations/${token}/`)
+  );
+}
+
 export async function createRegistrationDownloadUrl(
   key: string,
+  token: string,
 ): Promise<string> {
-  if (!isRegistrationDocumentKey(key)) {
+  if (!isRegistrationDocumentKeyForToken(key, token)) {
     throw new Error("Invalid registration document key.");
   }
   const command = new GetObjectCommand({
