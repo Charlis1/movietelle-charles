@@ -31,8 +31,9 @@ caller's membership in it.
 - **Invites:** a pending invite is claimed on the first authorized request,
   but only when the JWT's `emailVerified` is true (see below).
 - **Platform admins:** `PLATFORM_ADMIN_USER_IDS` (comma-separated Neon Auth user
-  IDs) may operate on any host workspace, including the platform listing review
-  desk. Leave it empty outside platform operations.
+  IDs) may use the cross-host platform listing review desk. They still need an
+  organization membership to open a host workspace. Leave it empty outside
+  platform operations.
 
 ## Trusted domains (Neon Auth)
 

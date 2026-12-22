@@ -509,8 +509,9 @@ browser before a source change was made.
 Current limitations:
 
 - Auth is staff-only and required (Neon Auth JWT + organization membership).
-  Roles are `owner`, `admin`, and `staff`; `PLATFORM_ADMIN_USER_IDS` grants
-  cross-tenant platform access. There is no end-user login for guests.
+  Roles are `owner`, `admin`, and `staff`. `PLATFORM_ADMIN_USER_IDS` gates the
+  platform listing-review desk, but tenant routes still require membership.
+  There is no end-user login for guests.
 - No real payment processing, smart locks, or transactional notifications.
 - `autoReleaseAccess` is a saved preference with no automation behind it.
 - Bulk operations are not implemented; some list views still rely on the full
@@ -969,7 +970,8 @@ app into a multi-tenant host marketplace.
   `requireOrganizationMembership` → `requireOrganizationRole`. Pending invites
   are applied on first authorized request only for verified emails.
 - Platform administrators are an env allowlist (`PLATFORM_ADMIN_USER_IDS`), not a
-  database role, and may operate across tenants.
+  database role, and use the cross-host listing review desk. They still need an
+  organization membership for tenant-scoped routes.
 
 ### V.2 Host-scoped staff desks
 

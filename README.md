@@ -213,8 +213,9 @@ consistent 4px spacing rhythm.
   storefront path, or the default `DEFAULT_ORGANIZATION_SLUG`).
 - Admin requests must hold an `organization_members` row with role `owner`,
   `admin`, or `staff` (ranked in that order). Invites are claimed on first
-  authorized request and require a verified email. `PLATFORM_ADMIN_USER_IDS`
-  grants cross-tenant platform access.
+  authorized request and require a verified email. Platform admins
+  (`PLATFORM_ADMIN_USER_IDS`) review listings across hosts; organization-scoped
+  routes still require membership.
 - Host workspaces are reached at `/hosts/[slug]/…`. The legacy paths
   (`/dashboard`, `/reservations`, `/admin/check-in`, etc.) redirect to the
   user's only membership or a workspace picker, and the header switcher moves
