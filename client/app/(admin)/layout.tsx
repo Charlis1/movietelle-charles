@@ -2,6 +2,7 @@ import { AdminShell } from "@/components/layout/admin/admin-shell";
 import { PropertyProvider } from "@/components/providers/property-provider";
 import { WorkspaceProviders } from "@/components/providers/workspace-providers";
 import { getNeonAuth } from "@/lib/auth/server";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 // The session check must block this segment: rendering the staff workspace
@@ -14,6 +15,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Reading cookies requires a dynamic request. Without this, Next still
+  // attempts to prerender the segment and logs cookies() rejections.
+  await connection();
+
   const auth = getNeonAuth();
   if (!auth) {
     redirect("/auth/sign-in");
