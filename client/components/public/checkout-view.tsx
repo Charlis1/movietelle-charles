@@ -96,6 +96,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     "success" | "failure" | "cancelled" | null
   >(null);
   const payingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const checkIn = params.get("checkIn") || (today ? addDays(today, 1) : "");
   const checkOut = params.get("checkOut") || (today ? addDays(today, 3) : "");
@@ -267,33 +268,37 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
 
   const onSubmit = async (values: CheckoutValues) => {
     setPaymentError("");
-    const result = await beginBookingCheckout({
-      roomTypeId,
-      checkIn,
-      checkOut,
-      adults,
-      children,
-      guest: {
-        fullName: values.fullName,
-        email: values.email,
-        phone: values.phone,
-        address: values.address,
-        city: values.city,
-        country: values.country,
-      },
-      additionalGuests: values.additionalGuests
-        .split("\n")
-        .map((name) => name.trim())
-        .filter(Boolean),
-      specialRequests: values.specialRequests.trim(),
-      paymentOption: values.paymentOption,
-      method: values.method,
-    });
-    if (!result.ok) {
-      setPaymentError(result.message);
-      return;
+    try {
+      const result = await beginBookingCheckout({
+        roomTypeId,
+        checkIn,
+        checkOut,
+        adults,
+        children,
+        guest: {
+          fullName: values.fullName,
+          email: values.email,
+          phone: values.phone,
+          address: values.address,
+          city: values.city,
+          country: values.country,
+        },
+        additionalGuests: values.additionalGuests
+          .split("\n")
+          .map((name) => name.trim())
+          .filter(Boolean),
+        specialRequests: values.specialRequests.trim(),
+        paymentOption: values.paymentOption,
+        method: values.method,
+      });
+      if (!result.ok) {
+        setPaymentError(result.message);
+        return;
+      }
+      setCreatedAttemptId(result.attempt.id);
+    } finally {
+      setSubmitting(false);
     }
-    setCreatedAttemptId(result.attempt.id);
   };
 
   const pay = async (outcome: "success" | "failure" | "cancelled") => {
@@ -391,7 +396,17 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
           {paymentError ? <Alert tone="danger">{paymentError}</Alert> : null}
 
           {!activeAttempt ? (
-            <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+            <form
+              onSubmitCapture={(event) => {
+                if (submitting) {
+                  event.preventDefault();
+                  return;
+                }
+                setSubmitting(true);
+              }}
+              onSubmit={form.handleSubmit(onSubmit, () => setSubmitting(false))}
+              noValidate
+            >
               <div className="space-y-5">
                 <Card>
                   <CardHeader>
@@ -587,7 +602,13 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                         ))}
                       </Select>
                     </Field>
-                    <Button type="submit" variant="primary" size="lg" fullWidth>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      loading={submitting}
+                    >
                       Continue to payment
                       <ChevronRight className="size-4" aria-hidden />
                     </Button>
