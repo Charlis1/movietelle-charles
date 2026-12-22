@@ -1,12 +1,12 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
+import { parseBeginBookingInput } from "../booking/begin-input.js";
 import {
   beginPublicBooking,
   getPublicBookingConfirmation,
   processPublicBookingPayment,
   releasePublicHold,
 } from "../booking/checkout-service.js";
-import type { BeginBookingInput } from "../booking/types.js";
 import { buildPublicCatalog } from "../public/build-public-catalog.js";
 import { requireOrganization } from "../tenancy/organization.js";
 
@@ -66,18 +66,13 @@ publicBookingRouter.post(
   "/booking/begin",
   requireOrganization(),
   asyncRoute(async (req, res) => {
-    const body = req.body as Partial<BeginBookingInput>;
-    if (
-      !body.roomTypeId ||
-      !body.checkIn ||
-      !body.checkOut ||
-      !body.guest?.email
-    ) {
-      return res.status(400).json(badRequest("Missing booking details."));
+    const parsed = parseBeginBookingInput(req.body);
+    if (!parsed.ok) {
+      return res.status(400).json(badRequest(parsed.message));
     }
     try {
       const result = await beginPublicBooking(
-        body as BeginBookingInput,
+        parsed.value,
         req.organization!.id,
       );
       if (!result.ok) {

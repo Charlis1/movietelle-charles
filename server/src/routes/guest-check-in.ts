@@ -22,6 +22,40 @@ const allowedUploadTypes = new Set([
 
 export const guestCheckInRouter = Router();
 
+const EDITABLE_REGISTRATION_STATUSES = new Set(["not_started", "in_progress"]);
+const LOCKED_OPERATIONAL_STATUSES = new Set([
+  "under_review",
+  "ready_for_arrival",
+  "checked_in",
+  "checked_out",
+]);
+
+function registrationLifecycleStatus(row: {
+  reservation_payload: Record<string, unknown>;
+  registration_payload: Record<string, unknown> | null;
+}): string {
+  const fromReservation = row.reservation_payload.registrationStatus;
+  if (typeof fromReservation === "string" && fromReservation) {
+    return fromReservation;
+  }
+  const fromRegistration = row.registration_payload?.status;
+  if (typeof fromRegistration === "string" && fromRegistration) {
+    return fromRegistration;
+  }
+  return "not_started";
+}
+
+function registrationIsEditable(row: {
+  reservation_payload: Record<string, unknown>;
+  registration_payload: Record<string, unknown> | null;
+  operational_status: string;
+}): boolean {
+  return (
+    EDITABLE_REGISTRATION_STATUSES.has(registrationLifecycleStatus(row)) &&
+    !LOCKED_OPERATIONAL_STATUSES.has(row.operational_status)
+  );
+}
+
 guestCheckInRouter.get(
   "/check-in/:token",
   asyncRoute(async (req, res) => {
@@ -114,6 +148,17 @@ guestCheckInRouter.post(
         return res
           .status(410)
           .json(bookingError("expired", bookingErrorMessages.expired));
+      }
+
+      if (!registrationIsEditable(row)) {
+        return res
+          .status(409)
+          .json(
+            bookingError(
+              "invalid",
+              "This registration can no longer be changed. Contact the property for help.",
+            ),
+          );
       }
 
       if (registration.reservationId !== row.reservation_id) {
