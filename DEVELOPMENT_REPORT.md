@@ -865,3 +865,67 @@ commissions, and payouts were intentionally out of scope.
 - Migration inventory suites were not re-run after this change set (no
   migrations changed), and the full suite remains dependent on a reachable
   shared database.
+
+## U. Booking reliability and guest isolation milestone (14)
+
+Date: 22 December 2026. Focus: idempotent booking-attempt finalization,
+tenant-owned guest profiles, and verified-email invite acceptance. Payments,
+commissions, and payouts were out of scope.
+
+### U.1 Booking attempt finalization
+
+- **Atomic claim:** `booking_attempts` is claimed with a conditional
+  `UPDATE ... WHERE status = 'PENDING_PAYMENT'` before simulated payment. The
+  claim writes `paymentState = 'PROCESSING'`, `processingStartedAt`, and a
+  unique `processingToken`.
+- **Guarded finalization:** success, failure, expiry, and inventory-conflict
+  writes are conditional on the processing token. A superseded request rolls
+  back its reservation/hold conversion instead of overwriting a committed
+  booking.
+- **Retries:** an attempt already confirmed returns the original reservation
+  and confirmation token; a retry cannot create a second reservation.
+- **Stuck processing:** a claim older than two minutes is reclaimable after a
+  crash. A fresh claim returns `409` so the same attempt cannot be paid twice.
+
+### U.2 Tenant-owned guest profiles
+
+- Migration `018_guest_organization_ownership` adds `guests.organization_id`,
+  assigns legacy rows, duplicates guests shared by multiple organizations, and
+  moves each organization's reservations and `guestId` payload references to
+  its own copy.
+- A `reservations` trigger rejects any guest/property organization mismatch.
+- Admin guest upserts, checkout guest writes, registration profile updates,
+  snapshot and list queries, check-in lookup, booking verification, and
+  confirmation lookup all enforce the same organization relationship.
+- Same-email guests booked with two hosts now resolve to two independent rows.
+
+### U.3 Verified-email invites
+
+- Neon Auth JWT user claims include Better Auth's `emailVerified`. The API now
+  reads that claim into `VerifiedAdminUser`.
+- Pending organization invites are applied only when `emailVerified === true`.
+  Unverified users keep existing memberships but cannot claim new invites.
+- `docs/PRODUCTION_AUTH.md` documents the requirement and SMTP dependency.
+
+### U.4 Verification
+
+- `npm run lint`, `npm run format:check`, and `npm run typecheck` pass.
+- Unit suite: 18 pass.
+- HTTP integration suites, run individually against the configured Neon
+  database: guest booking 14/14, organization team 6/6, tenancy security 20/20
+  (one transient `ECONNRESET` re-ran successfully), staff lifecycle 8/8, room
+  stay locks 4/4, resource ownership 4/4, migration inventory compat 4/4,
+  migration inventory recovery 2/2.
+- Migration 018 applied successfully to the configured database, including
+  legacy guest rows without reservations.
+
+### U.5 Remaining risks
+
+- The two-minute stale-claim window is a liveness tradeoff. A real payment
+  provider also needs an idempotency key; the simulated provider has none.
+- Legacy guests with no reservation were assigned to the default or first
+  organization and may need operator re-homing.
+- Invite acceptance trusts the primary email and `emailVerified` claim in the
+  JWT; multi-email accounts are not considered.
+- The full `npm run check` still depends on a reachable shared database and can
+  fail on transient Neon connection resets.

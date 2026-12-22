@@ -1,7 +1,7 @@
 # Development status
 
-Last updated: 22 December 2026 — backend security, inventory, and validation
-hardening (milestone 13)
+Last updated: 22 December 2026 — booking idempotency, tenant-owned guest
+profiles, verified-email invites (milestone 14)
 
 ## Current state
 
@@ -114,7 +114,7 @@ Verification (milestone 13):
   integration run hit a transient Neon `read ETIMEDOUT`; the same suites pass
   when run individually.
 
-Remaining backend risks (not addressed here):
+Remaining backend risks after milestone 13:
 
 - Concurrent payment finalization for one booking attempt is not fully
   idempotent; an attempt left in `PROCESSING` can require operator cleanup.
@@ -124,6 +124,58 @@ Remaining backend risks (not addressed here):
   email verification semantics.
 - In-memory availability checks before the lock insert remain advisory; the
   exclusion constraint is the authoritative guard.
+
+Delivered in milestone 14 (22 December 2026) — booking reliability and guest
+isolation:
+
+- **Idempotent attempt finalization:** `processPublicBookingPayment` atomically
+  claims an attempt with a processing token before simulating payment. Result
+  writes are guarded by that token, so concurrent or retried requests cannot
+  overwrite a committed booking. Successful retries return the original
+  reservation and confirmation token.
+- **Stuck `PROCESSING` recovery:** a claim older than two minutes is
+  reclaimable after a crash; a fresh claim returns `409` instead of paying
+  twice. A superseded request rolls back its inventory conversion.
+- **Tenant-owned guests:** migration `018_guest_organization_ownership` adds
+  `guests.organization_id`, duplicates formerly shared guests per organization
+  (moving each organization's reservations and payload references), and adds a
+  trigger requiring a reservation's guest to belong to the property's
+  organization.
+- **Scoped guest reads/writes:** admin guest upserts, checkout guest writes,
+  registration profile updates, snapshots, lists, check-in lookup, booking
+  verification, and confirmation lookup all enforce the guest/property
+  organization relationship.
+- **Verified-email invites:** invite acceptance uses the Better Auth/Neon Auth
+  `emailVerified` JWT claim; unverified emails cannot accept a pending invite,
+  while already-verified members keep normal access.
+- **Regression coverage:** concurrent payment, stale/fresh `PROCESSING`,
+  idempotent retry, same-email guests across organizations, guest-organization
+  ownership, and unverified/verified invite acceptance.
+
+Verification (milestone 14):
+
+- `npm run lint`, `npm run format:check`, and `npm run typecheck` pass.
+- Unit suite: 18 pass.
+- Integration suites run individually against the configured Neon database:
+  guest booking (14), organization team (6), tenancy security (20; one
+  transient `ECONNRESET` on the first run passed on re-run), staff lifecycle
+  (8), room stay locks (4), resource ownership (4), migration inventory compat
+  (4), migration inventory recovery (2) — all pass.
+- Migration `018_guest_organization_ownership` applied successfully to the
+  configured database (including legacy guests without reservations).
+
+Remaining backend risks after milestone 14:
+
+- The two-minute processing timeout is a liveness tradeoff: a genuinely slow
+  request can be superseded, though the processing-token guard prevents two
+  finalizations. A real payment provider would also need its own idempotency
+  key.
+- Legacy guests with no reservation were assigned to the default (or first)
+  organization during migration; an operator may need to re-home them.
+- Invite acceptance trusts the primary email and `emailVerified` claim in the
+  JWT; multi-email accounts are not considered.
+- The full `npm run check` remains dependent on a reachable shared database and
+  can fail on transient Neon connection resets.
 
 Still partial:
 
