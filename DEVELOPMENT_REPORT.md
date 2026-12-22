@@ -794,3 +794,74 @@ Client: `admin-lists-api.ts`, `useServerList`, reservations **Edit stay** dialog
   URLs.
 - Shared `DataEmptyState` / `ListErrorState` / `StatCardGroup`; overlays
   portaled to `document.body`.
+
+## T. Backend hardening milestone (13)
+
+Date: 22 December 2026. Focus: authentication/authorization and tenant
+isolation, booking/inventory concurrency, transaction integrity, input
+validation, error handling, and HTTP integration coverage. Payments,
+commissions, and payouts were intentionally out of scope.
+
+### T.1 Tenant isolation and authorization
+
+- **Room writes:** `PUT /api/admin/rooms/:id` upserted on `id` without an
+  organization predicate on the conflict branch, so a host admin who supplied
+  their own property/room-type IDs could take over another host's room row.
+  The conflict update is now restricted to `rooms.property_id =
+  EXCLUDED.property_id` (and the insert already requires the property to belong
+  to the caller's organization). Covered by a cross-tenant HTTP case.
+- **Team management:** `PATCH`/`DELETE /api/admin/organization/members/:userId`
+  previously let any admin demote or remove an owner or another admin.
+  `canManageMember` now requires an owner to manage owner/admin rows; admins
+  keep staff management. The last-owner guard remains.
+
+### T.2 Booking, inventory, and transaction integrity
+
+- **Stay edits:** `PATCH /api/admin/reservations/:id` now writes the reservation
+  row and its `room_stay_locks` reservation lock inside one transaction via
+  `syncReservationStayLock`. Cancelling or expiring a stay releases the lock,
+  reassigning dates/room refreshes it, and an exclusion-constraint conflict
+  rolls back with `409` instead of leaving stale or missing inventory locks.
+- **Advisory checks:** snapshot availability checks still run first for
+  friendly errors; the Postgres exclusion constraint is the authoritative
+  concurrency guard.
+
+### T.3 Guest lifecycle and input validation
+
+- **Registration:** `POST /api/guest/check-in/:token/registration` rejects
+  edits once the registration is `submitted`, `under_review`, or `approved`, or
+  the stay is past arrival (`409`), preventing a guest token from resetting
+  staff-reviewed state. Staff rejection sets `in_progress`, which remains
+  editable.
+- **Public booking:** `parseBeginBookingInput` validates adults/children as
+  bounded integers, guest name and email, payment option/method, additional
+  guest names, special-request length, and overall guest caps before pricing,
+  inventory, or persistence.
+
+### T.4 Error handling
+
+- The Express error middleware maps body-parser `4xx` failures to `400`
+  (`413` for oversized bodies) instead of logging them as `500`. Genuine server
+  errors still return a generic `500`.
+
+### T.5 Verification
+
+- `npm run lint`, `npm run format:check`, and `npm run typecheck` pass.
+- Unit tests: 18 pass, including the new `parseBeginBookingInput` cases.
+- HTTP integration suites, run individually against the configured Neon
+  database: tenancy security 20/20, organization team 5/5, guest booking 10/10,
+  staff lifecycle 8/8, room stay locks 4/4, resource ownership 3/3.
+- The full `npm run check` (which also runs the DB suite) hit a transient Neon
+  `read ETIMEDOUT`; the affected suites passed individually afterwards.
+
+### T.6 Remaining risks
+
+- Concurrent finalization of one booking attempt is not fully idempotent, and
+  an attempt stuck in `PROCESSING` needs operator cleanup.
+- `guests` rows are shared across organizations, so profile fields can be
+  overwritten by any host linked to that guest.
+- Invite acceptance trusts the email in the verified JWT; Neon Auth email
+  verification semantics are assumed.
+- Migration inventory suites were not re-run after this change set (no
+  migrations changed), and the full suite remains dependent on a reachable
+  shared database.

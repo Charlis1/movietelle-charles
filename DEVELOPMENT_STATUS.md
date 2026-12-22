@@ -1,8 +1,7 @@
 # Development status
 
-Last updated: 20 December 2026 — Postgres-only snapshot, Blush Atelier public
-brand, booking/availability fixes, shared empty/error states, tooling docs
-(`56a313b`…`abbf85f`)
+Last updated: 22 December 2026 — backend security, inventory, and validation
+hardening (milestone 13)
 
 ## Current state
 
@@ -78,6 +77,53 @@ Delivered in milestone 12 (commits `56a313b`…`abbf85f`):
   `/check-in`).
 - **Tooling/docs:** `CONTRIBUTING.md`, workspace `oxlint` configs +
   `oxlint.base.json`, `AGENTS.md` commit notes.
+
+Delivered in milestone 13 (22 December 2026) — backend hardening:
+
+- **Tenant isolation:** `PUT /api/admin/rooms/:id` can no longer reassign a
+  room owned by another host; the conflict update is constrained to the same
+  property/organization.
+- **Team authorization:** admins can no longer demote or remove owners or peer
+  admins through `/api/admin/organization/members/:userId`; only owners manage
+  owner/admin rows, while admins keep staff management.
+- **Inventory integrity:** `PATCH /api/admin/reservations/:id` now persists the
+  stay and its `room_stay_locks` reservation lock in one transaction, releases
+  the lock on cancellation/expiry, and returns `409` if another active stay or
+  hold occupies the dates.
+- **Registration lifecycle:** guest registration submissions are rejected with
+  `409` once a registration is submitted, under review, approved, or the stay
+  is past arrival, so a guest token cannot reset staff-reviewed state.
+- **Input validation:** `POST /api/public/booking/begin` validates guest counts,
+  guest name/email, payment option/method, additional guests, and request-size
+  caps before pricing or inventory writes.
+- **Error handling:** malformed JSON bodies return `400` (and oversized bodies
+  `413`) instead of a generic `500`.
+- **Test coverage:** unit tests for booking input parsing; HTTP integration
+  cases for cross-tenant room writes, team-role escalation, registration
+  re-submission, malformed JSON, and reservation lock synchronization.
+
+Verification (milestone 13):
+
+- `npm run lint`, `npm run format:check`, `npm run typecheck` — pass.
+- Unit suite (`begin-input`, `with-transaction`, `http-test-auth`,
+  `filter-snapshot-for-role`, `resource-ownership`, `roles`) — 18 pass.
+- HTTP integration suites run individually against the configured Neon
+  database: tenancy security (20), organization team (5), guest booking (10),
+  staff lifecycle (8), room stay locks (4), resource ownership (3) — all pass.
+- Full `npm run check` was not completed in this session: its embedded
+  integration run hit a transient Neon `read ETIMEDOUT`; the same suites pass
+  when run individually.
+
+Remaining backend risks (not addressed here):
+
+- Concurrent payment finalization for one booking attempt is not fully
+  idempotent; an attempt left in `PROCESSING` can require operator cleanup.
+- Guest rows are global across organizations; a guest linked to two hosts can
+  have shared profile fields overwritten by either host.
+- Invite acceptance matches the verified JWT email; it relies on Neon Auth
+  email verification semantics.
+- In-memory availability checks before the lock insert remain advisory; the
+  exclusion constraint is the authoritative guard.
 
 Still partial:
 
