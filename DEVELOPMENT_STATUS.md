@@ -1,7 +1,8 @@
 # Development status
 
-Last updated: 22 December 2026 — booking idempotency, tenant-owned guest
-profiles, verified-email invites (milestone 14)
+Last updated: 22 December 2026 — host marketplace platform, booking
+idempotency, tenant-owned guest profiles, verified-email invites (milestone 14),
+and session-gated staff workspace (milestone 15)
 
 ## Current state
 
@@ -77,6 +78,34 @@ Delivered in milestone 12 (commits `56a313b`…`abbf85f`):
   `/check-in`).
 - **Tooling/docs:** `CONTRIBUTING.md`, workspace `oxlint` configs +
   `oxlint.base.json`, `AGENTS.md` commit notes.
+
+Delivered on 21 December 2026 (between the milestone 12 and 13 documentation
+passes) — host platform, marketplace, and multi-tenancy:
+
+- **Organizations and memberships:** migrations `007`–`008` add organizations,
+  property ownership, and `organization_members` with `owner`/`admin`/`staff`
+  roles; `017` adds email invites. Requests resolve a tenant from
+  `X-Organization-Slug` (or `DEFAULT_ORGANIZATION_SLUG`) and enforce membership
+  plus a minimum role. `PLATFORM_ADMIN_USER_IDS` grants cross-tenant platform
+  access.
+- **Host-scoped desks:** `/hosts/[slug]/…` renders the full operator workspace
+  (dashboard, reservations, check-in/out, calendar, properties, rooms, guests,
+  payments, settings). Legacy global paths redirect to the user’s membership or
+  a workspace picker, and the header has a workspace switcher.
+- **Marketplace and storefronts:** public `/explore` host directory and
+  cross-host search, `/hosts/[slug]` storefront, and self-serve
+  `/become-a-host` onboarding.
+- **Listing workflow:** hosts are `pending`/`approved`/`rejected`; properties add
+  `draft`. Hosts submit/resubmit properties against a publication-readiness
+  checklist, platform admins approve or reject at `/platform/listings`, and
+  booking checkout enforces that both host and property are approved.
+- **Reviews and trust:** migration `009_host_reviews.sql`, optional guest review
+  at check-out, host rating summaries, and a computed verified-host badge.
+- **Host settings:** brand (name/tagline) editing and team invite/role/remove
+  management.
+- **Coverage:** new HTTP integration suites for tenancy security, organization
+  team, staff lifecycle, guest booking, room stay locks, and resource
+  ownership.
 
 Delivered in milestone 13 (22 December 2026) — backend hardening:
 
@@ -177,6 +206,22 @@ Remaining backend risks after milestone 14:
 - The full `npm run check` remains dependent on a reachable shared database and
   can fail on transient Neon connection resets.
 
+Delivered in milestone 15 (22 December 2026) — session-gated staff workspace:
+
+- **Blocking session check:** `client/app/(admin)/layout.tsx` is an async Server
+  Component with `instant = false`; it requires a Neon Auth session and
+  redirects to `/auth/sign-in`, so protected UI is never flashed before
+  authorization.
+- **Hydration-safe auth UI:** a shared `useMounted` hook (`lib/use-mounted.ts`)
+  keeps the first client render identical to server HTML before swapping in
+  session state. It replaced server-only config checks in the staff header,
+  host onboarding, and staff profile settings.
+- **Workspace-scoped shell:** admin navigation is derived from the active
+  `/hosts/[slug]` workspace base instead of hardcoded global paths.
+
+Verification: committed as `a933061`, `260c792`, `3a6f73e`, and `adf730f`; run
+`npm run check` locally (browser QA is manual).
+
 Still partial:
 
 - Formal assistive-technology audit; bulk staff operations (multi-select desks).
@@ -193,7 +238,7 @@ Verification (milestone 9):
 Automated gate (20 December 2026):
 
 - `npm run check` — pass (client + server lint, Biome format on 223 files,
-  strict typecheck)
+  strict typecheck); it now also runs `npm test` (unit + DB integration suites)
 - `npm run build` — pass when last exercised with API env configured
 
 Historical note: milestone 7 recorded **98 passed / 0 failed** Playwright
@@ -482,6 +527,12 @@ and JWT-gated snapshot (always required).
 12. `refactor` through `docs` — Postgres-only snapshot, brand/public UX, booking
     fixes, shared empty states, Playwright removal, contribution guide
     (`56a313b`…`abbf85f`; see milestone 12 in Current state).
+13. `feat(api)`…`fix(client)` — multi-tenant host platform, marketplace,
+    storefronts, listing review, and host-scoped desks (21 December 2026).
+14. `fix(api)`…`docs` — backend hardening; booking reliability and guest
+    isolation (`see milestone 13/14 in Current state`).
+15. `fix(client)`… — session-gated staff workspace and hydration-safe auth UI
+    (see milestone 15 in Current state).
 
 ## Milestone 12 — production polish (complete)
 
@@ -513,17 +564,18 @@ Verification: `npm run check` pass; manual HTTP smoke with populated Postgres.
 
 ## Verification log
 
-| Check                                              | Result                                                                   |
-| -------------------------------------------------- | ------------------------------------------------------------------------ |
-| `npm run check` (20 December 2026)                 | pass — lint, format:check (223 files), typecheck (both workspaces)       |
-| `npm run typecheck --workspace=@movietelle/client` | pass — strict TypeScript (included in `check`)                           |
-| `npm run lint`                                     | pass — client and server oxlint (included in `check`)                    |
-| `npm run build --workspace=@movietelle/client`     | pass when last run with env configured (auth API routes)                 |
-| `npm run build --workspace=@movietelle/server`     | pass — TypeScript compile                                                |
-| Production HTTP smoke check                        | manual — routes require API + populated Postgres                         |
-| `GET /api/neon/smoke` (deployed branch)            | manual — postgres, auth, storage, functions, AI catalog, realtime        |
-| Guest/staff API (HTTP mode, manual/curl)           | manual — check-in, registration, verify, checkout, snapshot, staff queue |
-| Playwright acceptance (removed in `56a313b`)       | historical — 98 passed / 0 failed before removal (milestone 7)           |
+| Check                                              | Result                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `npm run check` (20 December 2026)                 | pass — lint, format:check (223 files), typecheck (both workspaces)              |
+| `npm run check` (now)                              | includes `npm test`; DB integration suites need `DATABASE_URL` and run serially |
+| `npm run typecheck --workspace=@movietelle/client` | pass — strict TypeScript (included in `check`)                                  |
+| `npm run lint`                                     | pass — client and server oxlint (included in `check`)                           |
+| `npm run build --workspace=@movietelle/client`     | pass when last run with env configured (auth API routes)                        |
+| `npm run build --workspace=@movietelle/server`     | pass — TypeScript compile                                                       |
+| Production HTTP smoke check                        | manual — routes require API + populated Postgres                                |
+| `GET /api/neon/smoke` (deployed branch)            | manual — postgres, auth, storage, functions, AI catalog, realtime               |
+| Guest/staff API (HTTP mode, manual/curl)           | manual — check-in, registration, verify, checkout, snapshot, staff queue        |
+| Playwright acceptance (removed in `56a313b`)       | historical — 98 passed / 0 failed before removal (milestone 7)                  |
 
 Milestone 9+ API verification uses build output and HTTP smoke. Milestone 12
 drops automated browser coverage; use manual QA for desk, lists, and public UX.

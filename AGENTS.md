@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Movietelle is a short-term rental operations platform: public booking website, guest self check-in/check-out, and staff desks. The repo is an **npm workspaces** monorepo (`client` + `server`) with a **Next.js 16** frontend and an **Express + Postgres** API on **Neon** (Auth, object storage, Functions, etc.). The client talks to the API via `NEXT_PUBLIC_API_URL` (default `http://localhost:3001`).
+Movietelle is a multi-tenant short-term rental operations platform: a marketplace and host storefronts, public booking, guest self check-in/check-out, and host/platform staff desks. The repo is an **npm workspaces** monorepo (`client` + `server`) with a **Next.js 16** frontend and an **Express + Postgres** API on **Neon** (Auth, object storage, Functions, etc.). The client talks to the API via `NEXT_PUBLIC_API_URL` (default `http://localhost:3001`).
 
 ## Architecture & Data Flow
 
@@ -12,13 +12,13 @@ Browser (Next.js client)
      AppDataProvider hydrates from GET /api/snapshot and persists desk/guest flows via the API.
 ```
 
-- **Route groups** (`client/app/`): `(public)` booking site, `(guest)` check-in/out, `(admin)` staff workspace. Each uses its own shell under `client/components/layout/{public,guest,admin}/`.
-- **API surface** (`server/src/app.ts`): guest under `/api/guest/*`, admin read `GET /api/snapshot`, paginated `GET /api/admin/lists/*`, admin CRUD `PUT/PATCH /api/admin/*`, staff transitions `/api/staff/reservations/:id/*` (including `approve`, `reject-identity`, `release-access`, `id-document`), diagnostics `GET /api/neon/{config,smoke}`.
+- **Route groups** (`client/app/`): `(public)` booking site plus marketplace explore and host storefronts (`/hosts/[slug]`), `(guest)` check-in/out, `(admin)` staff workspace with host-scoped desks (`/hosts/[slug]/…`) and the platform listing desk (`/platform`). Each uses its own shell under `client/components/layout/{public,guest,admin}/`.
+- **API surface** (`server/src/app.ts`): guest under `/api/guest/*`, public marketplace/catalog under `/api/public/*`, admin read `GET /api/snapshot`, paginated `GET /api/admin/lists/*`, admin CRUD `PUT/PATCH /api/admin/*`, organization/membership routes under `/api/admin/{organizations,organization,memberships,marketplace}/*`, staff transitions `/api/staff/reservations/:id/*` (including `approve`, `reject-identity`, `release-access`, `id-document`), staff profile `/api/admin/staff-profile`, diagnostics `GET /api/neon/{config,smoke}`.
 - **Contract boundary:** `client/services/contracts.ts` defines `MovietelleApi`; `client/services/api.ts` exports `httpMovietelleApi`.
 - **UI state:** `AppDataProvider` (`client/components/providers/app-data-provider.tsx`) owns `AppData` via `applyAction` in `client/services/app-data/store.ts`. It hydrates from `GET /api/snapshot` and persists guest registration/checkout, staff desk actions, booking checkout, and admin CRUD through the API.
 - **Selectors:** `client/services/selectors.ts` (`accessEligibility`, `filterReservations`, enrichment) — prefer these over ad hoc joins in UI.
 - **Staff lifecycle** is mirrored server-side with **409** guards (`server/src/routes/staff-reservations.ts`) matching drawer guards in `reservation-detail-drawer.tsx`.
-- **Auth:** Neon Auth on Next (`client/lib/auth/`, `proxy.ts`) mints JWTs for Express; `requireAdminAuth` in `server/src/middleware/admin-auth.ts` always verifies Bearer JWTs (`iss`/`aud` = auth URL **origin**). API boot calls `validateDeploymentAuth()` in `server/src/admin-auth-config.ts`.
+- **Auth & tenancy:** Neon Auth on Next (`client/lib/auth/`, `proxy.ts`) mints JWTs for Express; `requireAdminAuth` in `server/src/middleware/admin-auth.ts` always verifies Bearer JWTs (`iss`/`aud` = auth URL **origin**). The `(admin)` layout requires a session. Requests then resolve an organization from `X-Organization-Slug` (`requireOrganization`) and check `organization_members` role `owner`/`admin`/`staff` (`requireOrganizationMembership`, `requireOrganizationRole`); `PLATFORM_ADMIN_USER_IDS` bypasses tenant scoping. API boot calls `validateDeploymentAuth()` in `server/src/admin-auth-config.ts`.
 
 ## Key Directories
 
@@ -28,9 +28,10 @@ Browser (Next.js client)
 | `client/components/`     | Client UI: feature views, `ui/` primitives (no shadcn), layouts, providers |
 | `client/services/`       | `contracts.ts`, `app-data/`, `http/`, `booking/`, `selectors.ts`           |
 | `client/types/domain.ts` | Canonical domain types (`AppData`, reservations, registrations)            |
-| `server/src/routes/`     | Express routers (guest, snapshot, staff)                                   |
+| `server/src/routes/`     | Express routers (guest, public, admin, org/membership, staff, snapshot)    |
+| `server/src/tenancy/`    | Organization resolution, membership roles, listing status, ownership       |
 | `server/src/db/`         | Pool, migrations runner, startup `prepare.ts`                              |
-| `server/migrations/`     | SQL schema (`001_*`, `002_*`)                                              |
+| `server/migrations/`     | Numbered SQL schema (`001_*`…`018_*`)                                      |
 | `server/neon.ts`         | Neon IaC — deploy only from `server/`                                      |
 
 ## Development Commands
@@ -76,18 +77,19 @@ curl http://localhost:3001/api/neon/smoke
 
 ## Important Files
 
-| File                                                | Role                                             |
-| --------------------------------------------------- | ------------------------------------------------ |
-| `client/app/layout.tsx`                             | Root layout → `AppProviders`                     |
-| `client/services/api.ts`                            | HTTP API facade                                  |
-| `client/services/http/movietelle-api.ts`            | Express client                                   |
-| `client/components/providers/app-data-provider.tsx` | App data hub                                     |
-| `client/proxy.ts`                                   | Staff route protection when Neon Auth configured |
-| `server/src/index.ts`                               | Server entry: env, migrate, listen               |
-| `server/src/env.ts`                                 | `parseEnv(neon.ts)` typed credentials            |
-| `server/src/middleware/admin-auth.ts`               | Optional JWT gate                                |
-| `package.json` (root)                               | Workspace scripts                                |
-| `client/.env.example` / `server/.env.example`       | Env templates                                    |
+| File                                                | Role                                  |
+| --------------------------------------------------- | ------------------------------------- |
+| `client/app/layout.tsx`                             | Root layout → `AppProviders`          |
+| `client/services/api.ts`                            | HTTP API facade                       |
+| `client/services/http/movietelle-api.ts`            | Express client                        |
+| `client/components/providers/app-data-provider.tsx` | App data hub                          |
+| `client/proxy.ts`                                   | Staff route protection (Neon Auth)    |
+| `server/src/index.ts`                               | Server entry: env, migrate, listen    |
+| `server/src/env.ts`                                 | `parseEnv(neon.ts)` typed credentials |
+| `server/src/middleware/admin-auth.ts`               | Bearer JWT verification               |
+| `server/src/tenancy/membership.ts`                  | Organization resolution + role checks |
+| `package.json` (root)                               | Workspace scripts                     |
+| `client/.env.example` / `server/.env.example`       | Env templates                         |
 
 ## Runtime / Tooling Preferences
 
@@ -95,17 +97,17 @@ curl http://localhost:3001/api/neon/smoke
 - **Client:** Next **16.4.6**, Turbopack dev, `cacheComponents` + `partialPrefetching` in `next.config.ts`.
 - **Server:** TypeScript compile to `server/dist/`; run `node dist/src/index.js`. Env loaded from **`server/.env.local`** only (`load-env.ts`).
 - **Neon CLI:** **Only** under `server/` (`neon.ts`, `.neon`). Never commit `.env.local`.
-- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification).
+- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification). Tenant selection uses `X-Organization-Slug` (`NEXT_PUBLIC_ORGANIZATION_SLUG` / `DEFAULT_ORGANIZATION_SLUG`).
 
 ## Testing & QA
 
-| Layer             | Tool               | Notes                                                         |
-| ----------------- | ------------------ | ------------------------------------------------------------- |
-| Type safety       | `tsc --noEmit`     | Both workspaces                                               |
-| Lint              | oxlint             | Both workspaces                                               |
-| Unit tests        | `node --test`      | Server (`src/**/*.test.ts`)                                    |
-| Integration tests | `node --test`      | Server HTTP/DB suites (`*.integration.test.ts`); need `DATABASE_URL` |
-| API smoke         | Manual / curl      | `GET /api/neon/smoke`, guest/staff routes with server running |
+| Layer             | Tool           | Notes                                                                |
+| ----------------- | -------------- | -------------------------------------------------------------------- |
+| Type safety       | `tsc --noEmit` | Both workspaces                                                      |
+| Lint              | oxlint         | Both workspaces                                                      |
+| Unit tests        | `node --test`  | Server (`src/**/*.test.ts`)                                          |
+| Integration tests | `node --test`  | Server HTTP/DB suites (`*.integration.test.ts`); need `DATABASE_URL` |
+| API smoke         | Manual / curl  | `GET /api/neon/smoke`, guest/staff routes with server running        |
 
 - **No** Jest/Vitest/Playwright suite. **`npm run check`** (which includes `npm test`) is the automated gate; browser QA is manual/local (no GitHub Actions in repo). Integration tests run serially against the configured Neon database and fail fast without `DATABASE_URL`.
 

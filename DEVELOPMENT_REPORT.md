@@ -1,15 +1,19 @@
 # Development report
 
-Date: 20 December 2026  
-Status: Neon-backed Express API with HTTP-only client; Postgres-only admin snapshot;
-paginated lists, staff ID review, stay edits; Blush Atelier public brand and hero;
-shared empty/error states; manual browser QA (`npm run check` gate). Commits
-`42c0114`…`abbf85f` (see `DEVELOPMENT_STATUS.md`).
+Date: 22 December 2026
 
-This report is organized as an A–S handoff: project context, implementation,
+Status: Multi-tenant host marketplace platform with host-scoped desks and platform
+listing review; Neon-backed Express API with HTTP-only client; Postgres-only admin
+snapshot; paginated lists, staff ID review, stay edits; Blush Atelier public brand
+and hero; shared empty/error states; session-gated staff workspace; server unit and
+DB integration tests in `npm run check`. Commits through `adf730f` (see
+`DEVELOPMENT_STATUS.md`).
+
+This report is organized as an A–W handoff: project context, implementation,
 shared architecture, verification, limitations, the public booking milestone,
-the Neon/API milestone, and the complete commit trail. Milestone-level progress
-is kept separately in `DEVELOPMENT_STATUS.md`.
+the Neon/API milestone, the complete commit trail, and the host/marketplace and
+session-gating milestones. Milestone-level progress is kept separately in
+`DEVELOPMENT_STATUS.md`.
 
 ## A. Project overview
 
@@ -33,9 +37,10 @@ The delivered prototype includes:
 - One shared shell per audience, a single custom primitive library, and no
   duplicated page chrome or ad-hoc loading/stat/button styling.
 
-The Express workspace now implements a Neon-backed API for guest check-in,
-registration, booking lookup, guest check-out, admin snapshot hydration, staff
-queue actions, and optional JWT-protected admin routes. The Next.js client uses
+The Express workspace now implements a Neon-backed, multi-tenant API for guest
+check-in, registration, booking lookup, guest check-out, admin snapshot
+hydration, staff queue actions, marketplace listings, organization membership,
+and JWT-protected admin routes. The Next.js client uses
 HTTP via `NEXT_PUBLIC_API_URL` (default `http://localhost:3001`). Public
 booking checkout, guest flows, staff desks, and admin CRUD persist through the
 Express API.
@@ -44,29 +49,38 @@ Express API.
 
 Delivered routes:
 
-| Route                            | Purpose                                                 |
-| -------------------------------- | ------------------------------------------------------- |
-| `/`                              | Public booking landing page and availability search     |
-| `/properties`                    | Public property collection                              |
-| `/properties/[slug]`             | Public property detail, room types, rules, and contact  |
-| `/search`                        | Availability search results with pricing                |
-| `/book/[roomId]`                 | Guest details, hold, and simulated checkout             |
-| `/booking/confirmation/[token]`  | Booking confirmation, snapshots, and guest portal link  |
-| `/check-in`                      | Guest booking-token and email lookup                    |
-| `/check-in/[token]`              | Five-step registration with save/resume                 |
-| `/check-out`                     | Guest departure lookup                                  |
-| `/check-out/[token]`             | Departure checklist and confirmation                    |
-| `/dashboard`                     | Operational overview                                    |
-| `/reservations`                  | Server-paginated list, filters, stay edit, cancellation |
-| `/admin/check-in`                | Registration review and arrival desk                    |
-| `/admin/check-out`               | Departure desk and staff completion                     |
-| `/calendar`                      | Occupancy calendar and conflict detection               |
-| `/admin/properties`              | Property cards and portfolio access                     |
-| `/admin/properties/[propertyId]` | Property details, rules, release conditions             |
-| `/rooms`                         | Room readiness, filters, and status changes             |
-| `/guests`                        | Guest directory, profiles, and contact edits            |
-| `/payments`                      | Payment ledger, refunds, balances, transaction ledger   |
-| `/settings`                      | Workspace, booking, deposit, and notification settings  |
+| Route                            | Purpose                                                     |
+| -------------------------------- | ----------------------------------------------------------- |
+| `/`                              | Public booking landing page and availability search         |
+| `/explore`                       | Marketplace host directory                                  |
+| `/explore/search`                | Cross-host availability search                              |
+| `/hosts/[slug]`                  | Host storefront: brand, rating, reviews, properties         |
+| `/hosts/[slug]/properties`       | Host-scoped property collection and detail                  |
+| `/hosts/[slug]/search`           | Host-scoped availability results                            |
+| `/hosts/[slug]/book/[roomId]`    | Host-scoped checkout                                        |
+| `/become-a-host`                 | Self-serve host onboarding                                  |
+| `/properties`                    | Public property collection                                  |
+| `/properties/[slug]`             | Public property detail, room types, rules, and contact      |
+| `/search`                        | Availability search results with pricing                    |
+| `/book/[roomId]`                 | Guest details, hold, and simulated checkout                 |
+| `/booking/confirmation/[token]`  | Booking confirmation, snapshots, and guest portal link      |
+| `/check-in`                      | Guest booking-token and email lookup                        |
+| `/check-in/[token]`              | Five-step registration with save/resume                     |
+| `/check-out`                     | Guest departure lookup                                      |
+| `/check-out/[token]`             | Departure checklist and confirmation                        |
+| `/dashboard`                     | Operational overview                                        |
+| `/reservations`                  | Server-paginated list, filters, stay edit, cancellation     |
+| `/admin/check-in`                | Registration review and arrival desk                        |
+| `/admin/check-out`               | Departure desk and staff completion                         |
+| `/calendar`                      | Occupancy calendar and conflict detection                   |
+| `/admin/properties`              | Property cards and portfolio access                         |
+| `/admin/properties/[propertyId]` | Property details, rules, release conditions                 |
+| `/rooms`                         | Room readiness, filters, and status changes                 |
+| `/guests`                        | Guest directory, profiles, and contact edits                |
+| `/payments`                      | Payment ledger, refunds, balances, transaction ledger       |
+| `/settings`                      | Workspace, booking, deposit, host brand/team, notifications |
+| `/hosts/[slug]/…`                | Host-scoped equivalents of every staff desk                 |
+| `/platform/listings`             | Platform host and property listing review                   |
 
 Staff property management now lives under `/admin/properties` so the required
 public `/properties` route can coexist with it. Guest registration and arrival
@@ -264,8 +278,11 @@ Hydration and time reads happen after mount to keep prerendering safe.
 
 ## J. Security and prototype boundaries
 
-- Staff Neon Auth and Bearer JWT verification on admin API routes are **required**.
-  Guest routes stay public; token-in-URL guest flows are not end-user login.
+- Staff Neon Auth and Bearer JWT verification on admin API routes are
+  **required**, followed by organization membership and role checks
+  (`owner`/`admin`/`staff`; `PLATFORM_ADMIN_USER_IDS` for platform operators).
+  Guest and public marketplace routes stay public; token-in-URL guest flows are
+  not end-user login.
 - Frontend validation is illustrative and must not replace server-side
   authorization.
 - Manual access instructions require `accessReleasedAt` and satisfied release
@@ -931,3 +948,93 @@ commissions, and payouts were out of scope.
   JWT; multi-email accounts are not considered.
 - The full `npm run check` still depends on a reachable shared database and can
   fail on transient Neon connection resets.
+
+## V. Host platform, marketplace, and multi-tenancy (21 December 2026)
+
+This milestone (undocumented at the time and recorded here) turned the single-workspace
+app into a multi-tenant host marketplace.
+
+### V.1 Tenancy, membership, and roles
+
+- Migrations `007_organizations` and `008_organization_members` add
+  `organizations` (slug + JSON payload), `properties.organization_id`, and
+  `organization_members` with roles `owner` > `admin` > `staff`.
+  `017_organization_member_invites` adds email invites; `006_staff_profiles`
+  supplies member display names.
+- `server/src/tenancy/organization.ts` resolves the tenant from
+  `X-Organization-Slug`, falling back to `DEFAULT_ORGANIZATION_SLUG` (`default`).
+  The client derives the slug from `/hosts/[slug]` and sends the header
+  (`client/services/http/organization-headers.ts`).
+- Middleware order: `requireAdminAuth` → `requireOrganization` →
+  `requireOrganizationMembership` → `requireOrganizationRole`. Pending invites
+  are applied on first authorized request only for verified emails.
+- Platform administrators are an env allowlist (`PLATFORM_ADMIN_USER_IDS`), not a
+  database role, and may operate across tenants.
+
+### V.2 Host-scoped staff desks
+
+- `/hosts/[slug]/…` mirrors every staff desk (dashboard, reservations,
+  check-in/out, calendar, properties, rooms, guests, payments, settings).
+- The legacy global paths render `HostDeskRedirect`: a single membership
+  redirects straight to its desk, multiple memberships show a picker, and the
+  header switcher moves between workspaces.
+- `AdminShell` derives its navigation base from the active host path; the
+  admin layout requires a session (section W).
+
+### V.3 Marketplace and storefronts
+
+- Public `/explore` lists marketplace-visible hosts (property count, starting
+  rate, review summary, verified flag); `/explore/search` searches stays across
+  hosts with dates, party size, text, and max total.
+- `/hosts/[slug]` is the host storefront, with host-scoped property, search, and
+  booking routes. `/become-a-host` creates a new host workspace.
+- `GET /api/public/marketplace/*`, `/api/public/tenant`, and `/api/public/catalog`
+  serve the catalog; `HostSlugScope` sets the tenant header on storefront routes.
+
+### V.4 Listing workflow
+
+- Host listings are `pending` → `approved`/`rejected` (rejected hosts may
+  resubmit). Property listings add `draft` and move `draft`/`rejected` →
+  `pending` → `approved`/`rejected`.
+- Listing state lives in the organization/property JSON payloads, not a separate
+  table. `server/src/tenancy/listing-status.ts` defines the states and SQL
+  visibility clauses.
+- Publication readiness (`property-publication-readiness.ts`) checks identity,
+  location, description, manager contact, check-in/out times, amenities, and
+  bookable room types/rooms before submission.
+- Platform review is at `/platform/listings`
+  (`GET/PATCH /api/admin/marketplace/{listings,property-listings}`); hosts and
+  admins submit from property settings. Booking checkout enforces that both host
+  and property are approved.
+
+### V.5 Reviews and trust
+
+- `009_host_reviews.sql` stores one optional guest review per reservation
+  (rating 1–5, comment). Guests can review at check-out.
+- Storefronts and marketplace cards show rating summaries; the verified-host
+  badge is computed (at least three reviews and average rating ≥ 4) in
+  `server/src/public/list-marketplace-hosts.ts`.
+
+### V.6 Coverage
+
+- New HTTP integration suites cover tenancy security, organization team
+  management, staff lifecycle, guest booking, room stay locks, and resource
+  ownership; unit tests cover role ranking, ownership, and snapshot filtering.
+
+## W. Session-gated staff workspace (22 December 2026)
+
+Committed as `a933061`, `260c792`, `3a6f73e`, and `adf730f`.
+
+- `client/app/(admin)/layout.tsx` is an async Server Component with
+  `instant = false`: it reads the Neon Auth session and redirects to
+  `/auth/sign-in` when absent, so protected UI is never rendered first.
+- A shared `useMounted` hook (`client/lib/use-mounted.ts`) keeps the first client
+  render identical to the server output, then swaps in session state. It
+  replaced server-only `isNeonAuthConfigured()` checks in the staff header, host
+  onboarding, and staff profile settings.
+- The admin shell scopes navigation to the active `/hosts/[slug]` workspace
+  rather than global paths.
+
+Verification: lint, format, and typecheck are covered by `npm run check`; the
+four fixes were committed individually. Browser behavior is covered by manual
+QA.

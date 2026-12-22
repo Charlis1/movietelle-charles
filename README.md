@@ -163,6 +163,11 @@ consistent 4px spacing rhythm.
   are separate concepts.
 - New public bookings, payments, and refund transactions persist via the API
   and appear in the staff reservations, calendar, and payments views.
+- Marketplace visibility is enforced on the server: a host must be an approved
+  listing, a property must be published (`approved`), and booking checkout
+  requires both. Public search only returns visible hosts and properties.
+- Guests can leave an optional review at check-out; host reviews feed storefront
+  ratings and the computed “Verified host” badge.
 - Access release is gated by registration status, identity review, property
   release conditions, and staff confirmation (`accessEligibility` on the server).
 
@@ -170,8 +175,15 @@ consistent 4px spacing rhythm.
 
 - `/` is the customer-facing landing page with property highlights and a
   date/party availability search.
-- `/properties` and `/properties/[slug]` browse the collection, room types,
-  amenities, house rules, and property contact details.
+- `/explore` is the marketplace host directory and `/explore/search` searches
+  availability across hosts (dates, party size, query, max stay total).
+- `/hosts/[slug]` is a host storefront (brand, rating, reviews, featured
+  properties); `/hosts/[slug]/properties`, `/search`, and `/book/[roomId]` are
+  the host-scoped catalog, availability, and checkout.
+- `/become-a-host` lets a signed-in staff user create a host workspace, which
+  starts as a `pending` marketplace listing.
+- `/properties` and `/properties/[slug]` browse the default workspace
+  collection, room types, amenities, house rules, and property contact details.
 - `/search` compares room types for the selected dates and party size, including
   capacity, nightly rate, taxes, deposit, and availability.
 - `/book/[roomId]` collects guest details, payment option, and processes
@@ -194,7 +206,27 @@ consistent 4px spacing rhythm.
 - Registration, arrival confirmation, manual access release, and check-out are
   distinct events. UI validation never replaces server authorization.
 
+## Multi-tenant host platform
+
+- Each host is an `organization` with a unique slug, resolved from the
+  `X-Organization-Slug` header (from `NEXT_PUBLIC_ORGANIZATION_SLUG`, a host
+  storefront path, or the default `DEFAULT_ORGANIZATION_SLUG`).
+- Admin requests must hold an `organization_members` row with role `owner`,
+  `admin`, or `staff` (ranked in that order). Invites are claimed on first
+  authorized request and require a verified email. `PLATFORM_ADMIN_USER_IDS`
+  grants cross-tenant platform access.
+- Host workspaces are reached at `/hosts/[slug]/…`. The legacy paths
+  (`/dashboard`, `/reservations`, `/admin/check-in`, etc.) redirect to the
+  user's only membership or a workspace picker, and the header switcher moves
+  between memberships.
+- Host listings are `pending`, `approved`, or `rejected`; rejected hosts can
+  resubmit. Property listings add `draft` and are only sellable once approved.
+  Platform admins review both at `/platform/listings`.
+
 ## Staff routes
+
+Every desk below exists under `/hosts/[slug]/…` (and at the legacy path via
+redirect):
 
 - `/dashboard` is the operational overview.
 - `/reservations` uses server-paginated lists, status filters, deep links,
@@ -206,24 +238,31 @@ consistent 4px spacing rhythm.
 - `/admin/check-out` tracks departures and records staff-confirmed check-outs.
 - `/calendar` shows occupancy, movement markers, and room conflicts.
 - `/admin/properties` and `/admin/properties/[propertyId]` manage property
-  details and release conditions.
+  details, release conditions, and marketplace publication.
 - `/rooms` tracks room readiness and supports status changes.
 - `/guests` and `/payments` load server-paginated directories; guests filter by
   identity status and edit contact metadata without exposing documents.
 - `/payments` edits amounts and refunds, recalculates reservation balances, and
   shows charge/refund transactions.
-- `/settings` saves workspace preferences through the admin API and supports
-  form reset to the last saved snapshot values.
-- Property scoping in the header applies across the staff views.
+- `/settings` saves workspace preferences, host brand, and team/invite
+  management through the admin API, with form reset to the last saved values.
+- `/platform/listings` (also `/hosts/[slug]/platform/listings`) is the
+  platform-wide host and property listing review console.
+
+Property scoping in the header applies across the staff views.
 
 ## Current limitations
 
-- The in-browser reducer is a cache hydrated from `GET /api/snapshot` (staff
-  JWT when auth is required); writes go through the Express API.
-- Staff sign-in and admin API JWTs are required in every environment; guest
-  routes stay public.
+- The in-browser reducer is a cache hydrated from `GET /api/snapshot`; writes go
+  through the Express API.
+- Staff sign-in and admin API JWTs are required in every environment; guest and
+  public marketplace routes stay public.
+- Platform administrator access comes from the `PLATFORM_ADMIN_USER_IDS` env
+  allowlist, not a database role.
 - No real payment processing, smart locks, or email/SMS delivery.
 - Property photos are styled placeholders until real imagery is approved.
+- Browser QA is manual; the automated gate is `npm run check` (lint, format,
+  typecheck, and server unit/integration tests against a reachable database).
 
 ### Neon operations (server workspace)
 
