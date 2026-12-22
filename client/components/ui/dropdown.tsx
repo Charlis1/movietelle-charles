@@ -142,7 +142,7 @@ export function DropdownMenu({
         >
           {items.map((item, index) => (
             <button
-              key={item.label}
+              key={`${item.label}-${index}`}
               ref={(element) => {
                 itemRefs.current[index] = element;
               }}
