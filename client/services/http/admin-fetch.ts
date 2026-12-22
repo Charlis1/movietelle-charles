@@ -40,7 +40,7 @@ export async function getAdminBearerToken(): Promise<string | null> {
   return body.token;
 }
 
-export async function adminApiFetch(
+async function fetchWithAuth(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
@@ -53,4 +53,19 @@ export async function adminApiFetch(
     headers.set("Authorization", `Bearer ${token}`);
   }
   return fetch(input, { ...init, headers });
+}
+
+export async function adminApiFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const response = await fetchWithAuth(input, init);
+  // A cached token can outlive its server-side validity. Drop it and retry
+  // once so a 401 does not wedge every admin request until the cache expires.
+  // A Request object may have a consumed body, so only retry safe inputs.
+  if (response.status === 401 && !(input instanceof Request)) {
+    clearAdminAccessTokenCache();
+    return fetchWithAuth(input, init);
+  }
+  return response;
 }
