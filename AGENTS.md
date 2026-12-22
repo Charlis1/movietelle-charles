@@ -49,7 +49,8 @@ npm run lint             # oxlint per workspace
 npm run typecheck
 npm run format           # biome write (root)
 npm run format:check
-npm run check            # lint + format:check + typecheck (no Playwright)
+npm test                 # server unit + DB integration tests (needs DATABASE_URL)
+npm run check            # lint + format:check + typecheck + test
 ```
 
 **Server + Neon**
@@ -98,13 +99,15 @@ curl http://localhost:3001/api/neon/smoke
 
 ## Testing & QA
 
-| Layer       | Tool           | Notes                                                         |
-| ----------- | -------------- | ------------------------------------------------------------- |
-| Type safety | `tsc --noEmit` | Both workspaces                                               |
-| Lint        | oxlint         | Both workspaces                                               |
-| API smoke   | Manual / curl  | `GET /api/neon/smoke`, guest/staff routes with server running |
+| Layer             | Tool               | Notes                                                         |
+| ----------------- | ------------------ | ------------------------------------------------------------- |
+| Type safety       | `tsc --noEmit`     | Both workspaces                                               |
+| Lint              | oxlint             | Both workspaces                                               |
+| Unit tests        | `node --test`      | Server (`src/**/*.test.ts`)                                    |
+| Integration tests | `node --test`      | Server HTTP/DB suites (`*.integration.test.ts`); need `DATABASE_URL` |
+| API smoke         | Manual / curl      | `GET /api/neon/smoke`, guest/staff routes with server running |
 
-- **No** Jest/Vitest/Playwright suite. **`npm run check`** is the fast gate; full browser QA is manual/local (no GitHub Actions in repo).
+- **No** Jest/Vitest/Playwright suite. **`npm run check`** (which includes `npm test`) is the automated gate; browser QA is manual/local (no GitHub Actions in repo). Integration tests run serially against the configured Neon database and fail fast without `DATABASE_URL`.
 
 No demo/seed data is created on boot. `GET /api/snapshot` returns Postgres
 rows only, so create properties/rooms/reservations via the admin API first.

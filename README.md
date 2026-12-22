@@ -59,16 +59,20 @@ refreshes `GET /api/snapshot` when the sealed query changes.
 - `npm run lint` — lint all workspaces with oxlint
 - `npm run format` / `npm run format:check` — format or check with Biome
 - `npm run typecheck` — type-check all workspaces
-- `npm run check` — lint, check formatting, and type-check
+- `npm run migrate` — apply pending Postgres migrations without starting HTTP
+- `npm test` — server unit tests plus DB integration tests (needs `DATABASE_URL`)
+- `npm run check` — lint, check formatting, type-check, and test
 
 ## Frontend architecture
 
 ```text
 client/
 ├── app/
-│   ├── (public)/                # Public booking website (`/`, properties, search, checkout)
+│   ├── (public)/                # Booking site, marketplace explore, host storefronts, host onboarding
 │   ├── (guest)/                 # Guest self check-in and check-out portal
-│   ├── (admin)/                 # Staff routes + admin shell layout
+│   ├── (admin)/                 # Staff workspace: default desk, host-scoped `/hosts/[slug]`, `/platform`
+│   ├── auth/                    # Staff sign-in / sign-up
+│   ├── api/                     # Neon Auth proxy + admin access-token bridge
 │   ├── globals.css              # Tailwind v4 theme + global styles
 │   └── layout.tsx               # Root layout and providers
 ├── components/
@@ -77,20 +81,21 @@ client/
 │   │   ├── public/              # Public header, content, footer
 │   │   ├── guest/               # Header, content, footer
 │   │   └── ...                  # Search, page header, brand, nav config
-│   ├── providers/               # Toast, app data, property filter, today
-│   ├── public/                  # Booking search, property cards, checkout, confirmation
+│   ├── providers/               # Toast, app data, property filter, workspace hydration, today
+│   ├── public/                  # Booking search, property cards, checkout, confirmation, host views
+│   ├── platform/                # Platform listing review components
 │   ├── ui/                      # Custom UI primitives (no component library)
-│   └── ...                      # Feature-specific components
-├── hooks/                       # Today, pagination, useServerList, hold countdown
-├── lib/                         # Formatting, dates, class utilities
+│   └── ...                      # Feature-specific dashboard, guest, admin, host components
+├── hooks/                       # Today, pagination, useServerList, hold countdown, host/public href
+├── lib/                         # Formatting, dates, class utilities, auth helpers, useMounted
 ├── services/
 │   ├── booking/                 # Availability, pricing, holds/attempts, payment boundary
 │   ├── contracts.ts             # MovietelleApi contract (guest + staff + snapshot)
-│   ├── http/                    # HTTP client (`movietelle-api`, `admin-lists-api`, JWT, ID upload)
+│   ├── http/                    # API clients: movietelle, lists, marketplace, memberships,
+│   │                            #   organizations, public catalog, JWT, ID upload
 │   ├── app-data/                # Client reducer (cache over API snapshot)
 ├── lib/auth/                    # Neon Auth client/server helpers (staff sign-in)
-├── app/api/auth/                # Neon Auth proxy; app/api/admin/access-token JWT bridge
-├── proxy.ts                     # Protects staff routes when Neon Auth is configured
+├── proxy.ts                     # Staff route protection for Neon Auth
 ├── types/domain.ts              # Domain interfaces
 ```
 
@@ -122,18 +127,19 @@ utilities:
 
 | Token          | Value     | Utility examples             |
 | -------------- | --------- | ---------------------------- |
-| Primary        | `#334B3B` | `bg-primary`, `text-primary` |
-| Secondary      | `#687D68` | `text-secondary`             |
-| Background     | `#F6F5F0` | `bg-canvas`                  |
+| Primary        | `#D2A09F` | `bg-primary`, `text-primary` |
+| Secondary      | `#B88E8D` | `text-secondary`             |
+| Background     | `#FAF7F2` | `bg-canvas`                  |
 | Surface        | `#FFFFFF` | `bg-surface`                 |
-| Primary text   | `#242B25` | `text-ink`                   |
-| Secondary text | `#777D75` | `text-muted`                 |
-| Border         | `#E7E7DF` | `border-line`                |
+| Primary text   | `#1C1717` | `text-ink`                   |
+| Secondary text | `#6E6260` | `text-muted`                 |
+| Border         | `#E8E0DC` | `border-line`                |
 | Success        | `#38845B` | `text-success`               |
 | Warning        | `#C28A3D` | `text-warning`               |
 | Error          | `#C45D55` | `text-danger`                |
 
-Typography uses Geist Sans with an Inter fallback. Component styles favor
+Typography uses Montserrat (brand), Playfair Display (headings), and Inter
+(body). Component styles favor
 subtle borders, restrained shadows, 8px control radii, 12px card radii, and a
 consistent 4px spacing rhythm.
 

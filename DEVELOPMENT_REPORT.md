@@ -134,7 +134,7 @@ imported Client Components.
 - Lucide React icons
 - Recharts for the dashboard occupancy/revenue chart
 - React Hook Form, Zod, and `@hookform/resolvers`
-- TanStack Query for simulated booking verification
+- TanStack Query for server-paginated lists and API-backed queries
 - oxlint for linting and Biome for formatting
 
 No shadcn/ui, MUI, Ant Design, Chakra, Mantine, DaisyUI, or other component
@@ -491,7 +491,9 @@ browser before a source change was made.
 
 Current limitations:
 
-- Auth is staff-only and opt-in; no RBAC beyond “valid Neon Auth JWT”.
+- Auth is staff-only and required (Neon Auth JWT + organization membership).
+  Roles are `owner`, `admin`, and `staff`; `PLATFORM_ADMIN_USER_IDS` grants
+  cross-tenant platform access. There is no end-user login for guests.
 - No real payment processing, smart locks, or transactional notifications.
 - `autoReleaseAccess` is a saved preference with no automation behind it.
 - Bulk operations are not implemented; some list views still rely on the full

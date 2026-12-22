@@ -60,16 +60,18 @@ Before opening a pull request, run from the repository root:
 npm run check
 ```
 
-This runs **oxlint** in each workspace, **Biome format** check, and **TypeScript**
-(`tsc --noEmit`). Fix formatting with:
+This runs **oxlint** in each workspace, **Biome format** check, **TypeScript**
+(`tsc --noEmit`), and the server **test** suites (unit tests plus HTTP/DB
+integration tests). Integration tests need `DATABASE_URL` (from
+`neon deploy`) and run serially against that database. Fix formatting with:
 
 ```sh
 npm run format
 ```
 
-There is no automated browser or API integration test suite in CI; manually
-exercise the areas you changed (guest check-in, staff desk, booking, admin CRUD)
-when behavior is affected.
+There is no automated browser suite; manually exercise the areas you changed
+(guest check-in, staff desk, booking, admin CRUD, host storefront) when behavior
+is affected.
 
 **API smoke (optional):** with the server running,
 

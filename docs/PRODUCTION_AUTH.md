@@ -15,6 +15,25 @@ Templates: `client/.env.example`, `server/.env.example`.
 
 The API refuses to start without `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`. Staff routes on Next.js refuse to run without `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`. All `/api/snapshot`, `/api/staff/*`, and `/api/admin/*` routes require a valid Bearer JWT.
 
+## Organizations, roles, and platform admins
+
+Every admin request resolves an organization (tenant) and then checks the
+caller's membership in it.
+
+- **Tenant resolution:** the client sends `X-Organization-Slug` (from
+  `NEXT_PUBLIC_ORGANIZATION_SLUG` or the host storefront path). When the header
+  is absent the API falls back to `DEFAULT_ORGANIZATION_SLUG` (the organization
+  created by migration `007`).
+- **Membership roles:** `organization_members.role` is `owner`, `admin`, or
+  `staff` (ranked in that order). Routes require a minimum role;
+  `/api/admin/*`, `/api/snapshot`, and `/api/staff/*` require membership, and
+  owner-only actions include managing owner/admin members.
+- **Invites:** a pending invite is claimed on the first authorized request,
+  but only when the JWT's `emailVerified` is true (see below).
+- **Platform admins:** `PLATFORM_ADMIN_USER_IDS` (comma-separated Neon Auth user
+  IDs) may operate on any host workspace, including the platform listing review
+  desk. Leave it empty outside platform operations.
+
 ## Trusted domains (Neon Auth)
 
 Auth only redirects to origins on the branch allowlist. Register every app URL before staff use it:
@@ -56,9 +75,12 @@ team invites.
 1. `cd server && neon deploy` — refresh `server/.env.local`.
 2. Copy `NEON_AUTH_BASE_URL` to `client/.env.local`; set `NEON_AUTH_COOKIE_SECRET` (32+ chars).
 3. Set `CORS_ORIGIN` to the live client URL and `NODE_ENV=production` on the API host.
-4. Register trusted domains for the client origin(s).
-5. Configure custom SMTP before relying on email verification or magic links.
-6. Smoke test: staff sign-in → `GET /api/snapshot` with Bearer token returns 200; without token returns 401.
+4. Set `DEFAULT_ORGANIZATION_SLUG` (and the matching
+   `NEXT_PUBLIC_ORGANIZATION_SLUG` on the client) for the default tenant, and
+   `PLATFORM_ADMIN_USER_IDS` only if platform operators need cross-tenant access.
+5. Register trusted domains for the client origin(s).
+6. Configure custom SMTP before relying on email verification or magic links.
+7. Smoke test: staff sign-in → `GET /api/snapshot` with Bearer token returns 200; without token returns 401.
 
 ## OAuth providers (optional)
 
