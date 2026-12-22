@@ -1,9 +1,14 @@
 import { GuestShell } from "@/components/layout/guest/guest-shell";
+import { WorkspaceProviders } from "@/components/providers/workspace-providers";
 
 export default function GuestLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <GuestShell>{children}</GuestShell>;
+  return (
+    <WorkspaceProviders mode="public-catalog">
+      <GuestShell>{children}</GuestShell>
+    </WorkspaceProviders>
+  );
 }

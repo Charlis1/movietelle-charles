@@ -1,6 +1,6 @@
 import { AdminShell } from "@/components/layout/admin/admin-shell";
 import { PropertyProvider } from "@/components/providers/property-provider";
-import { WorkspaceHydrationModeProvider } from "@/components/providers/workspace-hydration-mode";
+import { WorkspaceProviders } from "@/components/providers/workspace-providers";
 import { getNeonAuth } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 
@@ -25,10 +25,10 @@ export default async function AdminLayout({
   }
 
   return (
-    <WorkspaceHydrationModeProvider mode="admin-snapshot">
+    <WorkspaceProviders mode="admin-snapshot">
       <PropertyProvider>
         <AdminShell>{children}</AdminShell>
       </PropertyProvider>
-    </WorkspaceHydrationModeProvider>
+    </WorkspaceProviders>
   );
 }

@@ -1,7 +1,5 @@
 "use client";
 
-import { AppDataProvider } from "@/components/providers/app-data-provider";
-import { PublicHostCatalogSync } from "@/components/providers/public-host-catalog-sync";
 import { OrganizationProvider } from "@/components/providers/organization-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { TodayProvider } from "@/hooks/use-today";
@@ -23,12 +21,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <TodayProvider>
-          <OrganizationProvider>
-            <AppDataProvider>
-              <PublicHostCatalogSync />
-              {children}
-            </AppDataProvider>
-          </OrganizationProvider>
+          <OrganizationProvider>{children}</OrganizationProvider>
         </TodayProvider>
       </ToastProvider>
     </QueryClientProvider>
