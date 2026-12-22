@@ -59,7 +59,7 @@ export function HostWorkspaceSwitcher() {
           })),
           {
             label: "List another host",
-            onSelect: () => router.push("/become-a-host"),
+            onSelect: () => router.push("/become-a-host?new=1"),
           },
         ]}
       />

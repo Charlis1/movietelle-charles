@@ -17,12 +17,15 @@ import { httpCreateHostOrganization } from "@/services/http/organizations-api";
 import { httpListHostMemberships } from "@/services/http/memberships-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { FormEvent, useEffect, useState } from "react";
 
 export function BecomeAHostView() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // The workspace switcher links here with ?new=1 to add another host.
+  const creatingNew = searchParams.get("new") === "1";
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const mounted = useMounted();
   const [name, setName] = useState("");
@@ -40,6 +43,9 @@ export function BecomeAHostView() {
   });
 
   useEffect(() => {
+    if (creatingNew) {
+      return;
+    }
     if (!membershipsQuery.isSuccess || membershipsQuery.data.length === 0) {
       return;
     }
@@ -48,7 +54,7 @@ export function BecomeAHostView() {
       return;
     }
     router.replace("/dashboard");
-  }, [membershipsQuery.data, membershipsQuery.isSuccess, router]);
+  }, [creatingNew, membershipsQuery.data, membershipsQuery.isSuccess, router]);
 
   async function redirectIfMemberOfSlug(
     preferredSlug: string,
@@ -115,6 +121,7 @@ export function BecomeAHostView() {
   }
 
   if (
+    !creatingNew &&
     session?.user &&
     (membershipsQuery.isPending ||
       (membershipsQuery.isSuccess && membershipsQuery.data.length > 0))

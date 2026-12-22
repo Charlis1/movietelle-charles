@@ -1,5 +1,6 @@
 import { BecomeAHostView } from "@/components/public/become-a-host-view";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "List your properties",
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function BecomeAHostPage() {
-  return <BecomeAHostView />;
+  return (
+    <Suspense fallback={null}>
+      <BecomeAHostView />
+    </Suspense>
+  );
 }
