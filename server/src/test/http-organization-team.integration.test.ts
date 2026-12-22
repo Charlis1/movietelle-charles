@@ -80,6 +80,10 @@ if (!databaseUrl) {
 
   after(async () => {
     if (fixture) {
+      const { pool } = await import("../db.js");
+      await pool.query("DELETE FROM staff_profiles WHERE user_id = $1", [
+        fixture.users.ownerA,
+      ]);
       await cleanupTenancyFixture(fixture);
     }
     await closeServer?.();
@@ -254,6 +258,32 @@ if (!databaseUrl) {
         organizationSlug: fixture.orgA.slug,
       });
       assert.equal(verified.status, 200);
+    });
+
+    it("saves and then updates the staff profile", async () => {
+      const save = (firstName: string, lastName: string) =>
+        httpJson(baseUrl, "/api/admin/staff-profile", {
+          method: "PUT",
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+          body: { firstName, lastName },
+        });
+      const load = () =>
+        httpJson(baseUrl, "/api/admin/staff-profile", {
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+        });
+
+      const created = await save("Ana", "Reyes");
+      assert.equal(created.status, 200);
+      assert.equal(asRecord((await load()).body).firstName, "Ana");
+
+      const updated = await save("Ana Maria", "Reyes");
+      assert.equal(updated.status, 200);
+      const profile = asRecord((await load()).body);
+      assert.equal(profile.firstName, "Ana Maria");
+      assert.equal(profile.lastName, "Reyes");
+      assert.equal(profile.email, `${fixture.users.ownerA}@http-test.local`);
     });
   });
 }

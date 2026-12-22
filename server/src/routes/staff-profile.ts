@@ -75,18 +75,20 @@ staffProfileRouter.put(
     }
 
     const payload: StaffProfilePayload = { firstName, lastName, email };
+    // node-postgres sends parameters untyped, and jsonb_build_object accepts
+    // any type, so Postgres cannot infer them: each one needs a ::text cast.
     await pool.query(
       `INSERT INTO staff_profiles (user_id, payload)
        VALUES ($1, jsonb_build_object(
-         'firstName', $2, 'lastName', $3, 'email', $4
+         'firstName', $2::text, 'lastName', $3::text, 'email', $4::text
        ))
        ON CONFLICT (user_id) DO UPDATE SET payload =
          jsonb_build_object(
-           'firstName', $2,
-           'lastName', $3,
-           'email', CASE WHEN $4 = ''
+           'firstName', $2::text,
+           'lastName', $3::text,
+           'email', CASE WHEN $4::text = ''
              THEN COALESCE(staff_profiles.payload->>'email', '')
-             ELSE $4 END
+             ELSE $4::text END
          )`,
       [admin.userId, firstName, lastName, email],
     );
