@@ -1,8 +1,6 @@
 import { pool } from "../db.js";
-import {
-  addOrganizationMember,
-  type OrganizationMemberRole,
-} from "./membership.js";
+import { withTransaction } from "../db/with-transaction.js";
+import type { OrganizationMemberRole } from "./membership.js";
 
 function normalizeInviteEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -17,31 +15,45 @@ export async function applyPendingMemberInvites(
     return 0;
   }
   const normalized = normalizeInviteEmail(email);
-  const invites = await pool.query<{
-    id: string;
-    organization_id: string;
-    role: OrganizationMemberRole;
-    email: string;
-  }>(
-    `SELECT id, organization_id, role, email
-     FROM organization_member_invites
-     WHERE lower(email) = $1`,
+  const invites = await pool.query<{ id: string }>(
+    `SELECT id FROM organization_member_invites WHERE lower(email) = $1`,
     [normalized],
   );
 
   let accepted = 0;
   for (const invite of invites.rows) {
-    await addOrganizationMember(userId, invite.organization_id, invite.role);
-    await pool.query(
-      `UPDATE organization_members
-       SET member_email = $3
-       WHERE user_id = $1 AND organization_id = $2`,
-      [userId, invite.organization_id, normalizeInviteEmail(invite.email)],
-    );
-    await pool.query(`DELETE FROM organization_member_invites WHERE id = $1`, [
-      invite.id,
-    ]);
-    accepted += 1;
+    // Claim the invite and grant membership atomically: a concurrent request
+    // can only see the invite before it is deleted, and a crash can't leave a
+    // membership without consuming the invite (or vice versa).
+    accepted += await withTransaction(async (client) => {
+      const claimed = await client.query<{
+        organization_id: string;
+        role: OrganizationMemberRole;
+        email: string;
+      }>(
+        `DELETE FROM organization_member_invites
+         WHERE id = $1
+         RETURNING organization_id, role, email`,
+        [invite.id],
+      );
+      const row = claimed.rows[0];
+      if (!row) {
+        return 0;
+      }
+      await client.query(
+        `INSERT INTO organization_members (user_id, organization_id, role, member_email)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (user_id, organization_id) DO UPDATE
+         SET member_email = EXCLUDED.member_email`,
+        [
+          userId,
+          row.organization_id,
+          row.role,
+          normalizeInviteEmail(row.email),
+        ],
+      );
+      return 1;
+    });
   }
   return accepted;
 }
