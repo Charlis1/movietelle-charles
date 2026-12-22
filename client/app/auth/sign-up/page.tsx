@@ -71,10 +71,17 @@ function StaffSignUpForm() {
         );
         return;
       }
-      await httpUpsertStaffProfile({
-        firstName: trimmedFirst,
-        lastName: trimmedLast,
-      });
+      try {
+        await httpUpsertStaffProfile({
+          firstName: trimmedFirst,
+          lastName: trimmedLast,
+        });
+      } catch {
+        // The auth account was already created and cannot be rolled back from
+        // the client. The staff profile is optional (Settings can save it
+        // later), so a failed profile write must not look like a failed
+        // sign-up.
+      }
       router.replace(
         safeRedirectPath(searchParams.get("redirectTo"), "/become-a-host"),
       );
