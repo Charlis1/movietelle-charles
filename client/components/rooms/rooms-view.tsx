@@ -347,14 +347,8 @@ export function RoomsView({
     resetKey: `${query}|${status}|${selectedPropertyId}`,
   });
 
-  if (!ready) {
-    return <PageSkeleton />;
-  }
-
-  const editingRoom = data.rooms.find((room) => room.id === editingId);
-  const editingProperty = data.properties.find(
-    (property) => property.id === editingRoom?.propertyId,
-  );
+  // Hooks must run before the early return below, or React sees a different
+  // number of hooks once the data has loaded.
   const defaultPropertyId = useMemo(() => {
     if (
       initialPropertyId &&
@@ -367,6 +361,15 @@ export function RoomsView({
     }
     return data.properties[0]?.id ?? "";
   }, [data.properties, initialPropertyId, selectedPropertyId]);
+
+  if (!ready) {
+    return <PageSkeleton />;
+  }
+
+  const editingRoom = data.rooms.find((room) => room.id === editingId);
+  const editingProperty = data.properties.find(
+    (property) => property.id === editingRoom?.propertyId,
+  );
   const statusCounts = data.rooms.reduce<Record<string, number>>(
     (counts, room) => {
       counts[room.status] = (counts[room.status] ?? 0) + 1;
