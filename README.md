@@ -271,8 +271,12 @@ Property scoping in the header applies across the staff views.
 cd server
 neon deploy          # provision branch services; refresh server/.env.local
 npm run build && npm run start
-curl http://localhost:3001/api/neon/smoke   # all services should report ok
+curl -H "Authorization: Bearer $STAFF_JWT" \
+  http://localhost:3001/api/neon/smoke   # all services should report ok
 ```
+
+`/api/neon/config` and `/api/neon/smoke` now require a staff Bearer token;
+`smoke` additionally requires the caller in `PLATFORM_ADMIN_USER_IDS`.
 
 Run Neon CLI commands from `server/` only (see `server/neon.ts` and `server/.neon`).
 

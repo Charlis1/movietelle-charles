@@ -10,6 +10,8 @@ import { adminOrganizationsRouter } from "./routes/admin-organizations.js";
 import { adminListsRouter } from "./routes/admin-lists.js";
 import { adminResourcesRouter } from "./routes/admin-resources.js";
 import { adminRealtimeRouter } from "./routes/admin-realtime.js";
+import { requireAdminAuth } from "./middleware/admin-auth.js";
+import { requirePlatformAdmin } from "./middleware/require-platform-admin.js";
 import { guestBookingsRouter } from "./routes/guest-bookings.js";
 import { guestCheckInRouter } from "./routes/guest-check-in.js";
 import { publicBookingRouter } from "./routes/public-booking.js";
@@ -56,7 +58,7 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-app.get("/api/neon/config", (_req, res) => {
+app.get("/api/neon/config", requireAdminAuth, (_req, res) => {
   try {
     res.json({
       auth: authConfig(),
@@ -72,6 +74,8 @@ app.get("/api/neon/config", (_req, res) => {
 
 app.get(
   "/api/neon/smoke",
+  requireAdminAuth,
+  requirePlatformAdmin(),
   asyncRoute(async (_req, res) => {
     const services = await runNeonSmokeTests();
     const ok = Object.values(services).every((entry) => entry.ok);

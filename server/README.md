@@ -44,7 +44,7 @@ See root [`README.md`](../README.md) and [`docs/PRODUCTION_AUTH.md`](../docs/PRO
 | `/api/admin/realtime/*`      | Neon Realtime admin queue sealing                                   |
 | `/api/admin/*`               | Property listing, resource CRUD, `PATCH` reservations (stay edits)  |
 | `/api/staff/reservations/*`  | Desk lifecycle, ID download, approve/reject/release                 |
-| `/api/neon/*`                | Config and service smoke tests                                      |
+| `/api/neon/*`                | Config (admin JWT) and smoke tests (platform admin JWT)             |
 | `/health`                    | Liveness probe                                                      |
 
 Admin routes require a staff Bearer JWT and an organization membership (a

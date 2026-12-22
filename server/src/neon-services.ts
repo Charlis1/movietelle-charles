@@ -71,8 +71,10 @@ export async function listAiGatewayModels(): Promise<{
 
 export async function smokeRealtime(): Promise<{ rows: number }> {
   const { rawSql } = await import("@neon/realtime/server");
-  const { getRealtimeServer } = await import("./realtime/get-realtime.js");
-  const rt = getRealtimeServer();
+  const { createIsolatedRealtimeServer } = await import(
+    "./realtime/get-realtime.js"
+  );
+  const rt = createIsolatedRealtimeServer();
   const subscription = await rt.subscribe(
     rawSql<{ value: number }>("SELECT 1 AS value", []),
   );
