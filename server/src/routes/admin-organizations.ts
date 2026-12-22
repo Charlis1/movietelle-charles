@@ -96,6 +96,12 @@ adminOrganizationsRouter.post(
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
+      // Another request can take the slug between the check and the insert.
+      if ((error as { code?: string }).code === "23505") {
+        return res
+          .status(409)
+          .json(errorMessage("That host slug is already taken."));
+      }
       throw error;
     } finally {
       client.release();
