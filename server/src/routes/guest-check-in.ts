@@ -4,6 +4,7 @@ import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { withTransaction } from "../db/with-transaction.js";
 import { loadCheckInRow } from "../guest/check-in-query.js";
 import { insertHostReview } from "../public/host-reviews.js";
+import { propertyForGuest } from "../public/property-access.js";
 import {
   createRegistrationUploadUrl,
   registrationDocumentKey,
@@ -84,7 +85,10 @@ guestCheckInRouter.get(
       return res.json({
         reservation: row.reservation_payload,
         guest: row.guest_payload,
-        property: row.property_payload,
+        property: propertyForGuest(
+          row.property_payload,
+          row.reservation_payload,
+        ),
         room: row.room_payload,
         registration: row.registration_payload,
       });

@@ -1,6 +1,7 @@
 import { pool } from "../db.js";
 import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { isPropertyVisibleOnMarketplace } from "../tenancy/listing-status.js";
+import { withoutAccessInstructions } from "./property-access.js";
 import {
   type AppData,
   type Identified,
@@ -99,7 +100,7 @@ export async function buildPublicCatalog(
     publishedPropertyIds.add(row.id);
     next.properties = upsertById(next.properties as Identified[], {
       id: row.id,
-      ...row.payload,
+      ...withoutAccessInstructions(row.payload),
     });
   }
 

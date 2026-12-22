@@ -1,6 +1,7 @@
 import { pool } from "../db.js";
 import { withTransaction } from "../db/with-transaction.js";
 import { todayISO } from "../lib/dates.js";
+import { withoutAccessInstructions } from "../public/property-access.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { isPhysicalRoomAvailable, validateStayDates } from "./availability.js";
 import {
@@ -1040,7 +1041,7 @@ export async function getPublicBookingConfirmation(
     id: row.reservation_id,
   };
   const guest = row.guest_payload;
-  const property = row.property_payload;
+  const property = withoutAccessInstructions(row.property_payload);
   const room = row.room_payload;
 
   const paymentRow = await pool.query<{ payload: Record<string, unknown> }>(

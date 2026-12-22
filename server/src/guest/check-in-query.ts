@@ -5,7 +5,7 @@ export type CheckInRow = {
   organization_id: string;
   reservation_payload: Record<string, unknown>;
   guest_payload: unknown;
-  property_payload: unknown;
+  property_payload: Record<string, unknown>;
   room_payload: unknown;
   room_id: string;
   booking_status: string;
