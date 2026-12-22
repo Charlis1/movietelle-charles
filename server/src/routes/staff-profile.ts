@@ -64,15 +64,18 @@ staffProfileRouter.put(
       typeof body.firstName === "string" ? body.firstName.trim() : "";
     const lastName =
       typeof body.lastName === "string" ? body.lastName.trim() : "";
-    const bodyEmail = typeof body.email === "string" ? body.email.trim() : "";
-    const email = admin.email ?? bodyEmail;
+    // Never trust a client-supplied email: it is displayed and used for
+    // invite duplicate checks, so it must come from the verified JWT.
+    const email = admin.email?.trim();
 
     if (!firstName || !lastName) {
       res.status(400).json(errorMessage("First and last name are required."));
       return;
     }
     if (!email) {
-      res.status(400).json(errorMessage("Email is required for this profile."));
+      res
+        .status(400)
+        .json(errorMessage("The signed-in account has no verified email."));
       return;
     }
 
