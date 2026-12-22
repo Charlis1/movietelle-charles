@@ -65,9 +65,39 @@ const LOCKED_OPERATIONAL = new Set([
   "expired",
 ]);
 
+// Fields an admin may edit through PATCH /api/admin/reservations/:id.
+// Identity (id, propertyId, guestId) and inventory keys are never taken from
+// the request body.
+const PATCHABLE_FIELDS = new Set([
+  "checkIn",
+  "checkOut",
+  "roomId",
+  "notes",
+  "specialRequests",
+  "additionalGuests",
+  "adults",
+  "children",
+  "operationalStatus",
+  "bookingStatus",
+  "lifecycleStatus",
+  "accessReleasedAt",
+]);
+
+// Operational states an admin may set directly; everything else (arrival,
+// check-in, check-out) belongs to the guarded staff desk routes.
+const ADMIN_SETTABLE_OPERATIONAL = new Set(["cancelled", "expired"]);
+
+function sanitizePatch(
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(patch).filter(([key]) => PATCHABLE_FIELDS.has(key)),
+  );
+}
+
 export async function mergeReservationStayPatch(
   reservationId: string,
-  patch: Record<string, unknown>,
+  rawPatch: Record<string, unknown>,
   organizationId: string,
 ): Promise<
   | { ok: true; reservation: Record<string, unknown> }
@@ -105,6 +135,7 @@ export async function mergeReservationStayPatch(
   };
 
   const operational = String(currentPayload.operationalStatus);
+  const patch = sanitizePatch(rawPatch);
   const hasStayChange =
     patch.checkIn !== undefined ||
     patch.checkOut !== undefined ||
@@ -114,6 +145,17 @@ export async function mergeReservationStayPatch(
     patch.operationalStatus === undefined
       ? operational
       : String(patch.operationalStatus);
+  if (
+    nextOperational !== operational &&
+    !ADMIN_SETTABLE_OPERATIONAL.has(nextOperational)
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      message:
+        "That status can only be changed through the staff check-in or check-out desk.",
+    };
+  }
   if (LOCKED_OPERATIONAL.has(operational) && nextOperational !== operational) {
     return {
       ok: false,
@@ -128,7 +170,14 @@ export async function mergeReservationStayPatch(
   if (!hasStayChange) {
     return {
       ok: true,
-      reservation: { ...asRecord(currentPayload), ...patch, id: reservationId },
+      reservation: {
+        ...asRecord(currentPayload),
+        ...patch,
+        id: reservationId,
+        propertyId: currentPayload.propertyId,
+        roomId: currentPayload.roomId,
+        guestId: currentPayload.guestId,
+      },
     };
   }
 
@@ -246,6 +295,8 @@ export async function mergeReservationStayPatch(
     ...asRecord(currentPayload),
     ...patch,
     id: reservationId,
+    propertyId,
+    guestId: currentPayload.guestId,
     checkIn,
     checkOut,
     roomId,
