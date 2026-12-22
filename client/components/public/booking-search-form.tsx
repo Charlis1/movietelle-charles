@@ -4,6 +4,7 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
+import { usePublicHref } from "@/hooks/use-public-href";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/dates";
@@ -41,6 +42,7 @@ export function BookingSearchForm({
   className?: string;
 }) {
   const router = useRouter();
+  const publicHref = usePublicHref();
   const today = useToday();
   const { data } = useAppData();
   const [values, setValues] = useState<BookingSearchValues>({
@@ -79,7 +81,7 @@ export function BookingSearchForm({
       setError("Check-in cannot be in the past.");
       return;
     }
-    router.push(searchHref(effectiveValues));
+    router.push(publicHref(searchHref(effectiveValues)));
   };
 
   return (
