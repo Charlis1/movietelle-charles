@@ -9,11 +9,20 @@ Movietelle uses **Neon Auth** on the Next.js app for staff sign-in and **Bearer 
 | `NEON_AUTH_BASE_URL`      | client + server (from `neon deploy`) | Auth service URL for cookies and JWT `iss`/`aud`                     |
 | `NEON_AUTH_COOKIE_SECRET` | client                               | 32+ character secret for session cookies (`openssl rand -base64 32`) |
 | `NEON_AUTH_JWKS_URL`      | server (from `neon deploy`)          | JWKS endpoint for API token verification                             |
+| `AUTH_RATE_LIMIT_SECRET`  | client + server                      | Same random 32+ character HMAC key for shared login limits           |
 | `CORS_ORIGIN`             | server                               | Deployed Next.js origin (scheme + host, no trailing slash)           |
 
 Templates: `client/.env.example`, `server/.env.example`.
 
 The API refuses to start without `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`. Staff routes on Next.js refuse to run without `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`. All `/api/snapshot`, `/api/staff/*`, and `/api/admin/*` routes require a valid Bearer JWT.
+
+## Sign-in brute-force protection
+
+Email/password sign-in is limited to **3 failed attempts in 15 minutes**, followed by a **5-minute cooldown**. Enforcement state is stored in Postgres, shared across Next.js instances, and the auth proxy fails closed in production if it cannot reach the limiter. The internal Express endpoint accepts only timestamped HMAC-signed requests.
+
+Set one random value of at least 32 characters as `AUTH_RATE_LIMIT_SECRET` in **both** `client/.env.local` and `server/.env.local` (and both production service environments). Generate it with `openssl rand -base64 32`. Do not prefix it with `NEXT_PUBLIC_` or expose it to browsers. The server migration creates the backing table during normal startup/migration.
+
+This policy protects sign-ins that pass through the Movietelle Next.js auth proxy. Neon Auth's hosted URL remains independently reachable; this repository's documented Neon Auth management API does not expose a custom per-account rate-limit setting. For complete protection, enable upstream/provider or edge-level rate limiting as well, and ensure deployed clients use the app proxy.
 
 ## Organizations, roles, and platform admins
 
@@ -75,13 +84,15 @@ team invites.
 
 1. `cd server && neon deploy` — refresh `server/.env.local`.
 2. Copy `NEON_AUTH_BASE_URL` to `client/.env.local`; set `NEON_AUTH_COOKIE_SECRET` (32+ chars).
-3. Set `CORS_ORIGIN` to the live client URL and `NODE_ENV=production` on the API host.
-4. Set `DEFAULT_ORGANIZATION_SLUG` (and the matching
+3. Generate one `AUTH_RATE_LIMIT_SECRET` and set the exact same value in the client and API service environments.
+4. Set `CORS_ORIGIN` to the live client URL and `NODE_ENV=production` on the API host.
+5. Set `DEFAULT_ORGANIZATION_SLUG` (and the matching
    `NEXT_PUBLIC_ORGANIZATION_SLUG` on the client) for the default tenant, and
    `PLATFORM_ADMIN_USER_IDS` only if platform operators need cross-tenant access.
-5. Register trusted domains for the client origin(s).
-6. Configure custom SMTP before relying on email verification or magic links.
-7. Smoke test: staff sign-in → `GET /api/snapshot` with Bearer token returns 200; without token returns 401.
+6. Register trusted domains for the client origin(s).
+7. Configure custom SMTP before relying on email verification or magic links.
+8. Smoke test: three failed sign-ins for one email should trigger 429 and a 5-minute countdown; the shared API status should survive Next.js restarts.
+9. Confirm upstream/edge protection also covers direct requests to the hosted Neon Auth URL.
 
 ## OAuth providers (optional)
 
