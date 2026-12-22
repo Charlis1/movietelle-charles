@@ -1,6 +1,6 @@
 "use client";
 
-import { userFacingError } from "@/lib/api-error";
+import { apiErrorStatus, userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
@@ -167,7 +167,17 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       return emptyAppData();
     }
     if (hydrationMode === "admin-snapshot") {
-      return movietelleApi.getSnapshot();
+      try {
+        return await movietelleApi.getSnapshot();
+      } catch (error) {
+        // A signed-in user with no workspace (or an unknown tenant slug) is
+        // routed by the desk picker; don't surface a raw tenant error.
+        const status = apiErrorStatus(error);
+        if (status === 403 || status === 404) {
+          return emptyAppData();
+        }
+        throw error;
+      }
     }
     return httpGetPublicCatalog(organizationSlug());
   }, [hydrationMode]);

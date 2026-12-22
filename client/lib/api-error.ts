@@ -55,9 +55,19 @@ export async function readApiErrorMessage(
   return messageFromStatus(response.status, fallback);
 }
 
+export type ApiError = Error & { status?: number };
+
 export async function throwApiError(
   response: Response,
   fallback: string,
 ): Promise<never> {
-  throw new Error(await readApiErrorMessage(response, fallback));
+  const error = new Error(
+    await readApiErrorMessage(response, fallback),
+  ) as ApiError;
+  error.status = response.status;
+  throw error;
+}
+
+export function apiErrorStatus(error: unknown): number | undefined {
+  return (error as { status?: unknown })?.status as number | undefined;
 }

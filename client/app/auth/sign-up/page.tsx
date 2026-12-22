@@ -75,7 +75,9 @@ function StaffSignUpForm() {
         firstName: trimmedFirst,
         lastName: trimmedLast,
       });
-      router.replace(safeRedirectPath(searchParams.get("redirectTo")));
+      router.replace(
+        safeRedirectPath(searchParams.get("redirectTo"), "/become-a-host"),
+      );
     } catch (caught) {
       setError(userFacingError(caught, "Unable to create this account."));
     } finally {
