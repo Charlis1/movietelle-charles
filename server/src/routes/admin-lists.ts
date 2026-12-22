@@ -4,6 +4,7 @@ import { listMeta, parseListParams } from "../admin/list-params.js";
 import { listPayments } from "../admin/list-payments.js";
 import { listReservations } from "../admin/list-reservations.js";
 import { asyncRoute } from "../async-route.js";
+import { todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
@@ -13,10 +14,6 @@ export const adminListsRouter = Router();
 adminListsRouter.use(requireAdminAuth);
 adminListsRouter.use(requireOrganization());
 adminListsRouter.use(requireOrganizationMembership());
-
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function dateParam(value: unknown): string {
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {

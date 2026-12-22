@@ -6,6 +6,7 @@ import {
 } from "../booking/availability.js";
 import { calculateStayPricing } from "../booking/pricing.js";
 import { pool } from "../db.js";
+import { todayISO } from "../lib/dates.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 
 function asArray<T>(value: unknown): T[] {
@@ -195,7 +196,7 @@ export async function mergeReservationStayPatch(
   const roomId = String(patch.roomId ?? currentPayload.roomId);
   const propertyId = String(currentPayload.propertyId);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const dates = validateStayDates(checkIn, checkOut, today);
   if (!dates.valid) {
     return {

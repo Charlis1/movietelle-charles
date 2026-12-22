@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { validateStayDates } from "../booking/availability.js";
+import { todayISO } from "../lib/dates.js";
 import { getHostReviewSummary } from "../public/host-reviews.js";
 import { listMarketplaceHosts } from "../public/list-marketplace-hosts.js";
 import { searchMarketplaceStays } from "../public/search-marketplace-stays.js";
@@ -29,7 +30,7 @@ publicMarketplaceRouter.get(
     const maxTotalRaw = Number(req.query.maxTotal);
     const maxTotal =
       Number.isFinite(maxTotalRaw) && maxTotalRaw > 0 ? maxTotalRaw : null;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     const validation = validateStayDates(checkIn, checkOut, today);
     if (!validation.valid) {
       return res.status(400).json({

@@ -4,8 +4,19 @@ export function toISODate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function todayISO(): string {
-  return toISODate(new Date());
+const manilaDateParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Manila",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Today's calendar date (YYYY-MM-DD) in Manila, not UTC. */
+export function todayISO(now: Date = new Date()): string {
+  const parts = manilaDateParts.formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 export function addDays(isoDate: string, days: number): string {

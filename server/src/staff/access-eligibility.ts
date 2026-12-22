@@ -1,5 +1,5 @@
 import { pool } from "../db.js";
-import { calendarDaysUntil } from "../lib/dates.js";
+import { calendarDaysUntil, todayISO } from "../lib/dates.js";
 
 type ReleaseConditions = {
   requireRegistrationSubmitted?: boolean;
@@ -7,10 +7,6 @@ type ReleaseConditions = {
   requirePaymentCleared?: boolean;
   hoursBeforeArrival?: number;
 };
-
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export async function loadPropertyPayload(
   propertyId: string,

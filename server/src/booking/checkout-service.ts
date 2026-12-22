@@ -1,5 +1,6 @@
 import { pool } from "../db.js";
 import { withTransaction } from "../db/with-transaction.js";
+import { todayISO } from "../lib/dates.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { isPhysicalRoomAvailable, validateStayDates } from "./availability.js";
 import {
@@ -183,7 +184,7 @@ export async function beginPublicBooking(
   const data = await buildAppSnapshot(organizationId);
   const settings = asRecord(data.settings);
   const startedAt = new Date().toISOString();
-  const currentDate = startedAt.slice(0, 10);
+  const currentDate = todayISO();
   const dates = validateStayDates(input.checkIn, input.checkOut, currentDate);
   if (!dates.valid) {
     return {

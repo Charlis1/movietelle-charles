@@ -4,6 +4,7 @@ import { isCalendarDate } from "../booking/availability.js";
 import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
+import { todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import {
   mergeReservationStayPatch,
@@ -48,7 +49,7 @@ adminResourcesRouter.post(
       !isCalendarDate(from) ||
       !isCalendarDate(to) ||
       from >= to ||
-      from < new Date().toISOString().slice(0, 10)
+      from < todayISO()
     ) {
       return res
         .status(400)
