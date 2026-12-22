@@ -92,23 +92,29 @@ function HttpBookingConfirmation({ token }: { token: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    void httpGetPublicBookingConfirmation(token).then((result) => {
-      if (cancelled) {
-        return;
-      }
-      if (result.ok) {
-        setDetails({
-          reservation: result.reservation,
-          guest: result.guest,
-          property: result.property,
-          room: result.room,
-          payment: result.payment,
-          cancellationPolicy: result.cancellationPolicy,
-        });
-      } else {
-        setDetails(null);
-      }
-    });
+    void httpGetPublicBookingConfirmation(token)
+      .then((result) => {
+        if (cancelled) {
+          return;
+        }
+        if (result.ok) {
+          setDetails({
+            reservation: result.reservation,
+            guest: result.guest,
+            property: result.property,
+            room: result.room,
+            payment: result.payment,
+            cancellationPolicy: result.cancellationPolicy,
+          });
+        } else {
+          setDetails(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDetails(null);
+        }
+      });
     return () => {
       cancelled = true;
     };
