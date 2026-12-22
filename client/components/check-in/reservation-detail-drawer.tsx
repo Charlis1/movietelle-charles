@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Textarea } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/toast";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
@@ -63,6 +64,7 @@ export function ReservationDetailDrawer({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const deskHref = useHostDeskHref();
   const {
     data,
     markUnderReview,
@@ -136,7 +138,7 @@ export function ReservationDetailDrawer({
 
   const openReservation = () => {
     onClose();
-    router.push(`/reservations?reservation=${reservation.id}`);
+    router.push(deskHref(`/reservations?reservation=${reservation.id}`));
   };
 
   const hasUploadedId = Boolean(

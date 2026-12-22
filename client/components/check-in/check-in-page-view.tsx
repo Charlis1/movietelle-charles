@@ -8,6 +8,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard, StatCardGroup } from "@/components/ui/stat-card";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import {
   ArrowRight,
   CircleCheck,
@@ -21,6 +22,7 @@ import Link from "next/link";
 export function CheckInPageView() {
   const { data, ready } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
+  const deskHref = useHostDeskHref();
 
   const scoped = data.reservations.filter(
     (reservation) =>
@@ -64,7 +66,7 @@ export function CheckInPageView() {
               Guest portal <ArrowRight className="size-3.5" aria-hidden />
             </Link>
             <Link
-              href="/reservations"
+              href={deskHref("/reservations")}
               className={buttonStyles({
                 variant: "primary",
                 size: "sm",
@@ -117,7 +119,7 @@ export function CheckInPageView() {
             </p>
           </div>
           <Link
-            href="/calendar"
+            href={deskHref("/calendar")}
             className="text-xs font-medium text-primary hover:underline"
           >
             Calendar view

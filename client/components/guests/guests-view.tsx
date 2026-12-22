@@ -16,6 +16,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
@@ -408,6 +409,7 @@ function GuestProfileDrawer({
 }
 
 export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
+  const deskHref = useHostDeskHref();
   const { data, ready } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const [query, setQuery] = useState("");
@@ -460,7 +462,7 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
         description="Review guest profiles, identity status, and stay history without exposing registration documents."
         actions={
           <Link
-            href="/reservations"
+            href={deskHref("/reservations")}
             className={buttonStyles({ size: "sm", className: "text-xs" })}
           >
             <Building2 className="size-3.5" aria-hidden />

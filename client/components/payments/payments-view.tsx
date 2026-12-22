@@ -21,6 +21,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
@@ -277,6 +278,7 @@ function PaymentEditDialog({
 }
 
 export function PaymentsView() {
+  const deskHref = useHostDeskHref();
   const { data, ready, updatePayment } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const { toast } = useToast();
@@ -357,7 +359,7 @@ export function PaymentsView() {
         description="Review collection status, refunds, and reservation balances across the portfolio."
         actions={
           <Link
-            href="/reservations"
+            href={deskHref("/reservations")}
             className={buttonStyles({ size: "sm", className: "text-xs" })}
           >
             <Receipt className="size-3.5" aria-hidden />

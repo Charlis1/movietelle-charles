@@ -4,6 +4,7 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { formatCurrency } from "@/lib/format";
 import {
   ArrowUpRight,
@@ -17,6 +18,7 @@ import { useEffect, useMemo, useState } from "react";
 
 export function HeaderSearch() {
   const router = useRouter();
+  const deskHref = useHostDeskHref();
   const { data } = useAppData();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -53,7 +55,7 @@ export function HeaderSearch() {
           icon: <CalendarDays className="size-4 text-muted" aria-hidden />,
           title: `${reservation.code} · ${guestName(reservation.guestId)}`,
           subtitle: `${formatCurrency(reservation.totalAmount)} · ${reservation.operationalStatus.replaceAll("_", " ")}`,
-          href: `/reservations?reservation=${reservation.id}`,
+          href: deskHref(`/reservations?reservation=${reservation.id}`),
         })),
       ...data.guests
         .filter(
@@ -67,7 +69,7 @@ export function HeaderSearch() {
           icon: <UserRound className="size-4 text-muted" aria-hidden />,
           title: guest.fullName,
           subtitle: guest.email,
-          href: `/guests?guest=${guest.id}`,
+          href: deskHref(`/guests?guest=${guest.id}`),
         })),
       ...data.properties
         .filter((property) => property.name.toLowerCase().includes(term))
@@ -77,10 +79,10 @@ export function HeaderSearch() {
           icon: <BedDouble className="size-4 text-muted" aria-hidden />,
           title: property.name,
           subtitle: `${property.city}, ${property.province}`,
-          href: `/admin/properties/${property.id}`,
+          href: deskHref(`/admin/properties/${property.id}`),
         })),
     ];
-  }, [data, query]);
+  }, [data, query, deskHref]);
 
   const go = (href: string) => {
     setOpen(false);
