@@ -69,7 +69,11 @@ export function requireOrganizationMembership() {
 
     let role = await getOrganizationMemberRole(admin.userId, organization.id);
     if (!role) {
-      await applyPendingMemberInvites(admin.userId, admin.email);
+      await applyPendingMemberInvites(
+        admin.userId,
+        admin.email,
+        admin.emailVerified,
+      );
       role = await getOrganizationMemberRole(admin.userId, organization.id);
     }
     if (!role) {

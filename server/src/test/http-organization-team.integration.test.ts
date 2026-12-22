@@ -46,6 +46,8 @@ if (!databaseUrl) {
   let tokenAdminA = "";
   let tokenStaffA = "";
   let tokenOutsider = "";
+  let tokenUnverified = "";
+  let tokenVerified = "";
 
   before(async () => {
     await initHttpTestAuth();
@@ -63,6 +65,16 @@ if (!databaseUrl) {
     tokenOutsider = await signTestAdminToken(
       `${fixture.users.ownerB}-outsider`,
       "outsider@http-test.local",
+    );
+    tokenUnverified = await signTestAdminToken(
+      `${fixture.users.ownerA}-unverified`,
+      "unverified@http-test.local",
+      false,
+    );
+    tokenVerified = await signTestAdminToken(
+      `${fixture.users.ownerA}-unverified`,
+      "unverified@http-test.local",
+      true,
     );
   });
 
@@ -199,6 +211,49 @@ if (!databaseUrl) {
         organizationSlug: fixture.orgA.slug,
       });
       assert.equal(snapshotGranted.status, 200);
+    });
+
+    it("only accepts invites for verified Neon Auth emails", async () => {
+      const invite = await httpJson(
+        baseUrl,
+        "/api/admin/organization/members/invites",
+        {
+          method: "POST",
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+          body: { email: "unverified@http-test.local", role: "staff" },
+        },
+      );
+      assert.equal(invite.status, 201);
+
+      const unverified = await httpJson(baseUrl, "/api/snapshot", {
+        token: tokenUnverified,
+        organizationSlug: fixture.orgA.slug,
+      });
+      assert.equal(unverified.status, 403);
+
+      const pending = await httpJson(
+        baseUrl,
+        "/api/admin/organization/members",
+        {
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+        },
+      );
+      const pendingInvites = asRecord(pending.body).pendingInvites as Array<
+        Record<string, unknown>
+      >;
+      assert.ok(
+        pendingInvites.some(
+          (entry) => entry.email === "unverified@http-test.local",
+        ),
+      );
+
+      const verified = await httpJson(baseUrl, "/api/snapshot", {
+        token: tokenVerified,
+        organizationSlug: fixture.orgA.slug,
+      });
+      assert.equal(verified.status, 200);
     });
   });
 }

@@ -42,6 +42,15 @@ Follow the Neon Auth production checklist: [Production checklist](https://neon.c
 
 Configure SMTP for the branch in the Neon Console (Auth → Email) or via the Neon API/CLI for your project.
 
+## Verified email for team invites
+
+Neon Auth issues Better Auth JWTs whose user claims include `email` and
+`emailVerified`. The Express API accepts a pending organization invite only
+when `emailVerified` is `true`; an authenticated but unverified user keeps any
+existing membership but cannot claim a new invite. Ensure email verification is
+enabled for the branch and that production SMTP is configured before relying on
+team invites.
+
 ## Deploy checklist
 
 1. `cd server && neon deploy` — refresh `server/.env.local`.

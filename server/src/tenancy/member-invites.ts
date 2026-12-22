@@ -11,8 +11,9 @@ function normalizeInviteEmail(email: string): string {
 export async function applyPendingMemberInvites(
   userId: string,
   email: string | null | undefined,
+  emailVerified: boolean,
 ): Promise<number> {
-  if (!email?.trim()) {
+  if (!emailVerified || !email?.trim()) {
     return 0;
   }
   const normalized = normalizeInviteEmail(email);

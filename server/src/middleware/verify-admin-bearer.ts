@@ -39,7 +39,11 @@ async function verifyHttpTestBearerToken(
     }
     const email =
       typeof payload.email === "string" ? payload.email.trim() : null;
-    return { userId, email };
+    return {
+      userId,
+      email,
+      emailVerified: payload.emailVerified === true,
+    };
   } catch {
     return null;
   }
@@ -59,6 +63,8 @@ function getJwks() {
 export type VerifiedAdminUser = {
   userId: string;
   email: string | null;
+  /** Better Auth/Neon Auth user claim; only verified emails may accept invites. */
+  emailVerified: boolean;
 };
 
 /** Verifies Bearer JWT when present; does not send error responses. */
@@ -91,7 +97,11 @@ export async function tryVerifyAdminBearer(
     }
     const email =
       typeof payload.email === "string" ? payload.email.trim() : null;
-    return { userId, email };
+    return {
+      userId,
+      email,
+      emailVerified: payload.emailVerified === true,
+    };
   } catch {
     return null;
   }

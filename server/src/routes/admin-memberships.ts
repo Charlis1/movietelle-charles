@@ -21,7 +21,11 @@ adminMembershipsRouter.get(
       return res.json({ memberships: [] });
     }
 
-    await applyPendingMemberInvites(req.adminUser.userId, req.adminUser.email);
+    await applyPendingMemberInvites(
+      req.adminUser.userId,
+      req.adminUser.email,
+      req.adminUser.emailVerified,
+    );
 
     const result = await pool.query<MembershipRow>(
       `SELECT m.organization_id, m.role, o.slug, o.payload

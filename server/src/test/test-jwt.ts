@@ -14,13 +14,14 @@ export async function initHttpTestAuth(): Promise<void> {
 export async function signTestAdminToken(
   userId: string,
   email = `${userId}@http-test.local`,
+  emailVerified = true,
 ): Promise<string> {
   if (!privateKey) {
     throw new Error("Call initHttpTestAuth() before signTestAdminToken().");
   }
   const { env } = await import("../env.js");
   const authOrigin = new URL(env.auth!.baseUrl).origin;
-  return new SignJWT({ email })
+  return new SignJWT({ email, emailVerified })
     .setProtectedHeader({ alg: "RS256" })
     .setSubject(userId)
     .setIssuedAt()
