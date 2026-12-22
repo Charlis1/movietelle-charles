@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { userFacingError } from "@/lib/api-error";
+import { friendlyAuthMessage, isValidEmail } from "@/lib/email";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { authClient } from "@/lib/auth/client";
 import Link from "next/link";
@@ -24,13 +25,23 @@ function StaffSignInForm() {
     setPending(true);
     setError(null);
     const trimmedEmail = email.trim();
+    if (!isValidEmail(trimmedEmail)) {
+      setError("Enter a valid email address.");
+      setPending(false);
+      return;
+    }
     try {
       const { error: signInError } = await authClient.signIn.email({
         email: trimmedEmail,
         password,
       });
       if (signInError) {
-        setError(signInError.message ?? "Invalid email or password.");
+        setError(
+          friendlyAuthMessage(
+            signInError.message,
+            "Incorrect email or password.",
+          ),
+        );
         return;
       }
       router.replace(safeRedirectPath(searchParams.get("redirectTo")));

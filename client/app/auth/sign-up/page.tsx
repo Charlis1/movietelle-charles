@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
+import { friendlyAuthMessage, isValidEmail } from "@/lib/email";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { httpUpsertStaffProfile } from "@/services/http/staff-profile-api";
 import Link from "next/link";
@@ -37,6 +38,11 @@ function StaffSignUpForm() {
       setPending(false);
       return;
     }
+    if (!isValidEmail(trimmedEmail)) {
+      setError("Enter a valid email address.");
+      setPending(false);
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       setPending(false);
@@ -57,13 +63,17 @@ function StaffSignUpForm() {
         password,
       });
       if (signUpError) {
-        setError(signUpError.message ?? "Unable to create this account.");
+        setError(
+          friendlyAuthMessage(
+            signUpError.message,
+            "Unable to create this account.",
+          ),
+        );
         return;
       }
       await httpUpsertStaffProfile({
         firstName: trimmedFirst,
         lastName: trimmedLast,
-        email: trimmedEmail,
       });
       router.replace(safeRedirectPath(searchParams.get("redirectTo")));
     } catch (caught) {

@@ -24,7 +24,6 @@ import { z } from "zod";
 const staffProfileSchema = z.object({
   firstName: z.string().trim().min(1, "Enter your first name."),
   lastName: z.string().trim().min(1, "Enter your last name."),
-  email: z.email("Enter a valid email."),
 });
 
 type StaffProfileFormValues = z.infer<typeof staffProfileSchema>;
@@ -51,7 +50,6 @@ export function StaffProfileSettings() {
     defaultValues: {
       firstName: "",
       lastName: "",
-      email: session?.user?.email ?? "",
     },
   });
 
@@ -63,9 +61,8 @@ export function StaffProfileSettings() {
     reset({
       firstName: profile?.firstName ?? "",
       lastName: profile?.lastName ?? "",
-      email: profile?.email ?? session?.user?.email ?? "",
     });
-  }, [profileQuery.data, profileQuery.isSuccess, reset, session?.user?.email]);
+  }, [profileQuery.data, profileQuery.isSuccess, reset]);
 
   if (!mounted || sessionPending || profileQuery.isPending) {
     return <PageSkeleton contentClassName="h-48" />;
@@ -130,14 +127,14 @@ export function StaffProfileSettings() {
             label="Work email"
             htmlFor="staff-email"
             className="sm:col-span-2"
-            required
-            error={errors.email?.message}
+            hint="Taken from your verified sign-in account and cannot be edited here."
           >
             <Input
               id="staff-email"
               type="email"
               autoComplete="email"
-              {...register("email")}
+              readOnly
+              value={profileQuery.data?.email ?? session.user.email ?? ""}
             />
           </Field>
           <div className="sm:col-span-2">

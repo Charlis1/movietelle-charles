@@ -20,7 +20,6 @@ export async function httpGetStaffProfile(): Promise<StaffProfile | null> {
 export async function httpUpsertStaffProfile(input: {
   firstName: string;
   lastName: string;
-  email: string;
 }): Promise<StaffProfile> {
   const response = await adminApiFetch(`${API_BASE}/api/admin/staff-profile`, {
     method: "PUT",

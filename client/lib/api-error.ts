@@ -17,18 +17,26 @@ function messageFromStatus(status: number, fallback: string): string {
   return fallback;
 }
 
+// Some providers prefix validation messages with a field path, e.g.
+// "[body.email] Invalid email address".
+const FIELD_PATH_PREFIX = /^\[[^\]]+\]\s*/;
+
+function cleanMessage(value: string): string {
+  return value.trim().replace(FIELD_PATH_PREFIX, "").trim();
+}
+
 export function userFacingError(error: unknown, fallback: string): string {
   if (error instanceof TypeError) {
     return "Could not reach the API. Check that the server is running and NEXT_PUBLIC_API_URL is correct.";
   }
   if (error instanceof Error) {
-    const message = error.message.trim();
+    const message = cleanMessage(error.message);
     if (message) {
       return message;
     }
   }
-  if (typeof error === "string" && error.trim()) {
-    return error.trim();
+  if (typeof error === "string" && cleanMessage(error)) {
+    return cleanMessage(error);
   }
   return fallback;
 }
