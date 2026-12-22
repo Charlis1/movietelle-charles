@@ -1,7 +1,8 @@
 "use client";
 
+import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { useRef } from "react";
 import { AdminSidebar } from "./admin-sidebar";
 
 export function MobileNavigation({
@@ -11,18 +12,8 @@ export function MobileNavigation({
   open: boolean;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useOverlayFocus(open, onClose, panelRef);
 
   if (!open) {
     return null;
@@ -41,7 +32,10 @@ export function MobileNavigation({
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-ink/35 backdrop-blur-[2px]"
       />
-      <div className="absolute inset-y-0 left-0 flex w-64 max-w-[85vw] border-r border-line shadow-raised">
+      <div
+        ref={panelRef}
+        className="absolute inset-y-0 left-0 flex w-64 max-w-[85vw] border-r border-line shadow-raised"
+      >
         <AdminSidebar className="w-full" onNavigate={onClose} />
         <button
           type="button"
