@@ -1043,7 +1043,10 @@ export async function getPublicBookingConfirmation(
   const room = row.room_payload;
 
   const paymentRow = await pool.query<{ payload: Record<string, unknown> }>(
-    `SELECT payload FROM payments WHERE reservation_id = $1`,
+    `SELECT payload FROM payments
+     WHERE reservation_id = $1
+     ORDER BY (payload->>'paidAt') DESC NULLS LAST, id DESC
+     LIMIT 1`,
     [row.reservation_id],
   );
   const payment = paymentRow.rows[0]?.payload ?? null;
