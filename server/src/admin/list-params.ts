@@ -5,11 +5,14 @@ export function parseListParams(query: Record<string, unknown>): {
   query: string;
   propertyId: string;
 } {
-  const page = Math.max(1, Number(query.page) || 1);
-  const pageSize = Math.min(
-    100,
-    Math.max(1, Number(query.pageSize) || Number(query.limit) || 10),
-  );
+  const rawPage = Number(query.page);
+  const page = Number.isFinite(rawPage)
+    ? Math.min(100_000, Math.max(1, Math.floor(rawPage)))
+    : 1;
+  const rawPageSize = Number(query.pageSize) || Number(query.limit);
+  const pageSize = Number.isFinite(rawPageSize)
+    ? Math.min(100, Math.max(1, Math.floor(rawPageSize)))
+    : 10;
   const offset = (page - 1) * pageSize;
   const search =
     typeof query.q === "string"

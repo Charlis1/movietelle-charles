@@ -18,6 +18,16 @@ function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function dateParam(value: unknown): string {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const parsed = new Date(`${value}T00:00:00Z`);
+    if (!Number.isNaN(parsed.getTime())) {
+      return value;
+    }
+  }
+  return todayISO();
+}
+
 adminListsRouter.get(
   "/reservations",
   asyncRoute(async (req, res) => {
@@ -26,10 +36,7 @@ adminListsRouter.get(
     );
     const status =
       typeof req.query.status === "string" ? req.query.status : "all";
-    const today =
-      typeof req.query.today === "string" && req.query.today
-        ? req.query.today
-        : todayISO();
+    const today = dateParam(req.query.today);
     const { items, total } = await listReservations({
       offset,
       pageSize,
