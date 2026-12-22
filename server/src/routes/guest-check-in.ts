@@ -374,7 +374,7 @@ guestCheckInRouter.post(
 
       const roomPayload = {
         ...(row.room_payload as Record<string, unknown>),
-        status: "vacant",
+        status: "cleaning",
         readinessNote: "Awaiting housekeeping after guest departure",
       };
 

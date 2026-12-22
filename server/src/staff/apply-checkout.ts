@@ -23,7 +23,7 @@ export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
   };
   const roomPayload = {
     ...row.room_payload,
-    status: "vacant",
+    status: "cleaning",
     readinessNote: "Awaiting housekeeping after guest departure",
   };
 
