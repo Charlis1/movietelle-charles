@@ -24,5 +24,4 @@ export const neonAuthPublicRoutes = [
   "/search",
   "/check-in",
   "/check-out",
-  "/qr",
 ] as const;
