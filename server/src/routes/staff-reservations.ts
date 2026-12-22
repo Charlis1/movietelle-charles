@@ -89,8 +89,7 @@ async function saveReservationAndRegistration(input: {
           input.registrationStatus ?? "submitted",
           JSON.stringify(input.registration),
           input.row.registration_id,
-          input.row.registration_status ??
-            registrationStatus(input.row),
+          input.row.registration_status ?? registrationStatus(input.row),
         ],
       );
       if (registration.rowCount === 0) {
@@ -100,10 +99,7 @@ async function saveReservationAndRegistration(input: {
   });
 }
 
-function handleTransitionConflict(
-  error: unknown,
-  res: Response,
-): boolean {
+function handleTransitionConflict(error: unknown, res: Response): boolean {
   if (!(error instanceof ReservationTransitionConflict)) {
     return false;
   }
@@ -565,10 +561,7 @@ staffReservationsRouter.get(
           ? identification.documentName
           : "guest-id";
       if (
-        !isRegistrationDocumentKeyForToken(
-          documentKey,
-          row.reservation_token,
-        )
+        !isRegistrationDocumentKeyForToken(documentKey, row.reservation_token)
       ) {
         return res
           .status(404)
