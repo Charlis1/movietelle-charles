@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { isCalendarDate } from "../booking/availability.js";
+import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
@@ -493,11 +494,48 @@ adminResourcesRouter.patch(
       const operationalStatus = String(
         reservation.operationalStatus ?? "not_started",
       );
-      await persistReservationRow(
-        reservation,
-        bookingStatus,
-        operationalStatus,
-      );
+      const affectsInventory =
+        patch.checkIn !== undefined ||
+        patch.checkOut !== undefined ||
+        patch.roomId !== undefined ||
+        operationalStatus === "cancelled" ||
+        operationalStatus === "expired";
+      try {
+        await withTransaction(async (client) => {
+          if (affectsInventory) {
+            const lockOk = await syncReservationStayLock(client, {
+              reservationId: id,
+              roomId: String(reservation.roomId),
+              checkIn: String(reservation.checkIn),
+              checkOut: String(reservation.checkOut),
+              active: !["cancelled", "expired"].includes(operationalStatus),
+            });
+            if (!lockOk) {
+              throw new Error("ROOM_INVENTORY_CONFLICT");
+            }
+          }
+          await persistReservationRow(
+            client,
+            reservation,
+            bookingStatus,
+            operationalStatus,
+          );
+        });
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "ROOM_INVENTORY_CONFLICT"
+        ) {
+          return res
+            .status(409)
+            .json(
+              errorMessage(
+                "That room is not available for the selected dates.",
+              ),
+            );
+        }
+        throw error;
+      }
       return res.json({ reservation });
     } catch (err) {
       console.error("reservation update failed", err);

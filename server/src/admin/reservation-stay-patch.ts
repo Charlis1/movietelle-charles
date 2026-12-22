@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import {
   isPhysicalRoomAvailable,
   validateStayDates,
@@ -268,12 +269,13 @@ export async function mergeReservationStayPatch(
 }
 
 export async function persistReservationRow(
+  client: PoolClient,
   reservation: Record<string, unknown>,
   bookingStatus: string,
   operationalStatus: string,
 ) {
   const id = String(reservation.id);
-  await pool.query(
+  await client.query(
     `UPDATE reservations
      SET booking_status = $1,
          operational_status = $2,

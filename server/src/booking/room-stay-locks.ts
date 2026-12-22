@@ -166,3 +166,59 @@ export async function expireActiveHoldLock(
     [holdId],
   );
 }
+
+/**
+ * Keeps the reservation's inventory lock in step with its stay row. Returns
+ * false when another active hold or reservation already occupies the dates;
+ * the caller must roll the surrounding transaction back.
+ */
+export async function syncReservationStayLock(
+  client: PoolClient,
+  input: {
+    reservationId: string;
+    roomId: string;
+    checkIn: string;
+    checkOut: string;
+    active: boolean;
+  },
+): Promise<boolean> {
+  if (!input.active) {
+    await client.query(
+      `UPDATE room_stay_locks
+       SET status = 'released'
+       WHERE source_id = $1
+         AND lock_kind = 'reservation'
+         AND status = 'active'`,
+      [input.reservationId],
+    );
+    return true;
+  }
+
+  try {
+    await client.query(
+      `INSERT INTO room_stay_locks (
+         id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
+       ) VALUES ($1, $2, $3::date, $4::date, 'reservation', $5, 'active', NULL)
+       ON CONFLICT (source_id) DO UPDATE SET
+         room_id = EXCLUDED.room_id,
+         check_in = EXCLUDED.check_in,
+         check_out = EXCLUDED.check_out,
+         lock_kind = 'reservation',
+         status = 'active',
+         expires_at = NULL`,
+      [
+        `rsl_res_${input.reservationId}`,
+        input.roomId,
+        input.checkIn,
+        input.checkOut,
+        input.reservationId,
+      ],
+    );
+    return true;
+  } catch (error) {
+    if (isExclusionViolation(error)) {
+      return false;
+    }
+    throw error;
+  }
+}
