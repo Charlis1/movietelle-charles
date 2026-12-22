@@ -9,7 +9,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
-import { isNeonAuthConfigured } from "@/lib/auth/config";
+import { useMounted } from "@/lib/use-mounted";
 import {
   httpGetStaffProfile,
   httpUpsertStaffProfile,
@@ -33,6 +33,7 @@ export function StaffProfileSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const mounted = useMounted();
   const profileQuery = useQuery({
     queryKey: ["staff-profile"],
     queryFn: httpGetStaffProfile,
@@ -66,16 +67,7 @@ export function StaffProfileSettings() {
     });
   }, [profileQuery.data, profileQuery.isSuccess, reset, session?.user?.email]);
 
-  if (!isNeonAuthConfigured()) {
-    return (
-      <Alert tone="danger" className="mb-6">
-        Neon Auth is not configured. Staff profile requires NEON_AUTH_* in
-        client/.env.local.
-      </Alert>
-    );
-  }
-
-  if (sessionPending || profileQuery.isPending) {
+  if (!mounted || sessionPending || profileQuery.isPending) {
     return <PageSkeleton contentClassName="h-48" />;
   }
 

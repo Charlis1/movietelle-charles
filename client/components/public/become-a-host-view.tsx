@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
-import { isNeonAuthConfigured } from "@/lib/auth/config";
+import { useMounted } from "@/lib/use-mounted";
 import {
   isValidOrganizationSlug,
   suggestOrganizationSlug,
@@ -24,6 +24,7 @@ import { FormEvent, useEffect, useState } from "react";
 export function BecomeAHostView() {
   const router = useRouter();
   const { data: session, isPending: sessionPending } = authClient.useSession();
+  const mounted = useMounted();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -105,14 +106,10 @@ export function BecomeAHostView() {
 
   const needsSignIn = !sessionPending && !session;
 
-  if (!isNeonAuthConfigured()) {
+  if (!mounted) {
     return (
       <PublicContainer className="py-16">
-        <Alert tone="danger">
-          Neon Auth is not configured. Add NEON_AUTH_BASE_URL and
-          NEON_AUTH_COOKIE_SECRET to client/.env.local, then restart the dev
-          server.
-        </Alert>
+        <PageSkeleton contentClassName="h-64" />
       </PublicContainer>
     );
   }

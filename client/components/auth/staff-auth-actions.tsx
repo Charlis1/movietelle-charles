@@ -2,24 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
+import { useMounted } from "@/lib/use-mounted";
 import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
 import { httpGetStaffProfile } from "@/services/http/staff-profile-api";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
-
-import { isNeonAuthConfigured } from "@/lib/auth/config";
-
-const emptySubscribe = () => () => {};
-const getMountedSnapshot = () => true;
-const getServerMountedSnapshot = () => false;
-
-function useMounted(): boolean {
-  return useSyncExternalStore(
-    emptySubscribe,
-    getMountedSnapshot,
-    getServerMountedSnapshot,
-  );
-}
+import { useEffect, useState } from "react";
 
 export function StaffAuthActions() {
   const router = useRouter();
@@ -70,10 +57,6 @@ export function StaffAuthActions() {
         Session…
       </span>
     );
-  }
-
-  if (!isNeonAuthConfigured()) {
-    return null;
   }
 
   if (isPending) {
