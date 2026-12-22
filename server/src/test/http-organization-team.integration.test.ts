@@ -81,9 +81,10 @@ if (!databaseUrl) {
   after(async () => {
     if (fixture) {
       const { pool } = await import("../db.js");
-      await pool.query("DELETE FROM staff_profiles WHERE user_id = $1", [
-        fixture.users.ownerA,
-      ]);
+      await pool.query(
+        "DELETE FROM staff_profiles WHERE user_id = ANY($1::text[])",
+        [[fixture.users.ownerA, `${fixture.users.ownerA}-new-signup`]],
+      );
       await cleanupTenancyFixture(fixture);
     }
     await closeServer?.();
@@ -284,6 +285,25 @@ if (!databaseUrl) {
       assert.equal(profile.firstName, "Ana Maria");
       assert.equal(profile.lastName, "Reyes");
       assert.equal(profile.email, `${fixture.users.ownerA}@http-test.local`);
+    });
+
+    it("saves the profile of a new sign-up with no organization", async () => {
+      const token = await signTestAdminToken(
+        `${fixture.users.ownerA}-new-signup`,
+        "new-signup@http-test.local",
+      );
+      const saved = await httpJson(baseUrl, "/api/admin/staff-profile", {
+        method: "PUT",
+        token,
+        body: { firstName: "Nina", lastName: "Cruz" },
+      });
+      assert.equal(saved.status, 200);
+
+      const loaded = await httpJson(baseUrl, "/api/admin/staff-profile", {
+        token,
+      });
+      assert.equal(loaded.status, 200);
+      assert.equal(asRecord(loaded.body).firstName, "Nina");
     });
   });
 }

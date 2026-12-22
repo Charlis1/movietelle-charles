@@ -45,12 +45,15 @@ app.use("/api/admin/organization", adminOrganizationMembersRouter);
 app.use("/api/admin/organizations", adminOrganizationsRouter);
 app.use("/api/admin/marketplace", adminMarketplaceListingsRouter);
 app.use("/api", snapshotRouter);
+// Mounted before the /api/admin routers below, which require organization
+// membership for every /api/admin/* path. A new sign-up has no organization
+// yet but must still be able to save their own profile.
+app.use("/api/admin/staff-profile", staffProfileRouter);
 app.use("/api/admin", adminPropertyListingRouter);
 app.use("/api/admin", adminResourcesRouter);
 app.use("/api/admin/lists", adminListsRouter);
 app.use("/api/admin/realtime", adminRealtimeRouter);
 app.use("/api/staff", staffReservationsRouter);
-app.use("/api/admin/staff-profile", staffProfileRouter);
 
 app.get("/", (_req, res) => {
   res.json({ message: "Movietelle self check-in API" });
