@@ -237,9 +237,10 @@ staffReservationsRouter.post(
       }
 
       const propertyId = String(row.reservation_payload.propertyId ?? "");
-      const propertyPayload = propertyId
-        ? await loadPropertyPayload(propertyId)
-        : null;
+      const propertyPayload =
+        propertyId && req.organization
+          ? await loadPropertyPayload(propertyId, req.organization.id)
+          : null;
       if (!propertyPayload) {
         return res
           .status(500)
