@@ -62,7 +62,8 @@ export function AdminLiveSync() {
         window.clearTimeout(debounceTimer);
       }
       debounceTimer = window.setTimeout(() => {
-        void refreshRef.current();
+        // The provider records the error state; don't leak a rejection here.
+        void refreshRef.current().catch(() => {});
       }, REFRESH_DEBOUNCE_MS);
     };
 

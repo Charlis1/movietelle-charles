@@ -103,7 +103,7 @@ interface AppDataContextValue {
     attemptId: string,
     outcome: SimulatedPaymentOutcome,
   ) => Promise<ProcessPaymentResult>;
-  releaseBookingHold: (holdId: string) => void;
+  releaseBookingHold: (holdId: string) => Promise<void>;
   refreshSnapshotFromApi: () => Promise<void>;
 }
 

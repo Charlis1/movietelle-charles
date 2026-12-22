@@ -257,7 +257,9 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
 
   const startOver = () => {
     if (hold && hold.status === "active") {
-      releaseBookingHold(hold.id);
+      void releaseBookingHold(hold.id).catch(() => {
+        setPaymentError("Unable to release the current hold.");
+      });
     }
     if (activeAttempt) {
       setDismissedAttemptId(activeAttempt.id);
