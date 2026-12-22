@@ -36,6 +36,7 @@ if (!databaseUrl) {
   const { initHttpTestAuth, signTestAdminToken } = await import(
     "./test-jwt.js"
   );
+  const { pool } = await import("../db.js");
 
   type TenancyFixture = Awaited<ReturnType<typeof seedTenancyFixture>>;
 
@@ -389,6 +390,28 @@ if (!databaseUrl) {
       );
       assert.equal(crossRoom.status, 400);
 
+      const crossRoomHijack = await httpJson(
+        baseUrl,
+        `/api/admin/rooms/${fixture.roomB}`,
+        {
+          method: "PUT",
+          token: tokenAdminA,
+          organizationSlug: fixture.orgA.slug,
+          body: {
+            id: fixture.roomB,
+            propertyId: fixture.propertyA,
+            roomTypeId: fixture.roomTypeA,
+            status: "available",
+          },
+        },
+      );
+      assert.equal(crossRoomHijack.status, 400);
+      const foreignRoom = await pool.query<{ property_id: string }>(
+        `SELECT property_id FROM rooms WHERE id = $1`,
+        [fixture.roomB],
+      );
+      assert.equal(foreignRoom.rows[0]?.property_id, fixture.propertyB);
+
       const staffProperty = await httpJson(
         baseUrl,
         `/api/admin/properties/${fixture.propertyA}`,
@@ -496,6 +519,63 @@ if (!databaseUrl) {
         },
       );
       assert.equal(res.status, 404);
+    });
+
+    it("returns 400 for malformed JSON bodies", async () => {
+      const response = await fetch(`${baseUrl}/api/public/booking/begin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{",
+      });
+      assert.equal(response.status, 400);
+    });
+
+    it("keeps reservation inventory locks in sync with stay edits", async () => {
+      const moved = await httpJson(
+        baseUrl,
+        `/api/admin/reservations/${fixture.reservationA}`,
+        {
+          method: "PATCH",
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+          body: { checkIn: "2030-06-06", checkOut: "2030-06-08" },
+        },
+      );
+      assert.equal(moved.status, 200);
+
+      const active = await pool.query<{
+        status: string;
+        check_in: string;
+        check_out: string;
+      }>(
+        `SELECT status, check_in::text, check_out::text
+         FROM room_stay_locks
+         WHERE source_id = $1 AND lock_kind = 'reservation'`,
+        [fixture.reservationA],
+      );
+      assert.equal(active.rows[0]?.status, "active");
+      assert.equal(active.rows[0]?.check_in, "2030-06-06");
+      assert.equal(active.rows[0]?.check_out, "2030-06-08");
+
+      const cancelled = await httpJson(
+        baseUrl,
+        `/api/admin/reservations/${fixture.reservationA}`,
+        {
+          method: "PATCH",
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+          body: { operationalStatus: "cancelled" },
+        },
+      );
+      assert.equal(cancelled.status, 200);
+
+      const released = await pool.query<{ status: string }>(
+        `SELECT status
+         FROM room_stay_locks
+         WHERE source_id = $1 AND lock_kind = 'reservation'`,
+        [fixture.reservationA],
+      );
+      assert.equal(released.rows[0]?.status, "released");
     });
   });
 }

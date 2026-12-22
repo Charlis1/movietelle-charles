@@ -43,6 +43,7 @@ if (!databaseUrl) {
   let closeServer: (() => Promise<void>) | undefined;
   let fixture: TenancyFixture;
   let tokenOwnerA = "";
+  let tokenAdminA = "";
   let tokenStaffA = "";
   let tokenOutsider = "";
 
@@ -57,6 +58,7 @@ if (!databaseUrl) {
 
     fixture = await seedTenancyFixture();
     tokenOwnerA = await signTestAdminToken(fixture.users.ownerA);
+    tokenAdminA = await signTestAdminToken(fixture.users.adminA);
     tokenStaffA = await signTestAdminToken(fixture.users.staffA);
     tokenOutsider = await signTestAdminToken(
       `${fixture.users.ownerB}-outsider`,
@@ -134,6 +136,43 @@ if (!databaseUrl) {
       const errorBody = asRecord(asRecord(submit.body).error);
       const issues = errorBody.issues as unknown;
       assert.ok(Array.isArray(issues) && issues.length > 0);
+    });
+
+    it("prevents admins from managing owners or other admins", async () => {
+      const demoteOwner = await httpJson(
+        baseUrl,
+        `/api/admin/organization/members/${fixture.users.ownerA}`,
+        {
+          method: "PATCH",
+          token: tokenAdminA,
+          organizationSlug: fixture.orgA.slug,
+          body: { role: "staff" },
+        },
+      );
+      assert.equal(demoteOwner.status, 403);
+
+      const removeOwner = await httpJson(
+        baseUrl,
+        `/api/admin/organization/members/${fixture.users.ownerA}`,
+        {
+          method: "DELETE",
+          token: tokenAdminA,
+          organizationSlug: fixture.orgA.slug,
+        },
+      );
+      assert.equal(removeOwner.status, 403);
+
+      const ownerDemotesAdmin = await httpJson(
+        baseUrl,
+        `/api/admin/organization/members/${fixture.users.adminA}`,
+        {
+          method: "PATCH",
+          token: tokenOwnerA,
+          organizationSlug: fixture.orgA.slug,
+          body: { role: "staff" },
+        },
+      );
+      assert.equal(ownerDemotesAdmin.status, 200);
     });
 
     it("accepts invites when the user authenticates", async () => {

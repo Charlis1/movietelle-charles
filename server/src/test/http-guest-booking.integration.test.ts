@@ -184,20 +184,31 @@ if (!databaseUrl) {
       );
       assert.equal(checkIn.status, 200);
 
+      const registrationBody = {
+        reservationId: reservation.id,
+        token: portalToken,
+        primaryGuest: sampleBookingGuest("success-booker@http-test.local"),
+      };
       const registration = await httpJson(
         baseUrl,
         `/api/guest/check-in/${portalToken}/registration`,
         {
           method: "POST",
-          body: {
-            reservationId: reservation.id,
-            token: portalToken,
-            primaryGuest: sampleBookingGuest("success-booker@http-test.local"),
-          },
+          body: registrationBody,
         },
       );
       assert.equal(registration.status, 201);
       assert.equal(asRecord(registration.body).status, "submitted");
+
+      const resubmit = await httpJson(
+        baseUrl,
+        `/api/guest/check-in/${portalToken}/registration`,
+        {
+          method: "POST",
+          body: { ...registrationBody, primaryGuest: { fullName: "Changed" } },
+        },
+      );
+      assert.equal(resubmit.status, 409);
     });
 
     it("returns 404 for unknown booking verification", async () => {
