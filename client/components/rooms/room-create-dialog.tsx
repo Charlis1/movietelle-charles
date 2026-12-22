@@ -36,6 +36,20 @@ const roomCreateSchema = z.object({
 
 type RoomCreateValues = z.infer<typeof roomCreateSchema>;
 
+function emptyRoomValues(propertyId: string): RoomCreateValues {
+  return {
+    propertyId,
+    name: "",
+    type: "",
+    floor: "",
+    capacity: 2,
+    ratePerNight: 2500,
+    sizeSqm: 24,
+    amenities: "Wi-Fi, Air conditioning",
+    readinessNote: "Ready for guest arrival.",
+  };
+}
+
 async function resolveRoomTypeId(
   propertyId: string,
   values: RoomCreateValues,
@@ -90,25 +104,12 @@ export function RoomCreateDialog({
   } = useForm<RoomCreateValues>({
     resolver: zodResolver(roomCreateSchema),
     mode: "onBlur",
-    defaultValues: {
-      propertyId: defaultPropertyId,
-      name: "",
-      type: "",
-      floor: "",
-      capacity: 2,
-      ratePerNight: 2500,
-      sizeSqm: 24,
-      amenities: "Wi-Fi, Air conditioning",
-      readinessNote: "Ready for guest arrival.",
-    },
+    defaultValues: emptyRoomValues(defaultPropertyId),
   });
 
   useEffect(() => {
     if (open) {
-      reset((current) => ({
-        ...current,
-        propertyId: defaultPropertyId || current.propertyId,
-      }));
+      reset(emptyRoomValues(defaultPropertyId));
     }
   }, [open, defaultPropertyId, reset]);
 
