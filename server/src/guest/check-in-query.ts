@@ -31,6 +31,7 @@ export async function loadCheckInRow(
      FROM reservations r
      JOIN guests g ON g.id = r.guest_id
      JOIN properties p ON p.id = r.property_id
+       AND g.organization_id = p.organization_id
      JOIN rooms rm ON rm.id = r.room_id
      LEFT JOIN registrations reg ON reg.reservation_id = r.id
      WHERE r.token = $1`,

@@ -170,11 +170,18 @@ adminResourcesRouter.put(
     }
     const payload = { ...guest, id };
     try {
-      await pool.query(
-        `INSERT INTO guests (id, payload) VALUES ($1, $2::jsonb)
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [id, JSON.stringify(payload)],
+      const result = await pool.query(
+        `INSERT INTO guests (id, organization_id, payload)
+         VALUES ($1, $2, $3::jsonb)
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+         WHERE guests.organization_id = EXCLUDED.organization_id`,
+        [id, organizationId, JSON.stringify(payload)],
       );
+      if (!result.rowCount) {
+        return res
+          .status(404)
+          .json(errorMessage("Guest not found in this host workspace."));
+      }
       return res.json({ guest: payload });
     } catch (err) {
       console.error("guest upsert failed", err);

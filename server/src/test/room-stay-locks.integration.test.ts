@@ -118,8 +118,8 @@ if (!databaseUrl) {
       const guestId = id("guest");
       const resId = id("res_solo");
       await pool.query(
-        `INSERT INTO guests (id, payload) VALUES ($1, '{"fullName":"Solo"}'::jsonb)`,
-        [guestId],
+        `INSERT INTO guests (id, organization_id, payload) VALUES ($1, $2, '{"fullName":"Solo"}'::jsonb)`,
+        [guestId, orgId],
       );
       await pool.query(
         `INSERT INTO reservations (
@@ -145,8 +145,8 @@ if (!databaseUrl) {
       const room = await seedMinimalRoom(orgId, propertyId);
       const guestId = id("guest_overlap");
       await pool.query(
-        `INSERT INTO guests (id, payload) VALUES ($1, '{}'::jsonb)`,
-        [guestId],
+        `INSERT INTO guests (id, organization_id, payload) VALUES ($1, $2, '{}'::jsonb)`,
+        [guestId, orgId],
       );
       const resA = id("res_a");
       const resB = id("res_b");

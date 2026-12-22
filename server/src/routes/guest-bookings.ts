@@ -43,6 +43,8 @@ guestBookingsRouter.post(
         `SELECT r.payload, r.booking_status, r.operational_status
        FROM reservations r
        JOIN guests g ON g.id = r.guest_id
+       JOIN properties p ON p.id = r.property_id
+         AND g.organization_id = p.organization_id
        WHERE lower(r.payload->>'code') = $1
          AND lower(g.payload->>'email') = $2
          AND ($3::text IS NULL OR r.property_id = $3)`,

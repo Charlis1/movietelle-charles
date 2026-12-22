@@ -49,8 +49,9 @@ export async function listPayments(input: PaymentListInput) {
     `SELECT COUNT(*)::text AS count
      FROM payments pay
      LEFT JOIN reservations r ON r.id = pay.reservation_id
-     LEFT JOIN guests g ON g.id = r.guest_id
      LEFT JOIN properties p ON p.id = r.property_id
+     LEFT JOIN guests g ON g.id = r.guest_id
+       AND g.organization_id = p.organization_id
      ${whereSql}`,
     params,
   );
@@ -73,8 +74,9 @@ export async function listPayments(input: PaymentListInput) {
        p.payload AS property_payload
      FROM payments pay
      LEFT JOIN reservations r ON r.id = pay.reservation_id
-     LEFT JOIN guests g ON g.id = r.guest_id
      LEFT JOIN properties p ON p.id = r.property_id
+     LEFT JOIN guests g ON g.id = r.guest_id
+       AND g.organization_id = p.organization_id
      ${whereSql}
      ORDER BY pay.payload->>'paidAt' DESC NULLS LAST
      LIMIT $${limitIndex} OFFSET $${offsetIndex}`,

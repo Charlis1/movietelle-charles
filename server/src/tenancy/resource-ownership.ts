@@ -4,22 +4,15 @@ export async function guestIsWritableInOrganization(
   guestId: string,
   organizationId: string,
 ): Promise<boolean> {
-  const existing = await pool.query("SELECT 1 FROM guests WHERE id = $1", [
-    guestId,
-  ]);
-  if (!existing.rowCount) {
+  const existing = await pool.query<{ organization_id: string | null }>(
+    "SELECT organization_id FROM guests WHERE id = $1",
+    [guestId],
+  );
+  const row = existing.rows[0];
+  if (!row) {
     return true;
   }
-
-  const linked = await pool.query(
-    `SELECT 1
-     FROM reservations r
-     JOIN properties p ON p.id = r.property_id
-     WHERE r.guest_id = $1 AND p.organization_id = $2
-     LIMIT 1`,
-    [guestId, organizationId],
-  );
-  return (linked.rowCount ?? 0) > 0;
+  return row.organization_id === organizationId;
 }
 
 export async function paymentBelongsToOrganization(

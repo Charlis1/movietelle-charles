@@ -78,8 +78,8 @@ async function seedOverlapTriangle() {
     ],
   );
   await pool.query(
-    `INSERT INTO guests (id, payload) VALUES ($1, '{"fullName":"Mig"}'::jsonb)`,
-    [guestId],
+    `INSERT INTO guests (id, organization_id, payload) VALUES ($1, $2, '{"fullName":"Mig"}'::jsonb)`,
+    [guestId, orgId],
   );
   await pool.query(
     `INSERT INTO reservations (

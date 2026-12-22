@@ -92,7 +92,8 @@ export async function buildAppSnapshot(
        FROM guests g
        JOIN reservations r ON r.guest_id = g.id
        JOIN properties p ON p.id = r.property_id
-       WHERE p.organization_id = $1`,
+       WHERE p.organization_id = $1
+         AND g.organization_id = $1`,
       [orgId],
     ),
     pool.query<{

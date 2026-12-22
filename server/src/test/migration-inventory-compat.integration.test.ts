@@ -85,11 +85,23 @@ async function seedMinimalProperty(connectionString: string) {
       JSON.stringify({ roomTypeId: roomType, status: "available" }),
     ],
   );
-  await pool.query(
-    `INSERT INTO guests (id, payload) VALUES ($1, '{"fullName":"Compat"}'::jsonb)
-     ON CONFLICT (id) DO NOTHING`,
-    [guestId],
+  const hasGuestOrganization = await pool.query(
+    `SELECT 1 FROM information_schema.columns
+     WHERE table_name = 'guests' AND column_name = 'organization_id'`,
   );
+  if (hasGuestOrganization.rowCount) {
+    await pool.query(
+      `INSERT INTO guests (id, organization_id, payload) VALUES ($1, $2, '{"fullName":"Compat"}'::jsonb)
+       ON CONFLICT (id) DO NOTHING`,
+      [guestId, orgId],
+    );
+  } else {
+    await pool.query(
+      `INSERT INTO guests (id, payload) VALUES ($1, '{"fullName":"Compat"}'::jsonb)
+       ON CONFLICT (id) DO NOTHING`,
+      [guestId],
+    );
+  }
   await pool.end();
   return { propertyId, room, guestId };
 }

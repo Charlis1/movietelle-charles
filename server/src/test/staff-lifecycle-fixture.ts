@@ -96,8 +96,10 @@ export async function seedStaffLifecycleFixture(): Promise<StaffLifecycleFixture
   );
 
   await pool.query(
-    `INSERT INTO guests (id, payload) VALUES ($1, '{"fullName":"Lifecycle Guest","email":"lifecycle@guest.test"}'::jsonb)`,
-    [fixture.guest],
+    `INSERT INTO guests (id, organization_id, payload) VALUES
+     ($1, $3, '{"fullName":"Lifecycle Guest","email":"lifecycle@guest.test"}'::jsonb),
+     ($2, $4, '{"fullName":"Other Org Guest","email":"other@guest.test"}'::jsonb)`,
+    [fixture.guest, id("guest_b"), fixture.org.id, orgOther],
   );
 
   const token = `${fixture.reservation}-portal`;
@@ -107,7 +109,7 @@ export async function seedStaffLifecycleFixture(): Promise<StaffLifecycleFixture
        booking_status, operational_status, payload
      ) VALUES
      ($1, $2, $3, $4, $5, '2031-03-01', '2031-03-05', 'confirmed', 'not_started', $6::jsonb),
-     ($7, $8, $3, $9, $10, '2031-03-01', '2031-03-05', 'confirmed', 'not_started',
+     ($7, $8, $9, $10, $11, '2031-03-01', '2031-03-05', 'confirmed', 'not_started',
       '{"registrationStatus":"submitted","operationalStatus":"not_started","paymentStatus":"paid","checkIn":"2031-03-01","checkOut":"2031-03-05"}'::jsonb)`,
     [
       fixture.reservation,
@@ -127,6 +129,7 @@ export async function seedStaffLifecycleFixture(): Promise<StaffLifecycleFixture
       }),
       fixture.reservationOtherOrg,
       `${fixture.reservationOtherOrg}-portal`,
+      id("guest_b"),
       id("prop_b"),
       id("room_b"),
     ],

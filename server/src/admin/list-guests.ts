@@ -22,6 +22,7 @@ export async function listGuests(input: GuestListInput) {
     FROM guests g
     JOIN reservations r ON r.guest_id = g.id ${propertyFilter}
     JOIN properties p ON p.id = r.property_id AND p.organization_id = $1
+    WHERE g.organization_id = $1
   `;
 
   if (input.idStatus === "verified") {

@@ -221,7 +221,8 @@ guestCheckInRouter.post(
         await client.query(
           `UPDATE guests
          SET payload = payload || $1::jsonb
-         WHERE id = (SELECT guest_id FROM reservations WHERE id = $2)`,
+         WHERE id = (SELECT guest_id FROM reservations WHERE id = $2)
+           AND organization_id = $3`,
           [
             JSON.stringify({
               fullName: primaryGuest?.fullName,
@@ -232,6 +233,7 @@ guestCheckInRouter.post(
               country: primaryGuest?.country,
             }),
             row.reservation_id,
+            row.organization_id,
           ],
         );
       });

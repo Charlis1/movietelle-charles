@@ -153,10 +153,10 @@ export async function seedTenancyFixture(): Promise<TenancyFixture> {
   );
 
   await pool.query(
-    `INSERT INTO guests (id, payload) VALUES
-     ($1, '{"fullName":"Guest A","email":"a@http-sec.test"}'::jsonb),
-     ($2, '{"fullName":"Guest B","email":"b@http-sec.test"}'::jsonb)`,
-    [fixture.guestA, fixture.guestB],
+    `INSERT INTO guests (id, organization_id, payload) VALUES
+     ($1, $3, '{"fullName":"Guest A","email":"a@http-sec.test"}'::jsonb),
+     ($2, $4, '{"fullName":"Guest B","email":"b@http-sec.test"}'::jsonb)`,
+    [fixture.guestA, fixture.guestB, fixture.orgA.id, fixture.orgB.id],
   );
 
   await pool.query(

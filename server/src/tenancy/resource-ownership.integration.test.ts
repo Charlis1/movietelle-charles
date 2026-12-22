@@ -68,10 +68,10 @@ if (!databaseUrl) {
         [roomA, propertyA, roomB, propertyB],
       );
       await pool.query(
-        `INSERT INTO guests (id, payload) VALUES
-       ($1, '{"email":"a@example.com"}'::jsonb),
-       ($2, '{"email":"b@example.com"}'::jsonb)`,
-        [guestA, guestB],
+        `INSERT INTO guests (id, organization_id, payload) VALUES
+       ($1, $3, '{"email":"a@example.com"}'::jsonb),
+       ($2, $4, '{"email":"b@example.com"}'::jsonb)`,
+        [guestA, guestB, orgA, orgB],
       );
       await pool.query(
         `INSERT INTO reservations (
@@ -127,6 +127,21 @@ if (!databaseUrl) {
     it("denies guest writes for org without a reservation link", async () => {
       assert.equal(await guestIsWritableInOrganization(guestA, orgB), false);
       assert.equal(await guestIsWritableInOrganization(guestA, orgA), true);
+    });
+
+    it("scopes guest writes by guest organization, not reservation links", async () => {
+      const orphan = `guest_orphan_${randomUUID()}`;
+      await pool.query(
+        `INSERT INTO guests (id, organization_id, payload)
+         VALUES ($1, $2, '{}'::jsonb)`,
+        [orphan, orgA],
+      );
+      try {
+        assert.equal(await guestIsWritableInOrganization(orphan, orgA), true);
+        assert.equal(await guestIsWritableInOrganization(orphan, orgB), false);
+      } finally {
+        await pool.query(`DELETE FROM guests WHERE id = $1`, [orphan]);
+      }
     });
 
     it("scopes payment and reservation ownership checks", async () => {
