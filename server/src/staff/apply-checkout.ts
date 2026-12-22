@@ -1,3 +1,4 @@
+import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { withTransaction } from "../db/with-transaction.js";
 import type { StaffReservationRow } from "./reservation-query.js";
 
@@ -27,6 +28,13 @@ export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
   };
 
   await withTransaction(async (client) => {
+    await syncReservationStayLock(client, {
+      reservationId: row.reservation_id,
+      roomId: row.room_id,
+      checkIn: String(row.reservation_payload.checkIn ?? ""),
+      checkOut: String(row.reservation_payload.checkOut ?? ""),
+      active: false,
+    });
     await client.query(
       `UPDATE reservations
        SET operational_status = $1, payload = $2::jsonb
