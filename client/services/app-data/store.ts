@@ -101,18 +101,29 @@ function patchById<T extends { id: string }>(
   return items.map((item) => (item.id === id ? { ...item, ...patch } : item));
 }
 
-function balanceForPayment(
+function paymentSummary(
   total: number,
-  status: Payment["status"],
-  amount: number,
-): number {
-  if (status === "refunded") {
-    return total;
-  }
-  if (status === "paid" || status === "partial") {
-    return Math.max(0, total - amount);
-  }
-  return total;
+  payments: Payment[],
+  fallbackStatus: Payment["status"],
+): { balance: number; paymentStatus: Payment["status"] } {
+  const paid = payments.reduce((sum, payment) => {
+    if (payment.status !== "paid" && payment.status !== "partial") {
+      return sum;
+    }
+    return (
+      sum + Math.max(0, Number(payment.amount ?? 0) - Number(payment.refundedAmount ?? 0))
+    );
+  }, 0);
+  const balance = Math.max(0, total - paid);
+  const paymentStatus: Payment["status"] =
+    balance <= 0 && total > 0
+      ? "paid"
+      : paid > 0
+        ? "partial"
+        : fallbackStatus === "refunded"
+          ? "refunded"
+          : "pending";
+  return { balance, paymentStatus };
 }
 
 export function applyAction(data: AppData, action: DataAction): AppData {
@@ -199,19 +210,26 @@ export function applyAction(data: AppData, action: DataAction): AppData {
       const reservation = data.reservations.find(
         (item) => item.id === payment.reservationId,
       );
+      const reservationPayments = data.payments
+        .map((item) => (item.id === payment.id ? payment : item))
+        .filter((item) => item.reservationId === payment.reservationId);
+      const summary = reservation
+        ? paymentSummary(
+            reservation.totalAmount,
+            reservationPayments,
+            payment.status,
+          )
+        : null;
       return {
         ...data,
         payments: replaceById(data.payments, payment),
-        reservations: reservation
-          ? patchById(data.reservations, reservation.id, {
-              paymentStatus: payment.status,
-              balance: balanceForPayment(
-                reservation.totalAmount,
-                payment.status,
-                payment.amount,
-              ),
-            })
-          : data.reservations,
+        reservations:
+          reservation && summary
+            ? patchById(data.reservations, reservation.id, {
+                paymentStatus: summary.paymentStatus,
+                balance: summary.balance,
+              })
+            : data.reservations,
       };
     }
     case "task/update":

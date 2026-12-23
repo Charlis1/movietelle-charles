@@ -142,18 +142,34 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function balanceForPayment(
+function netPaid(payments: Array<Record<string, unknown>>): number {
+  return payments.reduce((sum, payment) => {
+    const status = String(payment.status ?? "");
+    if (status !== "paid" && status !== "partial") {
+      return sum;
+    }
+    const amount = Number(payment.amount ?? 0);
+    const refunded = Number(payment.refundedAmount ?? 0);
+    return sum + Math.max(0, amount - refunded);
+  }, 0);
+}
+
+function paymentSummary(
   total: number,
-  status: string,
-  amount: number,
-): number {
-  if (status === "refunded") {
-    return total;
-  }
-  if (status === "paid" || status === "partial") {
-    return Math.max(0, total - amount);
-  }
-  return total;
+  payments: Array<Record<string, unknown>>,
+  fallbackStatus: string,
+): { balance: number; paymentStatus: string } {
+  const paid = netPaid(payments);
+  const balance = Math.max(0, total - paid);
+  const paymentStatus =
+    balance <= 0 && total > 0
+      ? "paid"
+      : paid > 0
+        ? "partial"
+        : fallbackStatus === "refunded"
+          ? "refunded"
+          : "pending";
+  return { balance, paymentStatus };
 }
 
 adminResourcesRouter.put(
@@ -379,14 +395,19 @@ adminResourcesRouter.patch(
         );
         if (found) {
           const total = Number(asRecord(found).totalAmount ?? 0);
+          const reservationPayments = data.payments
+            .map((item) => asRecord(item))
+            .filter((item) => item.reservationId === reservationId)
+            .map((item) => (item.id === id ? payment : item));
+          const summary = paymentSummary(
+            total,
+            reservationPayments,
+            String(payment.status ?? "pending"),
+          );
           reservation = {
             ...asRecord(found),
-            paymentStatus: payment.status,
-            balance: balanceForPayment(
-              total,
-              String(payment.status ?? "pending"),
-              Number(payment.amount ?? 0),
-            ),
+            paymentStatus: summary.paymentStatus,
+            balance: summary.balance,
           };
         }
       }
