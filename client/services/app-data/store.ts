@@ -15,10 +15,6 @@ import type {
   RoomType,
   StaffTask,
 } from "@/types/domain";
-import {
-  isHoldActive,
-  isPhysicalRoomAvailable,
-} from "@/services/booking/availability";
 
 export type DataAction =
   | { type: "hydrate"; data: AppData }
@@ -288,22 +284,12 @@ export function applyAction(data: AppData, action: DataAction): AppData {
       const attempt = data.bookingAttempts.find(
         (item) => item.id === action.attemptId,
       );
-      const hold = data.bookingHolds.find((item) => item.id === action.holdId);
+      // The API already confirmed payment and inventory; the local cache must
+      // not veto a confirmed booking because it is a moment out of date.
       if (
         !attempt ||
         attempt.reservationId ||
-        attempt.paymentState === "SUCCEEDED" ||
-        !hold ||
-        !isHoldActive(hold, action.now) ||
-        hold.roomId !== action.reservation.roomId ||
-        !isPhysicalRoomAvailable(
-          data,
-          action.reservation.roomId,
-          action.reservation.checkIn,
-          action.reservation.checkOut,
-          action.now,
-          hold.id,
-        )
+        attempt.paymentState === "SUCCEEDED"
       ) {
         return data;
       }
