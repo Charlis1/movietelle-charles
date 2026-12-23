@@ -38,10 +38,7 @@ publicBookingRouter.get(
   asyncRoute(async (req, res) => {
     const token = String(req.params.token ?? "");
     try {
-      const result = await getPublicBookingConfirmation(
-        token,
-        req.organization?.id,
-      );
+      const result = await getPublicBookingConfirmation(token);
       if (!result.ok) {
         return res.status(404).json(badRequest(result.message));
       }

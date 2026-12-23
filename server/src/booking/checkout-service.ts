@@ -997,10 +997,7 @@ export async function processPublicBookingPayment(
   };
 }
 
-export async function getPublicBookingConfirmation(
-  token: string,
-  organizationId?: string,
-) {
+export async function getPublicBookingConfirmation(token: string) {
   const trimmed = token.trim();
   if (!trimmed) {
     return { ok: false as const, message: "Invalid confirmation link." };
@@ -1026,9 +1023,8 @@ export async function getPublicBookingConfirmation(
      JOIN properties p ON p.id = r.property_id
        AND g.organization_id = p.organization_id
      JOIN rooms rm ON rm.id = r.room_id
-     WHERE r.payload->>'confirmationToken' = $1
-       AND ($2::text IS NULL OR p.organization_id = $2)`,
-    [trimmed, organizationId ?? null],
+     WHERE r.payload->>'confirmationToken' = $1`,
+    [trimmed],
   );
 
   const row = reservationRow.rows[0];
