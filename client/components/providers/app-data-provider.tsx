@@ -276,7 +276,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [loadWorkspaceData]);
+  }, [hydrationMode, loadWorkspaceData]);
 
   useEffect(() => {
     const expire = () =>
