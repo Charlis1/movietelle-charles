@@ -12,7 +12,7 @@ import {
   roomPassesInventorySoftChecks,
   tryInsertActiveHoldLock,
 } from "./room-stay-locks.js";
-import { processSimulatedPayment } from "./payment.js";
+import { processSimulatedPayment, type PaymentResult } from "./payment.js";
 import { calculateStayPricing, toPricingSnapshot } from "./pricing.js";
 import {
   bookingId,
@@ -395,6 +395,24 @@ export async function releasePublicHold(
   return { ok: true as const, hold: next };
 }
 
+function chargeTransactionId(attemptId: string): string {
+  return `txn_attempt_${attemptId}`;
+}
+
+/**
+ * One durable charge record per attempt. It is written before the gateway
+ * call, so a reclaimed stale attempt can never charge the guest twice.
+ */
+async function loadChargeTransaction(
+  attemptId: string,
+): Promise<JsonRecord | null> {
+  const result = await pool.query<{ payload: JsonRecord }>(
+    `SELECT payload FROM payment_transactions WHERE id = $1`,
+    [chargeTransactionId(attemptId)],
+  );
+  return result.rows[0]?.payload ?? null;
+}
+
 export interface BookingConfirmPayload {
   guest: JsonRecord;
   reservation: JsonRecord;
@@ -528,18 +546,84 @@ export async function processPublicBookingPayment(
 
   const pricing = asRecord(attempt.pricing);
   const dueNow = Number(pricing.dueNow ?? 0);
-  const result = await processSimulatedPayment({
-    attemptId,
-    amount: dueNow,
-    currency: "PHP",
-    method: attempt.method as BeginBookingInput["method"],
-    description: `Movietelle stay · ${attempt.checkIn} to ${attempt.checkOut}`,
-    outcome,
-  });
+  const chargeId = chargeTransactionId(attemptId);
+  const existingCharge = await loadChargeTransaction(attemptId);
+  let result: PaymentResult;
+
+  if (existingCharge) {
+    const state = String(existingCharge.state ?? "");
+    if (state === "PROCESSING") {
+      return {
+        ok: false as const,
+        message:
+          "This payment is still being reconciled. Please contact the property before trying again.",
+      };
+    }
+    result = {
+      state:
+        state === "SUCCEEDED"
+          ? "SUCCEEDED"
+          : state === "CANCELLED"
+            ? "CANCELLED"
+            : "FAILED",
+      reference: String(existingCharge.reference ?? ""),
+      processedAt: String(existingCharge.processedAt ?? new Date().toISOString()),
+    };
+  } else {
+    const intent = {
+      id: chargeId,
+      attemptId,
+      reservationId: null,
+      kind: "charge",
+      state: "PROCESSING",
+      amount: dueNow,
+      method: attempt.method,
+      reference: "",
+      createdAt: new Date().toISOString(),
+      note: "Charge in progress.",
+    };
+    const claimedCharge = await pool.query(
+      `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id`,
+      [chargeId, JSON.stringify(intent)],
+    );
+    if (!claimedCharge.rowCount) {
+      return {
+        ok: false as const,
+        message: "This payment is already being processed. Please wait.",
+      };
+    }
+    result = await processSimulatedPayment({
+      attemptId,
+      amount: dueNow,
+      currency: "PHP",
+      method: attempt.method as BeginBookingInput["method"],
+      description: `Movietelle stay · ${attempt.checkIn} to ${attempt.checkOut}`,
+      outcome,
+    });
+    await pool.query(
+      `UPDATE payment_transactions
+       SET payload = payload || $2::jsonb
+       WHERE id = $1`,
+      [
+        chargeId,
+        JSON.stringify({
+          state: result.state,
+          reference: result.reference,
+          processedAt: result.processedAt,
+          note:
+            result.state === "SUCCEEDED"
+              ? "Charge captured."
+              : "Simulated payment did not complete.",
+        }),
+      ],
+    );
+  }
 
   if (result.state !== "SUCCEEDED") {
     const transaction = {
-      id: bookingId("txn"),
+      id: chargeId,
       attemptId: attempt.id,
       reservationId: null,
       kind: "charge",
@@ -786,7 +870,7 @@ export async function processPublicBookingPayment(
   payment.reservationId = reservation.id;
 
   const transaction = {
-    id: bookingId("txn"),
+    id: chargeId,
     attemptId: attempt.id,
     reservationId: reservation.id,
     kind: "charge",
