@@ -16,9 +16,7 @@ export default function CheckInStartPage() {
         eyebrow="Self check-in"
         title="Welcome. Let's get you settled in."
         description="Complete your guest registration in minutes before you arrive."
-        actions={
-          <PublicActionLink href="/check-out" label="Guest check-out" />
-        }
+        actions={<PublicActionLink href="/check-out" label="Guest check-out" />}
       />
 
       <div className="grid gap-6 md:grid-cols-[1.15fr_0.85fr]">
