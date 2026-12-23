@@ -163,9 +163,11 @@ guestCheckInRouter.post(
 
       const input = parsed.value;
       const submittedAt = new Date().toISOString();
+      // Never let the body choose the row id: it could collide with another
+      // reservation's registration.
       const registrationId =
-        typeof registration.id === "string"
-          ? registration.id
+        typeof row.registration_payload?.id === "string"
+          ? row.registration_payload.id
           : `reg-${row.reservation_id}`;
       // Built only from validated fields: the browser can't set the id,
       // status or review note, or add fields staff pages don't expect.
