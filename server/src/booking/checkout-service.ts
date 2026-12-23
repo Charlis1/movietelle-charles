@@ -815,9 +815,11 @@ export async function processPublicBookingPayment(
   const confirmation = confirmationToken(reservations);
   const paymentOption =
     attempt.paymentOption === "deposit" ? "deposit" : "full";
-  const paymentStatus = paymentOption === "deposit" ? "partial" : "paid";
   const totalAmount = Number(pricing.total ?? 0);
   const remainingBalance = Number(pricing.remainingBalance ?? 0);
+  // A deposit that covers the whole stay is a full payment.
+  const paymentStatus =
+    paymentOption === "deposit" && remainingBalance > 0 ? "partial" : "paid";
 
   const payment = {
     id: bookingId("pay"),
