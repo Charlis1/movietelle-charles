@@ -45,7 +45,7 @@ staffProfileRouter.get(
     );
     const profile = asProfilePayload(result.rows[0]);
     if (!profile) {
-      res.status(404).json(errorMessage("Staff profile not found."));
+      res.status(204).end();
       return;
     }
     res.json({ userId: admin.userId, ...profile });
