@@ -35,8 +35,15 @@ export async function buildPublicCatalog(
   const orgId = organizationId;
   const snapshot = emptyCatalog();
 
-  const [properties, roomTypes, rooms, roomBlocks, settingsRows] =
-    await Promise.all([
+  const [
+    properties,
+    roomTypes,
+    rooms,
+    roomBlocks,
+    reservations,
+    bookingHolds,
+    settingsRows,
+  ] = await Promise.all([
       pool.query<{ id: string; payload: Record<string, unknown> }>(
         "SELECT id, payload FROM properties WHERE organization_id = $1",
         [orgId],
@@ -75,6 +82,39 @@ export async function buildPublicCatalog(
        JOIN properties p ON p.id = r.property_id
        WHERE p.organization_id = $1
        ORDER BY rb.starts_on`,
+        [orgId],
+      ),
+      // Occupancy only: never publish guest, payment, or registration data.
+      pool.query<Identified>(
+        `SELECT r.id,
+                r.property_id AS "propertyId",
+                r.room_id AS "roomId",
+                r.check_in::text AS "checkIn",
+                r.check_out::text AS "checkOut",
+                r.operational_status AS "operationalStatus"
+         FROM reservations r
+         JOIN properties p ON p.id = r.property_id
+         WHERE p.organization_id = $1
+           AND r.booking_status <> 'cancelled'
+           AND r.operational_status NOT IN ('cancelled', 'expired')`,
+        [orgId],
+      ),
+      pool.query<Identified>(
+        `SELECT bh.id,
+                bh.payload->>'propertyId' AS "propertyId",
+                bh.payload->>'roomId' AS "roomId",
+                bh.payload->>'checkIn' AS "checkIn",
+                bh.payload->>'checkOut' AS "checkOut",
+                bh.payload->>'status' AS "status",
+                bh.payload->>'expiresAt' AS "expiresAt"
+         FROM booking_holds bh
+         WHERE bh.payload->>'status' = 'active'
+           AND (bh.payload->>'expiresAt')::timestamptz > now()
+           AND EXISTS (
+             SELECT 1 FROM properties p
+             WHERE p.organization_id = $1
+               AND p.id = bh.payload->>'propertyId'
+           )`,
         [orgId],
       ),
       pool.query<{ payload: Record<string, unknown> }>(
@@ -123,6 +163,14 @@ export async function buildPublicCatalog(
     const record = block as Identified & { roomId?: string };
     const roomId = typeof record.roomId === "string" ? record.roomId : "";
     return publishedRoomIds.has(roomId);
+  });
+  next.reservations = reservations.rows.filter((row) => {
+    const record = row as Identified & { roomId?: string };
+    return publishedRoomIds.has(String(record.roomId ?? ""));
+  });
+  next.bookingHolds = bookingHolds.rows.filter((row) => {
+    const record = row as Identified & { roomId?: string };
+    return publishedRoomIds.has(String(record.roomId ?? ""));
   });
 
   const settingsPayload = settingsRows.rows[0]?.payload;
