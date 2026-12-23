@@ -82,6 +82,33 @@ export function calendarDaysUntil(fromDate: string, toDate: string): number {
   return Math.max(0, Math.round((end - start) / DAY_MS));
 }
 
+/**
+ * Hours from `now` until check-in on the given date. Manila is a fixed UTC+8
+ * offset, so the timestamp can be built without a timezone database. Returns
+ * null when the date is not a calendar date.
+ */
+export function hoursUntilArrival(
+  checkIn: string,
+  checkInTime: string,
+  nowMs: number = Date.now(),
+): number | null {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(checkIn);
+  if (!date) {
+    return null;
+  }
+  const time = /^(\d{2}):(\d{2})$/.exec(checkInTime);
+  const hour = time ? Number(time[1]) : 0;
+  const minute = time ? Number(time[2]) : 0;
+  const arrivalMs = Date.UTC(
+    Number(date[1]),
+    Number(date[2]) - 1,
+    Number(date[3]),
+    hour - 8,
+    minute,
+  );
+  return (arrivalMs - nowMs) / 3_600_000;
+}
+
 export function isToday(isoDate: string): boolean {
   return isoDate === todayISO();
 }

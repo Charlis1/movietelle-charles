@@ -1,4 +1,4 @@
-import { addDays, calendarDaysUntil, nightsBetween } from "@/lib/dates";
+import { addDays, hoursUntilArrival, nightsBetween } from "@/lib/dates";
 import type {
   AppData,
   Guest,
@@ -132,7 +132,7 @@ export function registrationProgress(
 export function accessEligibility(
   data: AppData,
   reservation: Reservation,
-  today: string,
+  _today?: string,
 ): { allowed: boolean; reasons: string[] } {
   const property = data.properties.find(
     (item) => item.id === reservation.propertyId,
@@ -163,9 +163,11 @@ export function accessEligibility(
     reasons.push("Payment must be cleared.");
   }
   if (conditions.hoursBeforeArrival > 0) {
-    const hoursUntilArrival =
-      calendarDaysUntil(today, reservation.checkIn) * 24;
-    if (hoursUntilArrival > conditions.hoursBeforeArrival) {
+    const hours = hoursUntilArrival(
+      reservation.checkIn,
+      property.checkInTime,
+    );
+    if (hours !== null && hours > conditions.hoursBeforeArrival) {
       reasons.push(
         `Access releases ${conditions.hoursBeforeArrival} hours before arrival.`,
       );
