@@ -28,7 +28,12 @@ export function formatPercent(value: number): string {
   return `${Math.round(value)}%`;
 }
 
-export function initials(name: string): string {
+// Accepts any value: guest names saved before the server validated
+// registrations may not be text, and an avatar must never crash a page.
+export function initials(name: unknown): string {
+  if (typeof name !== "string") {
+    return "";
+  }
   return name
     .trim()
     .split(/\s+/)
