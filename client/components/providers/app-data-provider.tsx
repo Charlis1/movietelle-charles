@@ -109,6 +109,41 @@ interface AppDataContextValue {
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
 
+const CHECKOUT_SESSION_KEY = "movietelle:checkout-attempt:v1";
+
+type CheckoutSession = { attempt: BookingAttempt; hold: BookingHold };
+
+function readCheckoutSession(): CheckoutSession | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(CHECKOUT_SESSION_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Partial<CheckoutSession> | null;
+    if (!parsed?.attempt?.id || !parsed?.hold?.id) {
+      return null;
+    }
+    return { attempt: parsed.attempt, hold: parsed.hold };
+  } catch {
+    return null;
+  }
+}
+
+function writeCheckoutSession(value: CheckoutSession): void {
+  try {
+    window.sessionStorage.setItem(CHECKOUT_SESSION_KEY, JSON.stringify(value));
+  } catch {}
+}
+
+function clearCheckoutSession(): void {
+  try {
+    window.sessionStorage.removeItem(CHECKOUT_SESSION_KEY);
+  } catch {}
+}
+
 function now(): string {
   return new Date().toISOString();
 }
@@ -207,6 +242,21 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           setError(null);
           dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
+          // The public catalog carries live occupancy but not the guest's own
+          // in-flight attempt, so a reload would otherwise strand the hold.
+          if (hydrationMode === "public-catalog") {
+            const saved = readCheckoutSession();
+            if (
+              saved &&
+              saved.attempt.status === "PENDING_PAYMENT" &&
+              saved.hold.expiresAt > new Date().toISOString()
+            ) {
+              dispatch({ type: "booking/hold/add", hold: saved.hold });
+              dispatch({ type: "booking/attempt/add", attempt: saved.attempt });
+            } else if (saved) {
+              clearCheckoutSession();
+            }
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -507,6 +557,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       }
       dispatch({ type: "booking/hold/add", hold: result.hold });
       dispatch({ type: "booking/attempt/add", attempt: result.attempt });
+      writeCheckoutSession({ attempt: result.attempt, hold: result.hold });
       return result;
     },
     [],
@@ -519,6 +570,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     ): Promise<ProcessPaymentResult> => {
       const result = await httpProcessBookingPayment(attemptId, outcome);
       if (result.ok && result.confirm) {
+        clearCheckoutSession();
         dispatch({
           type: "booking/confirm",
           now: result.confirm.now,
@@ -573,6 +625,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
             status: failed.hold.status as BookingHold["status"],
           });
         }
+        if (
+          (failed.attempt && failed.attempt.status !== "PENDING_PAYMENT") ||
+          (failed.hold && failed.hold.status !== "active")
+        ) {
+          clearCheckoutSession();
+        }
         return { ok: false, message: failed.message };
       }
       return { ok: false, message: "Invalid payment response." };
@@ -585,6 +643,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (!result.ok) {
       throw new Error(result.message ?? "Unable to release the booking hold.");
     }
+    clearCheckoutSession();
     dispatch({ type: "booking/hold/status", id: holdId, status: "released" });
   }, []);
 
