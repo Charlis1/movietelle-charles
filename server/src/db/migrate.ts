@@ -40,10 +40,19 @@ function resolveMigrationConnectionString(connectionString?: string): string {
 }
 
 function migrationPool(connectionString?: string): pg.Pool {
-  return new Pool({
+  const pool = new Pool({
     connectionString: resolveMigrationConnectionString(connectionString),
     max: 1,
   });
+  pool.on("error", (error) => {
+    console.error("Unexpected migration pool error on idle client:", error);
+  });
+  pool.on("connect", (client) => {
+    client.on("error", (error) => {
+      console.error("Unexpected migration client error:", error);
+    });
+  });
+  return pool;
 }
 
 function isRetriableRaceVersion(version: string): boolean {
