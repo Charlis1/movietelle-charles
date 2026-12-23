@@ -261,6 +261,7 @@ export function RegistrationWizard({ token }: { token: string }) {
     } else {
       reset(emptyRegistrationValues());
     }
+    setIdFile(null);
     setStep(0);
   }, [normalizedToken, guest, reservation, reset]);
 
