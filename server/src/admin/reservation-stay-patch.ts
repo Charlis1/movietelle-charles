@@ -68,8 +68,9 @@ const LOCKED_OPERATIONAL = new Set([
 ]);
 
 // Fields an admin may edit through PATCH /api/admin/reservations/:id.
-// Identity (id, propertyId, guestId) and inventory keys are never taken from
-// the request body.
+// Identity (id, propertyId, guestId), inventory keys, and guarded lifecycle
+// fields (bookingStatus, lifecycleStatus, accessReleasedAt) are never taken
+// directly from the request body.
 const PATCHABLE_FIELDS = new Set([
   "checkIn",
   "checkOut",
@@ -80,8 +81,6 @@ const PATCHABLE_FIELDS = new Set([
   "adults",
   "children",
   "operationalStatus",
-  "bookingStatus",
-  "lifecycleStatus",
 ]);
 
 // Operational states an admin may set directly; everything else (arrival,
@@ -168,8 +167,17 @@ export async function mergeReservationStayPatch(
     };
   }
 
-  const closesStay =
-    nextOperational === "cancelled" || nextOperational === "expired";
+  const isCancellingOrExpiring =
+    nextOperational !== operational &&
+    ADMIN_SETTABLE_OPERATIONAL.has(nextOperational);
+  const derivedLifecyclePatch = isCancellingOrExpiring
+    ? {
+        bookingStatus: "cancelled",
+        lifecycleStatus:
+          nextOperational === "cancelled" ? "CANCELLED" : "EXPIRED",
+        accessReleasedAt: null,
+      }
+    : {};
 
   if (!hasStayChange) {
     return {
@@ -177,7 +185,7 @@ export async function mergeReservationStayPatch(
       reservation: {
         ...asRecord(currentPayload),
         ...patch,
-        ...(closesStay ? { accessReleasedAt: null } : {}),
+        ...derivedLifecyclePatch,
         id: reservationId,
         propertyId: currentPayload.propertyId,
         roomId: currentPayload.roomId,
@@ -318,7 +326,7 @@ export async function mergeReservationStayPatch(
   const reservation: Record<string, unknown> = {
     ...asRecord(currentPayload),
     ...patch,
-    ...(closesStay ? { accessReleasedAt: null } : {}),
+    ...derivedLifecyclePatch,
     id: reservationId,
     propertyId,
     guestId: currentPayload.guestId,
