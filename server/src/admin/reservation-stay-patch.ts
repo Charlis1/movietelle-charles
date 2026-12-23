@@ -8,6 +8,7 @@ import { calculateStayPricing } from "../booking/pricing.js";
 import { pool } from "../db.js";
 import { todayISO } from "../lib/dates.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
+import { netPaid, summarizePaidAmount } from "./payment-summary.js";
 
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
@@ -280,18 +281,24 @@ export async function mergeReservationStayPatch(
     paymentOption,
   });
 
-  const paymentStatus = String(currentPayload.paymentStatus ?? "pending");
-  const paidAmount =
-    paymentStatus === "paid"
-      ? pricing.total
-      : paymentStatus === "partial"
-        ? Math.max(
-            0,
-            Number(currentPayload.totalAmount ?? 0) -
-              Number(currentPayload.balance ?? 0),
-          )
-        : 0;
-  const balance = Math.max(0, pricing.total - paidAmount);
+  // What the guest has actually paid carries over to the new total, so a
+  // longer stay leaves a balance instead of staying "paid" for free. Stays
+  // with no payment records fall back to the old total minus the old balance.
+  const reservationPayments = asArray<unknown>(snapshot.payments)
+    .map((payment) => asRecord(payment))
+    .filter((payment) => payment.reservationId === reservationId);
+  const paidAmount = reservationPayments.length
+    ? netPaid(reservationPayments)
+    : Math.max(
+        0,
+        Number(currentPayload.totalAmount ?? 0) -
+          Number(currentPayload.balance ?? 0),
+      );
+  const { balance, paymentStatus } = summarizePaidAmount(
+    pricing.total,
+    paidAmount,
+    String(currentPayload.paymentStatus ?? "pending"),
+  );
 
   const pricingSnapshot = {
     nightlyRate: pricing.nightlyRate,
@@ -320,6 +327,7 @@ export async function mergeReservationStayPatch(
     roomId,
     totalAmount: pricing.total,
     balance,
+    paymentStatus,
     pricingSnapshot,
     notes:
       typeof patch.notes === "string"
