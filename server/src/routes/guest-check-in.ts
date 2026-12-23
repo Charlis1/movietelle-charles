@@ -383,16 +383,21 @@ guestCheckInRouter.post(
           checkOut: String(row.reservation_payload.checkOut ?? ""),
           active: false,
         });
-        await client.query(
+        const updated = await client.query(
           `UPDATE reservations
          SET operational_status = $1, payload = $2::jsonb
-         WHERE id = $3`,
+         WHERE id = $3 AND operational_status = $4
+         RETURNING id`,
           [
             "checked_out",
             JSON.stringify(updatedReservation),
             row.reservation_id,
+            "checked_in",
           ],
         );
+        if (updated.rowCount === 0) {
+          throw new Error("RESERVATION_TRANSITION_CONFLICT");
+        }
         await client.query(
           `UPDATE rooms SET payload = $1::jsonb WHERE id = $2`,
           [JSON.stringify(roomPayload), row.room_id],
@@ -430,6 +435,17 @@ guestCheckInRouter.post(
         checkOut,
       });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "RESERVATION_TRANSITION_CONFLICT"
+      ) {
+        return res.status(409).json(
+          bookingError(
+            "invalid",
+            "This reservation changed. Reload it and try again.",
+          ),
+        );
+      }
       console.error("guest checkout failed", error);
       return res.status(500).json({
         error: {
