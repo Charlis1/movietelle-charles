@@ -441,12 +441,14 @@ guestCheckInRouter.post(
         error instanceof Error &&
         error.message === "RESERVATION_TRANSITION_CONFLICT"
       ) {
-        return res.status(409).json(
-          bookingError(
-            "invalid",
-            "This reservation changed. Reload it and try again.",
-          ),
-        );
+        return res
+          .status(409)
+          .json(
+            bookingError(
+              "invalid",
+              "This reservation changed. Reload it and try again.",
+            ),
+          );
       }
       console.error("guest checkout failed", error);
       return res.status(500).json({

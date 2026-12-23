@@ -168,10 +168,7 @@ export function accessEligibility(
     reasons.push("Payment must be cleared.");
   }
   if (conditions.hoursBeforeArrival > 0) {
-    const hours = hoursUntilArrival(
-      reservation.checkIn,
-      property.checkInTime,
-    );
+    const hours = hoursUntilArrival(reservation.checkIn, property.checkInTime);
     if (hours !== null && hours > conditions.hoursBeforeArrival) {
       reasons.push(
         `Access releases ${conditions.hoursBeforeArrival} hours before arrival.`,
@@ -309,10 +306,7 @@ export function buildGuestDirectory(
             .reduce(
               (sum, payment) =>
                 sum +
-                Math.max(
-                  0,
-                  payment.amount - (payment.refundedAmount ?? 0),
-                ),
+                Math.max(0, payment.amount - (payment.refundedAmount ?? 0)),
               0,
             );
           return total + paid;

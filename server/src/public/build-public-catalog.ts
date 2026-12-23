@@ -44,35 +44,35 @@ export async function buildPublicCatalog(
     bookingHolds,
     settingsRows,
   ] = await Promise.all([
-      pool.query<{ id: string; payload: Record<string, unknown> }>(
-        "SELECT id, payload FROM properties WHERE organization_id = $1",
-        [orgId],
-      ),
-      pool.query<{
-        id: string;
-        property_id: string;
-        payload: Record<string, unknown>;
-      }>(
-        `SELECT rt.id, rt.property_id, rt.payload
+    pool.query<{ id: string; payload: Record<string, unknown> }>(
+      "SELECT id, payload FROM properties WHERE organization_id = $1",
+      [orgId],
+    ),
+    pool.query<{
+      id: string;
+      property_id: string;
+      payload: Record<string, unknown>;
+    }>(
+      `SELECT rt.id, rt.property_id, rt.payload
        FROM room_types rt
        JOIN properties p ON p.id = rt.property_id
        WHERE p.organization_id = $1
        ORDER BY rt.id`,
-        [orgId],
-      ),
-      pool.query<{
-        id: string;
-        property_id: string;
-        payload: Record<string, unknown>;
-      }>(
-        `SELECT r.id, r.property_id, r.payload
+      [orgId],
+    ),
+    pool.query<{
+      id: string;
+      property_id: string;
+      payload: Record<string, unknown>;
+    }>(
+      `SELECT r.id, r.property_id, r.payload
        FROM rooms r
        JOIN properties p ON p.id = r.property_id
        WHERE p.organization_id = $1`,
-        [orgId],
-      ),
-      pool.query<Identified>(
-        `SELECT rb.id,
+      [orgId],
+    ),
+    pool.query<Identified>(
+      `SELECT rb.id,
               rb.room_id AS "roomId",
               rb.starts_on::text AS "from",
               rb.ends_on::text AS "to",
@@ -82,11 +82,11 @@ export async function buildPublicCatalog(
        JOIN properties p ON p.id = r.property_id
        WHERE p.organization_id = $1
        ORDER BY rb.starts_on`,
-        [orgId],
-      ),
-      // Occupancy only: never publish guest, payment, or registration data.
-      pool.query<Identified>(
-        `SELECT r.id,
+      [orgId],
+    ),
+    // Occupancy only: never publish guest, payment, or registration data.
+    pool.query<Identified>(
+      `SELECT r.id,
                 r.property_id AS "propertyId",
                 r.room_id AS "roomId",
                 r.check_in::text AS "checkIn",
@@ -97,10 +97,10 @@ export async function buildPublicCatalog(
          WHERE p.organization_id = $1
            AND r.booking_status <> 'cancelled'
            AND r.operational_status NOT IN ('cancelled', 'expired')`,
-        [orgId],
-      ),
-      pool.query<Identified>(
-        `SELECT bh.id,
+      [orgId],
+    ),
+    pool.query<Identified>(
+      `SELECT bh.id,
                 bh.payload->>'propertyId' AS "propertyId",
                 bh.payload->>'roomId' AS "roomId",
                 bh.payload->>'checkIn' AS "checkIn",
@@ -115,13 +115,13 @@ export async function buildPublicCatalog(
              WHERE p.organization_id = $1
                AND p.id = bh.payload->>'propertyId'
            )`,
-        [orgId],
-      ),
-      pool.query<{ payload: Record<string, unknown> }>(
-        "SELECT payload FROM app_settings WHERE id = $1",
-        [orgId],
-      ),
-    ]);
+      [orgId],
+    ),
+    pool.query<{ payload: Record<string, unknown> }>(
+      "SELECT payload FROM app_settings WHERE id = $1",
+      [orgId],
+    ),
+  ]);
 
   let next: AppData = { ...snapshot };
   next.roomBlocks = roomBlocks.rows;

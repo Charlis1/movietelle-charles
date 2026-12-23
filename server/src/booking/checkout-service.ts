@@ -567,7 +567,9 @@ export async function processPublicBookingPayment(
             ? "CANCELLED"
             : "FAILED",
       reference: String(existingCharge.reference ?? ""),
-      processedAt: String(existingCharge.processedAt ?? new Date().toISOString()),
+      processedAt: String(
+        existingCharge.processedAt ?? new Date().toISOString(),
+      ),
     };
   } else {
     const intent = {

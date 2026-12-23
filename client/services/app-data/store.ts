@@ -107,7 +107,11 @@ function paymentSummary(
       return sum;
     }
     return (
-      sum + Math.max(0, Number(payment.amount ?? 0) - Number(payment.refundedAmount ?? 0))
+      sum +
+      Math.max(
+        0,
+        Number(payment.amount ?? 0) - Number(payment.refundedAmount ?? 0),
+      )
     );
   }, 0);
   const balance = Math.max(0, total - paid);

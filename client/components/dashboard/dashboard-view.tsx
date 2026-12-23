@@ -78,7 +78,8 @@ export function DashboardView() {
   const revenue = scoped.payments
     .filter(
       (payment) =>
-        payment.status === "paid" && manilaDateOf(payment.paidAt).startsWith(month),
+        payment.status === "paid" &&
+        manilaDateOf(payment.paidAt).startsWith(month),
     )
     .reduce((total, payment) => total + payment.amount, 0);
   const preRegistered = activeReservations.filter((item) =>
