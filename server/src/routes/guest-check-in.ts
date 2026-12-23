@@ -263,13 +263,20 @@ guestCheckInRouter.post(
 
     const body = req.body as { contentType?: string; fileName?: string };
     const contentType =
-      typeof body.contentType === "string" ? body.contentType : "";
-    const fileName = typeof body.fileName === "string" ? body.fileName : "";
+      typeof body.contentType === "string" ? body.contentType.trim() : "";
+    const fileName =
+      typeof body.fileName === "string" ? body.fileName.trim() : "";
 
-    if (!fileName || !allowedUploadTypes.has(contentType)) {
+    if (!fileName) {
       return res
         .status(400)
-        .json(bookingError("invalid", bookingErrorMessages.invalid));
+        .json(bookingError("invalid", "Please choose an ID file to upload."));
+    }
+
+    if (!allowedUploadTypes.has(contentType)) {
+      return res
+        .status(400)
+        .json(bookingError("invalid", "Upload a PDF, JPEG, or PNG image."));
     }
 
     try {
@@ -284,6 +291,17 @@ guestCheckInRouter.post(
         return res
           .status(410)
           .json(bookingError("expired", bookingErrorMessages.expired));
+      }
+
+      if (!registrationIsEditable(row)) {
+        return res
+          .status(409)
+          .json(
+            bookingError(
+              "invalid",
+              "This registration can no longer be changed. Contact the property for help.",
+            ),
+          );
       }
 
       const key = registrationDocumentKey(token, fileName);

@@ -1,3 +1,5 @@
+import { throwApiError } from "@/lib/api-error";
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://localhost:3001";
@@ -19,7 +21,7 @@ export async function uploadRegistrationIdDocument(
     },
   );
   if (!response.ok) {
-    throw new Error("Unable to prepare ID upload.");
+    await throwApiError(response, "Unable to prepare ID upload.");
   }
   const { uploadUrl, key, documentName } = (await response.json()) as {
     uploadUrl: string;
