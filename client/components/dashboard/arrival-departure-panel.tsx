@@ -20,13 +20,19 @@ export function ArrivalDeparturePanel() {
   const todayValue = useToday();
   const today = todayValue || "2000-01-01";
 
-  const reservations = data.reservations.filter(
+  const scoped = data.reservations.filter(
     (reservation) =>
-      (selectedPropertyId === "all" ||
-        reservation.propertyId === selectedPropertyId) &&
-      (tab === "arrivals"
-        ? reservation.checkIn === today
-        : reservation.checkOut === today),
+      selectedPropertyId === "all" ||
+      reservation.propertyId === selectedPropertyId,
+  );
+  const active = scoped.filter(
+    (reservation) =>
+      !["cancelled", "expired"].includes(reservation.operationalStatus),
+  );
+  const reservations = active.filter((reservation) =>
+    tab === "arrivals"
+      ? reservation.checkIn === today
+      : reservation.checkOut === today,
   );
 
   if (!todayValue) {
@@ -42,12 +48,12 @@ export function ArrivalDeparturePanel() {
           {
             value: "arrivals",
             label: "Arrivals",
-            count: data.reservations.filter((r) => r.checkIn === today).length,
+            count: active.filter((r) => r.checkIn === today).length,
           },
           {
             value: "departures",
             label: "Departures",
-            count: data.reservations.filter((r) => r.checkOut === today).length,
+            count: active.filter((r) => r.checkOut === today).length,
           },
         ]}
       />

@@ -61,11 +61,14 @@ export function DashboardView() {
     };
   }, [data, selectedPropertyId]);
 
-  const arrivals = scoped.reservations.filter((item) => item.checkIn === today);
-  const departures = scoped.reservations.filter(
+  const activeReservations = scoped.reservations.filter(
+    (item) => !["cancelled", "expired"].includes(item.operationalStatus),
+  );
+  const arrivals = activeReservations.filter((item) => item.checkIn === today);
+  const departures = activeReservations.filter(
     (item) => item.checkOut === today,
   );
-  const occupied = scoped.reservations.filter((item) =>
+  const occupied = activeReservations.filter((item) =>
     isOccupiedOn(item, today),
   ).length;
   const occupancy = scoped.rooms.length
@@ -78,13 +81,13 @@ export function DashboardView() {
         payment.status === "paid" && manilaDateOf(payment.paidAt).startsWith(month),
     )
     .reduce((total, payment) => total + payment.amount, 0);
-  const preRegistered = scoped.reservations.filter((item) =>
+  const preRegistered = activeReservations.filter((item) =>
     ["submitted", "under_review", "approved"].includes(item.registrationStatus),
   ).length;
-  const pending = scoped.reservations.filter((item) =>
+  const pending = activeReservations.filter((item) =>
     ["not_started", "in_progress"].includes(item.registrationStatus),
   ).length;
-  const needsReview = scoped.reservations.filter(
+  const needsReview = activeReservations.filter(
     (item) => item.registrationStatus === "under_review",
   ).length;
 
