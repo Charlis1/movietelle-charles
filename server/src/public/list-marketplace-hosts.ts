@@ -34,7 +34,11 @@ export async function listMarketplaceHosts(): Promise<MarketplaceHost[]> {
        o.slug,
        o.payload,
        COUNT(DISTINCT p.id)::text AS property_count,
-       MIN((r.payload->>'ratePerNight')::numeric)::text AS starting_rate,
+       (MIN((r.payload->>'ratePerNight')::numeric) FILTER (
+         WHERE p.payload->>'listingStatus' = 'approved'
+           AND COALESCE(r.payload->>'status', 'available')
+             NOT IN ('blocked', 'maintenance')
+       ))::text AS starting_rate,
        COALESCE(hr.review_count, 0)::text AS review_count,
        hr.average_rating::text AS average_rating
      FROM organizations o
