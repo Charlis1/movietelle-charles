@@ -410,13 +410,19 @@ guestCheckInRouter.post(
           guestPayload.fullName.trim()
             ? guestPayload.fullName.trim()
             : "Guest";
-        await insertHostReview({
-          organizationId: row.organization_id,
-          reservationId: row.reservation_id,
-          guestName,
-          rating: reviewRating,
-          comment: reviewComment,
-        });
+        // Check-out is already committed; a review failure must not turn a
+        // successful departure into an error response the guest will retry.
+        try {
+          await insertHostReview({
+            organizationId: row.organization_id,
+            reservationId: row.reservation_id,
+            guestName,
+            rating: reviewRating,
+            comment: reviewComment,
+          });
+        } catch (reviewError) {
+          console.error("host review insert failed", reviewError);
+        }
       }
 
       return res.json({
