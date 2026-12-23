@@ -81,7 +81,6 @@ const PATCHABLE_FIELDS = new Set([
   "operationalStatus",
   "bookingStatus",
   "lifecycleStatus",
-  "accessReleasedAt",
 ]);
 
 // Operational states an admin may set directly; everything else (arrival,
@@ -168,12 +167,16 @@ export async function mergeReservationStayPatch(
     };
   }
 
+  const closesStay =
+    nextOperational === "cancelled" || nextOperational === "expired";
+
   if (!hasStayChange) {
     return {
       ok: true,
       reservation: {
         ...asRecord(currentPayload),
         ...patch,
+        ...(closesStay ? { accessReleasedAt: null } : {}),
         id: reservationId,
         propertyId: currentPayload.propertyId,
         roomId: currentPayload.roomId,
@@ -295,6 +298,7 @@ export async function mergeReservationStayPatch(
   const reservation: Record<string, unknown> = {
     ...asRecord(currentPayload),
     ...patch,
+    ...(closesStay ? { accessReleasedAt: null } : {}),
     id: reservationId,
     propertyId,
     guestId: currentPayload.guestId,
