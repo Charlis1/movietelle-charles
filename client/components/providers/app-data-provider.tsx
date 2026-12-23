@@ -205,14 +205,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     if (hydrationMode === "admin-snapshot") {
       try {
         return await movietelleApi.getSnapshot();
-      } catch (error) {
+      } catch (err) {
         // A signed-in user with no workspace (or an unknown tenant slug) is
         // routed by the desk picker; don't surface a raw tenant error.
-        const status = apiErrorStatus(error);
+        const status = apiErrorStatus(err);
         if (status === 403 || status === 404) {
           return emptyAppData();
         }
-        throw error;
+        throw err;
       }
     }
     return httpGetPublicCatalog(activeHostSlug);

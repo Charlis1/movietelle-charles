@@ -120,7 +120,13 @@ export function SpacesCarouselSection() {
 
   useEffect(() => {
     const reel = reelRef.current;
-    if (!reel || typeof IntersectionObserver === "undefined") return;
+    if (
+      !reel ||
+      !spaces.length ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -253,10 +259,7 @@ export function SpacesCarouselSection() {
               <article
                 key={space.id}
                 data-idx={idx}
-                className={cn(
-                  "reel-slide",
-                  idx === activeIndex && "is-active",
-                )}
+                className={cn("reel-slide", idx === activeIndex && "is-active")}
               >
                 <Image
                   src={space.image}

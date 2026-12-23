@@ -39,6 +39,10 @@ function fmtShortDate(d: Date) {
   });
 }
 
+function toYmd(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function sameDay(a: Date | null, b: Date | null) {
   return (
     Boolean(a && b) &&
@@ -294,8 +298,6 @@ export function MovietelleHero() {
     setOpenField(null);
     const params = new URLSearchParams();
     if (propertyId !== "all") params.set("property", propertyId);
-    const toYmd = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     if (checkin) params.set("checkIn", toYmd(checkin));
     if (checkout) params.set("checkOut", toYmd(checkout));
     params.set("adults", String(adults));

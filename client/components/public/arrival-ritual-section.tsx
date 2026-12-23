@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 const RAIL_HEIGHTS = [16, 56, 100] as const;
@@ -45,7 +45,7 @@ export function ArrivalRitualSection() {
   const programmaticRef = useRef(false);
   const lockTimerRef = useRef<number | null>(null);
 
-  function syncPhoneToStep(idx: number) {
+  const syncPhoneToStep = useCallback((idx: number) => {
     const reel = phoneReelRef.current;
     const slide = reel?.children[idx] as HTMLElement | undefined;
     programmaticRef.current = true;
@@ -56,7 +56,7 @@ export function ArrivalRitualSection() {
     lockTimerRef.current = window.setTimeout(() => {
       programmaticRef.current = false;
     }, 520);
-  }
+  }, []);
 
   function scrollPhoneToStep(idx: number) {
     setIsScrollDriven(false);
@@ -97,7 +97,7 @@ export function ArrivalRitualSection() {
       observer.disconnect();
       if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
     };
-  }, []);
+  }, [activeStepRef]);
 
   useEffect(() => {
     let rafId = 0;
@@ -165,7 +165,7 @@ export function ArrivalRitualSection() {
       window.removeEventListener("resize", onScrollOrResize);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [activeStepRef, syncPhoneToStep]);
 
   return (
     <section className="ritual-section">

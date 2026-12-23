@@ -141,7 +141,7 @@ export function CustomDateRangePicker({
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition);
     };
-  }, [open, onChange]);
+  }, [open]);
 
   const cells = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();

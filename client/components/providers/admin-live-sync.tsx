@@ -126,6 +126,9 @@ export function AdminLiveSync() {
       stopListener?.();
       subscription?.unsubscribe();
     };
+    // The organization header is read per request, so the subscription must be
+    // re-sealed whenever the active host changes.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [activeHostSlug, selectedPropertyId]);
 
   return null;
