@@ -218,8 +218,47 @@ if (!databaseUrl) {
       const registrationBody = {
         reservationId: reservation.id,
         token: portalToken,
-        primaryGuest: sampleBookingGuest("success-booker@http-test.local"),
+        primaryGuest: {
+          ...sampleBookingGuest("success-booker@http-test.local"),
+          emergencyContact: "+639170000001",
+        },
+        occupants: [],
+        identification: {
+          type: "Passport",
+          number: "P1234567",
+          documentName: "passport.jpg",
+          notes: "",
+        },
+        agreements: {
+          houseRules: true,
+          propertyPolicies: true,
+          terms: true,
+          privacy: true,
+        },
+        status: "approved",
+        reviewNote: "Set by the browser",
       };
+
+      // Bug 34: a name sent as a number used to be stored and crash staff
+      // pages. It must be rejected before anything is saved.
+      const badName = await httpJson(
+        baseUrl,
+        `/api/guest/check-in/${portalToken}/registration`,
+        {
+          method: "POST",
+          body: {
+            ...registrationBody,
+            primaryGuest: { ...registrationBody.primaryGuest, fullName: 12345 },
+          },
+        },
+      );
+      assert.equal(badName.status, 400);
+      const savedAfterBadName = await pool.query(
+        `SELECT 1 FROM registrations WHERE reservation_id = $1`,
+        [reservation.id],
+      );
+      assert.equal(savedAfterBadName.rowCount, 0);
+
       const registration = await httpJson(
         baseUrl,
         `/api/guest/check-in/${portalToken}/registration`,
@@ -229,14 +268,22 @@ if (!databaseUrl) {
         },
       );
       assert.equal(registration.status, 201);
-      assert.equal(asRecord(registration.body).status, "submitted");
+      const saved = asRecord(registration.body);
+      assert.equal(saved.status, "submitted");
+      assert.equal(saved.reviewNote, null);
 
       const resubmit = await httpJson(
         baseUrl,
         `/api/guest/check-in/${portalToken}/registration`,
         {
           method: "POST",
-          body: { ...registrationBody, primaryGuest: { fullName: "Changed" } },
+          body: {
+            ...registrationBody,
+            primaryGuest: {
+              ...registrationBody.primaryGuest,
+              fullName: "Changed Name",
+            },
+          },
         },
       );
       assert.equal(resubmit.status, 409);

@@ -3,6 +3,7 @@ import { asyncRoute } from "../async-route.js";
 import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { withTransaction } from "../db/with-transaction.js";
 import { loadCheckInRow } from "../guest/check-in-query.js";
+import { parseRegistrationInput } from "../guest/registration-input.js";
 import { insertHostReview } from "../public/host-reviews.js";
 import { propertyForGuest } from "../public/property-access.js";
 import {
@@ -114,22 +115,10 @@ guestCheckInRouter.post(
         .json(bookingError("invalid", bookingErrorMessages.invalid));
     }
 
-    const registration = req.body as Record<string, unknown>;
-    const primaryGuest = registration.primaryGuest as
-      | {
-          fullName?: string;
-          email?: string;
-          phone?: string;
-          address?: string;
-          city?: string;
-          country?: string;
-        }
-      | undefined;
+    const registration = (req.body ?? {}) as Record<string, unknown>;
+    const parsed = parseRegistrationInput(registration, token);
 
-    if (
-      !primaryGuest?.fullName ||
-      typeof registration.reservationId !== "string"
-    ) {
+    if (!parsed.ok || typeof registration.reservationId !== "string") {
       return res
         .status(400)
         .json(bookingError("invalid", bookingErrorMessages.invalid));
@@ -172,22 +161,26 @@ guestCheckInRouter.post(
           .json(bookingError("invalid", bookingErrorMessages.invalid));
       }
 
+      const input = parsed.value;
       const submittedAt = new Date().toISOString();
       const registrationId =
         typeof registration.id === "string"
           ? registration.id
           : `reg-${row.reservation_id}`;
+      // Built only from validated fields: the browser can't set the id,
+      // status or review note, or add fields staff pages don't expect.
       const confirmed: Record<string, unknown> = {
-        ...registration,
         id: registrationId,
+        reservationId: row.reservation_id,
         token,
+        primaryGuest: input.primaryGuest,
+        occupants: input.occupants,
+        identification: input.identification,
+        agreements: input.agreements,
         status: "submitted",
         submittedAt,
         updatedAt: submittedAt,
-        reviewNote:
-          typeof registration.reviewNote === "string"
-            ? registration.reviewNote
-            : null,
+        reviewNote: null,
       };
 
       const updatedReservation = {
@@ -230,12 +223,12 @@ guestCheckInRouter.post(
            AND organization_id = $3`,
           [
             JSON.stringify({
-              fullName: primaryGuest?.fullName,
-              email: primaryGuest?.email,
-              phone: primaryGuest?.phone,
-              address: primaryGuest?.address,
-              city: primaryGuest?.city,
-              country: primaryGuest?.country,
+              fullName: input.primaryGuest.fullName,
+              email: input.primaryGuest.email,
+              phone: input.primaryGuest.phone,
+              address: input.primaryGuest.address,
+              city: input.primaryGuest.city,
+              country: input.primaryGuest.country,
             }),
             row.reservation_id,
             row.organization_id,
