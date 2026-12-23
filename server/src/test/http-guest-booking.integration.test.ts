@@ -38,6 +38,9 @@ if (!databaseUrl) {
     seedBookingFixture,
   } = await import("./booking-fixture.js");
   const { HTTP_TEST_PREFIX } = await import("./tenancy-fixture.js");
+  const { initHttpTestAuth, signTestAdminToken } = await import(
+    "./test-jwt.js"
+  );
   const { pool } = await import("../db.js");
 
   type BookingFixture = Awaited<ReturnType<typeof seedBookingFixture>>;
@@ -47,6 +50,7 @@ if (!databaseUrl) {
   let fixture: BookingFixture;
 
   before(async () => {
+    await initHttpTestAuth();
     const { prepareDatabase } = await import("../db/prepare.js");
     await prepareDatabase();
     const { default: app } = await import("../app.js");
@@ -701,6 +705,73 @@ if (!databaseUrl) {
           [fixture.property],
         );
       }
+    });
+
+    it("owes the extra nights when staff extend a paid stay", async () => {
+      await cleanupBookingFixture({
+        property: fixture.property,
+        room: fixture.room,
+      });
+      fixture = await seedBookingFixture();
+
+      const begin = await httpJson(baseUrl, "/api/public/booking/begin", {
+        method: "POST",
+        organizationSlug: fixture.org.slug,
+        body: beginBookingBody(fixture, "extend-paid@http-test.local"),
+      });
+      assert.equal(begin.status, 201);
+      const attemptId = String(asRecord(asRecord(begin.body).attempt).id);
+      const payment = await httpJson(
+        baseUrl,
+        `/api/public/booking/attempts/${attemptId}/payment`,
+        {
+          method: "POST",
+          organizationSlug: fixture.org.slug,
+          body: { outcome: "success" },
+        },
+      );
+      assert.equal(payment.status, 200);
+      const booked = asRecord(asRecord(payment.body).reservation);
+      assert.equal(booked.paymentStatus, "paid");
+      assert.equal(Number(booked.balance), 0);
+      const paidTotal = Number(booked.totalAmount);
+
+      const adminId = `${HTTP_TEST_PREFIX}book_extend_admin`;
+      await pool.query(
+        `INSERT INTO organization_members (user_id, organization_id, role)
+         VALUES ($1, $2, 'admin')
+         ON CONFLICT DO NOTHING`,
+        [adminId, fixture.org.id],
+      );
+      const token = await signTestAdminToken(adminId);
+
+      // Booked 2032-08-10 to 08-14; one more night to 08-15.
+      const extend = await httpJson(
+        baseUrl,
+        `/api/admin/reservations/${String(booked.id)}`,
+        {
+          method: "PATCH",
+          token,
+          organizationSlug: fixture.org.slug,
+          body: { checkOut: "2032-08-15" },
+        },
+      );
+      assert.equal(extend.status, 200);
+      const extended = asRecord(asRecord(extend.body).reservation);
+      const newTotal = Number(extended.totalAmount);
+      assert.ok(newTotal > paidTotal, "the longer stay must cost more");
+      assert.equal(Number(extended.balance), newTotal - paidTotal);
+      assert.equal(extended.paymentStatus, "partial");
+
+      const stored = await pool.query<{ payload: Record<string, unknown> }>(
+        `SELECT payload FROM reservations WHERE id = $1`,
+        [String(booked.id)],
+      );
+      assert.equal(stored.rows[0]?.payload.paymentStatus, "partial");
+      assert.equal(
+        Number(stored.rows[0]?.payload.balance),
+        newTotal - paidTotal,
+      );
     });
   });
 }
