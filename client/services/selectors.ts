@@ -300,12 +300,22 @@ export function buildGuestDirectory(
             !["cancelled", "expired"].includes(reservation.operationalStatus),
         )
         .reduce((total, reservation) => {
-          const paid = data.payments.find(
-            (payment) =>
-              payment.reservationId === reservation.id &&
-              payment.status === "paid",
-          );
-          return total + (paid?.amount ?? 0);
+          const paid = data.payments
+            .filter(
+              (payment) =>
+                payment.reservationId === reservation.id &&
+                (payment.status === "paid" || payment.status === "partial"),
+            )
+            .reduce(
+              (sum, payment) =>
+                sum +
+                Math.max(
+                  0,
+                  payment.amount - (payment.refundedAmount ?? 0),
+                ),
+              0,
+            );
+          return total + paid;
         }, 0);
       const lastStay =
         reservations
