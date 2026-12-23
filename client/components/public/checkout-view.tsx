@@ -26,7 +26,6 @@ import {
 import type { PaymentMethod, PaymentOption } from "@/types/domain";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  ArrowLeft,
   CalendarDays,
   ChevronRight,
   CircleAlert,
@@ -362,15 +361,11 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
 
   return (
     <PublicContainer>
-      <Link
-        href={searchBack}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
-      >
-        <ArrowLeft className="size-3.5" aria-hidden /> Back to availability
-      </Link>
-
       <PublicPageHeading
-        className="mt-4"
+        breadcrumbs={[
+          { label: "Availability", href: searchBack },
+          { label: "Checkout" },
+        ]}
         eyebrow="Secure checkout"
         title="Complete your booking"
         description={`${property.name} · ${roomType.name}`}

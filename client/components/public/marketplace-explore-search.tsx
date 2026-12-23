@@ -1,13 +1,22 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
+import { StaySearchBar } from "@/components/public/stay-search-bar";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
 import { addDays } from "@/lib/dates";
-import { CalendarDays, MapPin, Search, Users } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+
+const BUDGET_OPTIONS = [
+  { value: "", label: "Any budget" },
+  { value: "2000", label: "Up to ₱2,000" },
+  { value: "4000", label: "Up to ₱4,000" },
+  { value: "6000", label: "Up to ₱6,000" },
+  { value: "10000", label: "Up to ₱10,000" },
+  { value: "15000", label: "Up to ₱15,000" },
+];
 
 export type MarketplaceExploreSearchDefaults = {
   checkIn?: string;
@@ -48,6 +57,10 @@ export function MarketplaceExploreSearch({
       setError("Check-out must be after check-in.");
       return;
     }
+    if (today && effectiveCheckIn < today) {
+      setError("Check-in cannot be in the past.");
+      return;
+    }
     const params = new URLSearchParams();
     params.set("checkIn", effectiveCheckIn);
     params.set("checkOut", effectiveCheckOut);
@@ -64,105 +77,57 @@ export function MarketplaceExploreSearch({
   }
 
   return (
-    <form
+    <StaySearchBar
+      idPrefix="explore"
+      ariaLabel="Search marketplace stays"
       onSubmit={submit}
-      className={`rounded-card border border-line bg-surface p-5 shadow-subtle ${className ?? ""}`}
-    >
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
-        <Field label="Location" htmlFor="explore-location">
-          <div className="relative">
-            <MapPin
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <Input
-              id="explore-location"
-              value={location}
-              onChange={(event) => setLocation(event.target.value)}
-              placeholder="City or property"
-              className="pl-9"
-            />
-          </div>
-        </Field>
-        <Field label="Check-in" htmlFor="explore-check-in" required>
-          <div className="relative">
-            <CalendarDays
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <Input
-              id="explore-check-in"
-              type="date"
-              value={effectiveCheckIn}
-              onChange={(event) => setCheckIn(event.target.value)}
-              className="pl-9"
-              required
-            />
-          </div>
-        </Field>
-        <Field label="Check-out" htmlFor="explore-check-out" required>
-          <Input
-            id="explore-check-out"
-            type="date"
-            value={effectiveCheckOut}
-            onChange={(event) => setCheckOut(event.target.value)}
-            required
+      whereLabel="Where"
+      whereHtmlFor="explore-location"
+      whereField={
+        <div className="relative">
+          <MapPin
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-mt-muted"
+            aria-hidden
           />
-        </Field>
-        <Field label="Guests" htmlFor="explore-adults">
-          <div className="relative">
-            <Users
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <Select
-              id="explore-adults"
-              value={String(adults)}
-              onChange={(event) => setAdults(Number(event.target.value))}
-              className="pl-9"
-            >
-              {[1, 2, 3, 4, 5, 6].map((count) => (
-                <option key={count} value={count}>
-                  {count} {count === 1 ? "adult" : "adults"}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </Field>
-        <Field label="Children" htmlFor="explore-children">
-          <Select
-            id="explore-children"
-            value={String(children)}
-            onChange={(event) => setChildren(Number(event.target.value))}
-          >
-            {[0, 1, 2, 3, 4].map((count) => (
-              <option key={count} value={count}>
-                {count}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label="Max stay total"
-          htmlFor="explore-max-total"
-          hint="Optional budget for the whole stay (PHP)."
-        >
           <Input
+            id="explore-location"
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            placeholder="City or property"
+            className="h-[42px] rounded-[10px] border-mt-line bg-mt-surface pl-9 text-[13.5px] font-medium text-mt-ink"
+          />
+        </div>
+      }
+      checkIn={effectiveCheckIn}
+      checkOut={effectiveCheckOut}
+      minDate={today || undefined}
+      datesRequired
+      onDatesChange={({ checkIn: nextIn, checkOut: nextOut }) => {
+        setCheckIn(nextIn);
+        setCheckOut(nextOut);
+        setError("");
+      }}
+      adults={adults}
+      onAdultsChange={setAdults}
+      childrenCount={children}
+      onChildrenChange={setChildren}
+      extraField={
+        <div className="inline-flex items-center gap-2 text-[12px] text-mt-muted">
+          <span>Budget</span>
+          <CustomSelect
             id="explore-max-total"
-            type="number"
-            min={0}
-            step={100}
             value={maxTotal}
-            onChange={(event) => setMaxTotal(event.target.value)}
-            placeholder="Any"
+            onChange={setMaxTotal}
+            options={BUDGET_OPTIONS}
+            ariaLabel="Maximum stay budget"
+            className="w-36"
+            buttonClassName="h-8 rounded-[8px] px-2.5 text-[12.5px]"
           />
-        </Field>
-      </div>
-      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-      <Button type="submit" className="mt-4 w-full md:w-auto">
-        <Search className="size-4" aria-hidden />
-        Search all hosts
-      </Button>
-    </form>
+        </div>
+      }
+      submitLabel="Apply filters"
+      error={error}
+      className={className}
+    />
   );
 }

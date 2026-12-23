@@ -1,28 +1,46 @@
 @import "tailwindcss";
 
 /* =========================================================
-   MovieTelle — Blush Atelier · Modern Boutique Sans Theme
+   MOVIETELLE — V26 Blush Atelier · Modern Boutique Hospitality
    ========================================================= */
 :root {
-  /* Brand Kit Tokens */
+  /* V26 Brand & Surface Tokens */
   --mt-bg: #faf7f2;
+  --mt-bg-alt: #f3ede7;
   --mt-surface: #ffffff;
   --mt-ink: #1c1717;
+  --mt-ink-deep: #141010;
+  --mt-ink-elevated: #261f1f;
   --mt-ink-muted: #6e6260;
+  --mt-muted: #6e6260;
   --mt-rose: #d2a09f;
   --mt-rose-deep: #b88e8d;
+  --mt-rose-soft: #f3e6e4;
+  --mt-rose-ink: #7a4746;
+  --mt-burgundy: #5c1a26;
+  --mt-burgundy-hover: #47131d;
   --mt-border: #e8e0dc;
+  --mt-line: #e8e0dc;
+  --mt-success: #2f6f4e;
 
-  /* App Design System Tokens */
-  --m-primary: var(--mt-rose);
-  --m-primary-hover: var(--mt-rose-deep);
+  /* V26 Radii & Controls */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --mt-btn-h: 42px;
+  --mt-nav-scrolled-w: 680px;
+
+  /* App Design System Tokens (preserved for admin & shared UI) */
+  --m-primary: var(--mt-burgundy);
+  --m-primary-hover: var(--mt-burgundy-hover);
   --m-secondary: var(--mt-rose-deep);
   --m-canvas: var(--mt-bg);
   --m-surface: var(--mt-surface);
   --m-ink: var(--mt-ink);
   --m-muted: var(--mt-ink-muted);
   --m-line: var(--mt-border);
-  --m-success: #38845b;
+  --m-success: #2f6f4e;
   --m-warning: #c28a3d;
   --m-danger: #c45d55;
   --m-info: #4a6b83;
@@ -41,18 +59,34 @@
 }
 
 @theme inline {
+  --color-mt-bg: #faf7f2;
+  --color-mt-bg-alt: #f3ede7;
+  --color-mt-surface: #ffffff;
+  --color-mt-ink: #1c1717;
+  --color-mt-ink-deep: #141010;
+  --color-mt-ink-elevated: #261f1f;
+  --color-mt-muted: #6e6260;
+  --color-mt-rose: #d2a09f;
+  --color-mt-rose-soft: #f3e6e4;
+  --color-mt-rose-ink: #7a4746;
+  --color-mt-burgundy: #5c1a26;
+  --color-mt-burgundy-hover: #47131d;
+  --color-mt-line: #e8e0dc;
+  --color-mt-success: #2f6f4e;
+  --color-mt-sand-top: #ece2da;
+  --color-mt-sand-bottom: #e4d7cd;
+
+  --radius-mt-sm: 10px;
+  --radius-mt-md: 16px;
+  --radius-mt-lg: 20px;
+  --radius-mt-pill: 999px;
+
   --color-primary: var(--m-primary);
   --color-primary-hover: var(--m-primary-hover);
-  --color-primary-soft: #e0b2b1;
   --color-secondary: var(--m-secondary);
-  --color-rose-ink: #8f6463;
-  --color-burgundy: #5c1a26;
-  --color-hero: #e5c9c6;
   --color-canvas: var(--m-canvas);
   --color-surface: var(--m-surface);
   --color-ink: var(--m-ink);
-  --color-ink-deep: #141010;
-  --color-ink-elevated: #2a2323;
   --color-muted: var(--m-muted);
   --color-line: var(--m-line);
   --color-success: var(--m-success);
@@ -67,12 +101,9 @@
 
   --shadow-subtle: var(--m-shadow-subtle);
   --shadow-raised: var(--m-shadow-raised);
-  --shadow-card: 0 10px 24px rgb(28 23 23 / 0.12);
-  --shadow-float: 0 24px 64px rgb(28 23 23 / 0.22);
-  --shadow-hero: 0 24px 80px rgb(28 23 23 / 0.12);
 
-  --radius-card: 14px;
-  --radius-control: 6px;
+  --radius-card: 16px;
+  --radius-control: 10px;
 }
 
 @layer base {
@@ -82,7 +113,7 @@
 
   html {
     -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
+    overflow-x: clip;
   }
 
   body {
@@ -92,6 +123,7 @@
     font-size: 14px;
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 
   h1,
@@ -223,26 +255,6 @@
   .text-balance {
     text-wrap: balance;
   }
-
-  .min-h-hero-frame {
-    min-height: calc(
-      100svh -
-      1.5rem -
-      env(safe-area-inset-top, 0px) -
-      env(safe-area-inset-bottom, 0px)
-    );
-  }
-
-  @media (min-width: 640px) {
-    .min-h-hero-frame {
-      min-height: calc(
-        100svh -
-        2rem -
-        env(safe-area-inset-top, 0px) -
-        env(safe-area-inset-bottom, 0px)
-      );
-    }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -252,5 +264,82 @@
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Warm Linen Sand Surface (shared with guest pass cards) */
+.mt-sand-surface {
+  background: linear-gradient(180deg, #ece2da 0%, #e4d7cd 100%);
+  color: var(--mt-ink);
+}
+
+/* Keep desktop nav active state clean (color-only, no underline) */
+.site-header .nav-item::after,
+.site-header .nav-item.is-current::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Symmetrical, uniform mobile curtain layout below the 60px solid header */
+@media (max-width: 900px) {
+  .mt-full-menu .mt-fm-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .mt-full-menu .mt-fm-group-label {
+    margin: 0 0 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mt-rose-ink);
+  }
+
+  .mt-full-menu .mt-fm-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--mt-line);
+  }
+
+  .mt-full-menu .mt-fm-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--mt-line);
+  }
+
+  .mt-full-menu .mt-fm-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--mt-line);
+  }
+
+  .mt-full-menu .mt-fm-contact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--mt-muted);
+  }
+}
+
+/* Restore familiar pointer cursor on all enabled interactive controls (Tailwind v4 sets button to default) */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  summary {
+    cursor: pointer;
   }
 }

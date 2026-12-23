@@ -1,11 +1,12 @@
-import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
-import { GuestContainer } from "@/components/layout/guest/guest-container";
-import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
-import { buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { LogOut } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LogOut } from "lucide-react";
+import { BookingLookupForm } from "@/components/guest/booking-lookup-form";
+import { GuestPageHeading } from "@/components/layout/guest/guest-page-heading";
+import { PublicContainer } from "@/components/layout/public/public-container";
+import {
+  PublicActionLink,
+  PublicBackLink,
+} from "@/components/layout/public/public-page-heading";
 
 export const metadata: Metadata = {
   title: "Guest check-out",
@@ -13,40 +14,46 @@ export const metadata: Metadata = {
 
 export default function CheckOutStartPage() {
   return (
-    <GuestContainer width="compact" className="py-10 sm:py-16">
+    <PublicContainer>
       <GuestPageHeading
+        breadcrumbs={[
+          { label: "Self check-in", href: "/check-in" },
+          { label: "Self check-out" },
+        ]}
         eyebrow="Self check-out"
         title="Check out in a couple of minutes."
         description="Find your booking, confirm your departure, and let the team know everything is in order."
+        actions={<PublicBackLink href="/check-in" label="Back to check-in" />}
       />
 
-      <div className="mx-auto grid max-w-3xl gap-5 md:grid-cols-[1.1fr_0.9fr]">
-        <Card className="p-6 sm:p-7">
-          <div className="flex items-center gap-2 text-primary">
+      <div className="grid gap-6 md:grid-cols-[1.15fr_0.85fr]">
+        <div className="rounded-[14px] border border-mt-line bg-mt-surface p-6 shadow-[0_1px_2px_rgba(28,23,23,0.04)] sm:p-7">
+          <div className="flex items-center gap-2 text-mt-burgundy">
             <LogOut className="size-4" aria-hidden />
-            <h2 className="text-sm font-semibold">Find your booking</h2>
+            <h2 className="font-heading text-xl font-medium text-mt-ink">
+              Find your booking
+            </h2>
           </div>
-          <p className="mt-2 text-xs leading-5 text-muted">
+          <p className="mt-2 text-[13.5px] leading-relaxed text-mt-muted">
             Use the same booking reference and email you used for check-in.
           </p>
-          <div className="mt-6">
+          <div className="mt-5 border-t border-mt-line/70 pt-5">
             <BookingLookupForm redirectBase="/check-out" />
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-6">
-          <h2 className="text-sm font-semibold">Not checked in yet?</h2>
-          <p className="mt-2 text-xs leading-5 text-muted">
-            Complete check-in before using check-out.
+        <div className="rounded-[14px] border border-mt-line bg-mt-surface p-6 shadow-[0_1px_2px_rgba(28,23,23,0.04)] sm:p-7">
+          <h2 className="font-heading text-xl font-medium text-mt-ink">
+            Not checked in yet?
+          </h2>
+          <p className="mt-2 text-[13.5px] leading-relaxed text-mt-muted">
+            Complete pre-arrival registration before using self check-out.
           </p>
-          <Link
-            href="/check-in"
-            className={buttonStyles({ size: "sm", className: "mt-5 text-xs" })}
-          >
-            Back to check-in
-          </Link>
-        </Card>
+          <div className="mt-5">
+            <PublicActionLink href="/check-in" label="Go to check-in" />
+          </div>
+        </div>
       </div>
-    </GuestContainer>
+    </PublicContainer>
   );
 }

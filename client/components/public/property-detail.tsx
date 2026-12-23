@@ -15,7 +15,6 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/format";
 import type { Property } from "@/types/domain";
 import {
-  ArrowLeft,
   BedDouble,
   CalendarDays,
   Check,
@@ -95,42 +94,36 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
 
   return (
     <PublicContainer>
-      <Link
-        href={publicHref("/properties")}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
-      >
-        <ArrowLeft className="size-3.5" aria-hidden />
-        All properties
-      </Link>
-
-      <div className="mt-5">
-        <PublicPageHeading
-          eyebrow={`${property.city}, ${property.province}`}
-          title={property.name}
-          description={property.description}
-          actions={
-            <div className="rounded-card border border-line bg-surface px-5 py-4 shadow-subtle">
-              <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
-                Rooms from
-              </p>
-              <p className="mt-1 text-2xl font-semibold text-ink">
-                {formatCurrency(startingRate)}
-                <span className="text-xs font-normal text-muted"> / night</span>
-              </p>
-              <p className="mt-1 text-[11px] text-muted">
-                Check-in {property.checkInTime} · Check-out{" "}
-                {property.checkOutTime}
-              </p>
-            </div>
-          }
-        />
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {property.amenities.map((amenity) => (
-            <Badge key={amenity} tone="neutral">
-              {amenity}
-            </Badge>
-          ))}
-        </div>
+      <PublicPageHeading
+        breadcrumbs={[
+          { label: "Properties", href: publicHref("/properties") },
+          { label: property.name },
+        ]}
+        eyebrow={`${property.city}, ${property.province}`}
+        title={property.name}
+        description={property.description}
+        actions={
+          <div className="rounded-card border border-line bg-surface px-5 py-4 shadow-subtle">
+            <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
+              Rooms from
+            </p>
+            <p className="mt-1 text-2xl font-semibold text-ink">
+              {formatCurrency(startingRate)}
+              <span className="text-xs font-normal text-muted"> / night</span>
+            </p>
+            <p className="mt-1 text-[11px] text-muted">
+              Check-in {property.checkInTime} · Check-out{" "}
+              {property.checkOutTime}
+            </p>
+          </div>
+        }
+      />
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {property.amenities.map((amenity) => (
+          <Badge key={amenity} tone="neutral">
+            {amenity}
+          </Badge>
+        ))}
       </div>
 
       <div className="mt-6">

@@ -1,14 +1,11 @@
 "use client";
 
 import { useAppData } from "@/components/providers/app-data-provider";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
+import { StaySearchBar } from "@/components/public/stay-search-bar";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { usePublicHref } from "@/hooks/use-public-href";
 import { useToday } from "@/hooks/use-today";
-import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/dates";
-import { CalendarDays, Search, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -44,7 +41,7 @@ export function BookingSearchForm({
   const router = useRouter();
   const publicHref = usePublicHref();
   const today = useToday();
-  const { data } = useAppData();
+  const { data, ready } = useAppData();
   const [values, setValues] = useState<BookingSearchValues>({
     property: initial?.property ?? "",
     checkIn: initial?.checkIn ?? "",
@@ -58,6 +55,18 @@ export function BookingSearchForm({
     checkIn: values.checkIn || (today ? addDays(today, 1) : ""),
     checkOut: values.checkOut || (today ? addDays(today, 3) : ""),
   };
+
+  const propertyOptions = !ready
+    ? [{ value: "", label: "Loading properties…" }]
+    : data.properties.length === 0
+      ? [{ value: "", label: "Any property" }]
+      : [
+          { value: "", label: "Any property" },
+          ...data.properties.map((property) => ({
+            value: property.slug,
+            label: `${property.name} · ${property.city}`,
+          })),
+        ];
 
   const update = <K extends keyof BookingSearchValues>(
     key: K,
@@ -84,120 +93,45 @@ export function BookingSearchForm({
     router.push(publicHref(searchHref(effectiveValues)));
   };
 
+  const summaryNote =
+    ready && data.properties.length === 0
+      ? "No properties published yet"
+      : "Instant confirmation";
+
   return (
-    <form
+    <StaySearchBar
+      idPrefix="search"
+      ariaLabel="Search room availability"
       onSubmit={submit}
-      noValidate
-      aria-label="Search room availability"
-      className={cn(
-        "grid gap-4",
-        variant === "hero" &&
-          "rounded-card border border-line bg-surface p-5 shadow-raised sm:p-6",
-        variant === "card" &&
-          "rounded-card border border-line bg-surface p-5 shadow-subtle",
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          "grid gap-4",
-          variant === "inline"
-            ? "sm:grid-cols-2 lg:grid-cols-5"
-            : "sm:grid-cols-2 lg:grid-cols-4",
-        )}
-      >
-        <Field label="Where" htmlFor="search-property">
-          <Select
-            id="search-property"
-            value={values.property}
-            onChange={(event) => update("property", event.target.value)}
-          >
-            <option value="">Any property</option>
-            {data.properties.map((property) => (
-              <option key={property.id} value={property.slug}>
-                {property.name} · {property.city}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label="Check-in"
-          htmlFor="search-check-in"
-          hint={variant === "hero" ? "From 3:00 PM" : undefined}
-        >
-          <Input
-            id="search-check-in"
-            type="date"
-            min={today || undefined}
-            value={effectiveValues.checkIn}
-            onChange={(event) => update("checkIn", event.target.value)}
-          />
-        </Field>
-        <Field
-          label="Check-out"
-          htmlFor="search-check-out"
-          hint={variant === "hero" ? "By 11:00 AM" : undefined}
-        >
-          <Input
-            id="search-check-out"
-            type="date"
-            min={effectiveValues.checkIn || today || undefined}
-            value={effectiveValues.checkOut}
-            onChange={(event) => update("checkOut", event.target.value)}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Adults" htmlFor="search-adults">
-            <Select
-              id="search-adults"
-              value={values.adults}
-              onChange={(event) => update("adults", Number(event.target.value))}
-            >
-              {[1, 2, 3, 4, 5, 6].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Children" htmlFor="search-children">
-            <Select
-              id="search-children"
-              value={values.children}
-              onChange={(event) =>
-                update("children", Number(event.target.value))
-              }
-            >
-              {[0, 1, 2, 3, 4].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-      </div>
-      <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
-          <span className="flex items-center gap-1.5">
-            <CalendarDays className="size-3.5" aria-hidden />
-            Flexible dates
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Users className="size-3.5" aria-hidden />
-            Instant confirmation
-          </span>
-        </p>
-        <Button type="submit" variant="primary" size="lg">
-          <Search className="size-4" aria-hidden />
-          {submitLabel}
-        </Button>
-      </div>
-      {error ? (
-        <p role="alert" className="text-xs leading-5 text-danger">
-          {error}
-        </p>
-      ) : null}
-    </form>
+      whereLabel="Where"
+      whereHtmlFor="search-property"
+      whereField={
+        <CustomSelect
+          id="search-property"
+          value={values.property}
+          onChange={(next) => update("property", next)}
+          options={propertyOptions}
+          ariaLabel="Select property"
+          searchable
+          searchPlaceholder="Search property or city…"
+        />
+      }
+      checkIn={effectiveValues.checkIn}
+      checkOut={effectiveValues.checkOut}
+      minDate={today || undefined}
+      onDatesChange={({ checkIn, checkOut }) => {
+        setValues((current) => ({ ...current, checkIn, checkOut }));
+        setError("");
+      }}
+      adults={values.adults}
+      onAdultsChange={(next) => update("adults", next)}
+      childrenCount={values.children}
+      onChildrenChange={(next) => update("children", next)}
+      submitLabel={submitLabel}
+      summaryNote={summaryNote}
+      error={error}
+      variant={variant}
+      className={className}
+    />
   );
 }

@@ -1,10 +1,13 @@
 "use client";
 
 import { PublicContainer } from "@/components/layout/public/public-container";
-import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
+import {
+  PublicActionLink,
+  PublicPageHeading,
+} from "@/components/layout/public/public-page-heading";
 import { useAppData } from "@/components/providers/app-data-provider";
-import { usePublicHref } from "@/hooks/use-public-href";
 import { BookingSearchForm } from "@/components/public/booking-search-form";
+import { usePublicHref } from "@/hooks/use-public-href";
 import { RoomTypeCard } from "@/components/public/room-type-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
@@ -96,12 +99,18 @@ export function SearchResultsView() {
               : ""}
           </>
         }
+        actions={
+          <PublicActionLink
+            href={publicHref("/properties")}
+            label="Browse properties"
+          />
+        }
       />
 
       <div className="mt-6">
         <BookingSearchForm
           variant="inline"
-          submitLabel="Update search"
+          submitLabel="Apply filters"
           initial={{
             property: propertySlug,
             checkIn,
@@ -176,9 +185,9 @@ export function SearchResultsView() {
           </div>
         </div>
       ) : (
-        <div className="mt-6 rounded-card border border-line bg-surface">
+        <div className="mt-8 rounded-[14px] border border-mt-line bg-mt-surface">
           <EmptyState
-            icon={<Search className="size-4" aria-hidden />}
+            icon={<Search className="size-4 text-mt-muted" aria-hidden />}
             title="No rooms available for these dates"
             description="Try different dates, a larger property, or fewer guests. Rooms held by another booking are not shown."
             action={

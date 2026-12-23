@@ -1,12 +1,15 @@
+import { type BreadcrumbItem, Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { cn } from "@/lib/cn";
 
 export function PageHeader({
+  breadcrumbs,
   eyebrow,
   title,
   description,
   actions,
   className,
 }: {
+  breadcrumbs?: BreadcrumbItem[];
   eyebrow?: string;
   title: string;
   description?: string;
@@ -21,6 +24,9 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
+        {breadcrumbs && breadcrumbs.length > 0 ? (
+          <Breadcrumbs items={breadcrumbs} tone="workspace" />
+        ) : null}
         {eyebrow ? (
           <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
             {eyebrow}

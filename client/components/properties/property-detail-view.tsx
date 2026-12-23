@@ -14,7 +14,6 @@ import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import {
-  ArrowLeft,
   BedDouble,
   CalendarDays,
   KeyRound,
@@ -69,15 +68,11 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href={deskHref("/admin/properties")}
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-primary"
-      >
-        <ArrowLeft className="size-3.5" aria-hidden />
-        All properties
-      </Link>
-
       <PageHeader
+        breadcrumbs={[
+          { label: "Properties", href: deskHref("/admin/properties") },
+          { label: property.name },
+        ]}
         eyebrow={property.city}
         title={property.name}
         description={property.description}

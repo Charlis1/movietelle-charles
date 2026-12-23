@@ -1,481 +1,824 @@
 "use client";
 
-import { useAppData } from "@/components/providers/app-data-provider";
-import { usePublicHref } from "@/hooks/use-public-href";
-import {
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  Search,
-} from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
-import { HeroAtmosphereCanvas } from "./hero-atmosphere-canvas";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { MobileSearchSheet } from "@/components/layout/public/mobile-search-sheet";
+import { cn } from "@/lib/cn";
 
-const FALLBACK_IMAGE = "/images/movietelle/blush-horizon-backdrop.jpg";
+const HERO_SUITES = [
+  {
+    id: "cinema-suite",
+    label: "Signature Cinema Suite · Cebu IT Park",
+    image: "/images/movietelle/it-park-cinema-suite.jpg",
+  },
+  {
+    id: "main-suite",
+    label: "Main Suite · Maribago, Mactan",
+    image: "/images/movietelle/suite-bedroom.jpg",
+  },
+  {
+    id: "bunk-loft",
+    label: "Bunk Loft · Lapu-Lapu",
+    image: "/images/movietelle/lapu-lapu-bunk-loft.jpg",
+  },
+  {
+    id: "soaking-bath",
+    label: "Private Soaking Bath · Cebu City",
+    image: "/images/movietelle/bathroom-bathtub.jpg",
+  },
+] as const;
 
-function LazyRoomCardImage({ src, alt }: { src: string; alt: string }) {
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <>
-      {!loaded ? (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 animate-pulse bg-white/10"
-        />
-      ) : null}
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        loading="lazy"
-        quality={75}
-        sizes="(max-width: 768px) 160px, 150px"
-        onLoad={() => setLoaded(true)}
-        className={`object-cover transition-all duration-500 ease-out group-hover:scale-105 ${
-          loaded ? "opacity-100" : "opacity-0"
-        }`}
-      />
-    </>
-  );
+function fmtShortDate(d: Date) {
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
-type CategoryId = "all" | string;
-
-interface ShowcaseCard {
-  id: string;
-  title: string;
-  tag: string;
-  category: string;
-  image: string;
-  href: string;
+function sameDay(a: Date | null, b: Date | null) {
+  return (
+    Boolean(a && b) &&
+    a!.getFullYear() === b!.getFullYear() &&
+    a!.getMonth() === b!.getMonth() &&
+    a!.getDate() === b!.getDate()
+  );
 }
 
 export function MovietelleHero() {
-  const { data, ready } = useAppData();
-  const publicHref = usePublicHref();
-  const properties = data.properties;
-  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(
-    null,
+  const router = useRouter();
+  const { data } = useAppData();
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isFading, setIsFading] = useState(false);
+  const [thumbsHovered, setThumbsHovered] = useState(false);
+
+  const [propertyId, setPropertyId] = useState("all");
+  const [whereQuery, setWhereQuery] = useState("");
+  const [checkin, setCheckin] = useState(() => new Date(2026, 11, 23));
+  const [checkout, setCheckout] = useState(() => new Date(2026, 11, 25));
+  const [calYear, setCalYear] = useState(2026);
+  const [calMonth, setCalMonth] = useState(11);
+  const [draftStart, setDraftStart] = useState<Date | null>(null);
+  const [draftEnd, setDraftEnd] = useState<Date | null>(null);
+  const [dragAnchor, setDragAnchor] = useState<Date | null>(null);
+  const [hoverDate, setHoverDate] = useState<Date | null>(null);
+  const isDraggingRef = useRef(false);
+  const dragAnchorRef = useRef<Date | null>(null);
+  const dragMovedRef = useRef(false);
+  const hoverDateRef = useRef<Date | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const [adults, setAdults] = useState(2);
+  const [childrenCount, setChildrenCount] = useState(0);
+
+  const [openField, setOpenField] = useState<
+    "where" | "checkin" | "guests" | null
+  >(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+
+  const dockRef = useRef<HTMLFormElement>(null);
+  const fadeTimerRef = useRef<number | null>(null);
+
+  function goToSlide(nextIdx: number) {
+    const normalized = (nextIdx + HERO_SUITES.length) % HERO_SUITES.length;
+    if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+    setIsFading(true);
+    fadeTimerRef.current = window.setTimeout(() => {
+      setActiveSlide(normalized);
+      setIsFading(false);
+    }, 170);
+  }
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) return;
+    const id = window.setInterval(() => {
+      if (!thumbsHovered) {
+        setActiveSlide((prev) => (prev + 1) % HERO_SUITES.length);
+      }
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, [thumbsHovered]);
+
+  useEffect(() => {
+    return () => {
+      if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!openField) return;
+    const onOutside = (e: MouseEvent) => {
+      if (dockRef.current && !dockRef.current.contains(e.target as Node)) {
+        setOpenField(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenField(null);
+    };
+    const onPointerUp = () => {
+      if (!isDraggingRef.current) return;
+      const anchor = dragAnchorRef.current;
+      const target = hoverDateRef.current;
+      const moved = dragMovedRef.current;
+      isDraggingRef.current = false;
+      dragAnchorRef.current = null;
+      dragMovedRef.current = false;
+      setDragAnchor(null);
+      setHoverDate(null);
+
+      if (moved && anchor && target && !sameDay(anchor, target)) {
+        const start = anchor < target ? anchor : target;
+        const end = anchor < target ? target : anchor;
+        suppressNextClickRef.current = true;
+        setDraftStart(start);
+        setDraftEnd(end);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("pointerup", onPointerUp);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [openField]);
+
+  const current = HERO_SUITES[activeSlide] ?? HERO_SUITES[0];
+  const selectedProperty = data.properties.find((p) => p.id === propertyId);
+  const filteredProperties = useMemo(() => {
+    const q = whereQuery.trim().toLowerCase();
+    if (!q) return data.properties;
+    return data.properties.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q),
+    );
+  }, [data.properties, whereQuery]);
+  const totalGuests = adults + childrenCount;
+  const nights = Math.max(
+    1,
+    Math.round((checkout.getTime() - checkin.getTime()) / 86400000),
   );
-  const [locationMenuOpen, setLocationMenuOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<CategoryId>("all");
-  const [query, setQuery] = useState("");
-  const carouselRef = useRef<HTMLDivElement>(null);
 
-  const activePropertyId =
-    selectedPropertyId && properties.some((p) => p.id === selectedPropertyId)
-      ? selectedPropertyId
-      : (properties[0]?.id ?? null);
+  const previewStart =
+    dragAnchor && hoverDate && !sameDay(dragAnchor, hoverDate)
+      ? dragAnchor < hoverDate
+        ? dragAnchor
+        : hoverDate
+      : draftStart;
+  const previewEnd =
+    dragAnchor && hoverDate && !sameDay(dragAnchor, hoverDate)
+      ? dragAnchor < hoverDate
+        ? hoverDate
+        : dragAnchor
+      : draftStart && !draftEnd && hoverDate && hoverDate > draftStart
+        ? hoverDate
+        : draftEnd;
 
-  const activeProperty = properties.find((p) => p.id === activePropertyId);
+  const previewNights =
+    previewStart && previewEnd && previewEnd > previewStart
+      ? Math.max(
+          1,
+          Math.round(
+            (previewEnd.getTime() - previewStart.getTime()) / 86400000,
+          ),
+        )
+      : 0;
 
-  const roomTypesForProperty = useMemo(
-    () =>
-      activePropertyId
-        ? data.roomTypes.filter((rt) => rt.propertyId === activePropertyId)
-        : [],
-    [data.roomTypes, activePropertyId],
-  );
+  const calendarCells = useMemo(() => {
+    const first = new Date(calYear, calMonth, 1);
+    const startDay = first.getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const minDate = new Date(2026, 11, 22);
+    const blanks = Array.from({ length: startDay }, (_, i) => i);
+    const days = Array.from({ length: daysInMonth }, (_, i) => {
+      const dayNum = i + 1;
+      const cur = new Date(calYear, calMonth, dayNum);
+      return {
+        dayNum,
+        date: cur,
+        disabled: cur < minDate,
+        isEdge: sameDay(cur, previewStart) || sameDay(cur, previewEnd),
+        inRange:
+          Boolean(previewStart && previewEnd) &&
+          cur > previewStart! &&
+          cur < previewEnd!,
+      };
+    });
+    return {
+      monthLabel: first.toLocaleDateString("en-US", {
+        month: "long",
+        year: "numeric",
+      }),
+      blanks,
+      days,
+    };
+  }, [calYear, calMonth, previewStart, previewEnd]);
 
-  const readyRoomsCount = useMemo(() => {
-    if (!activePropertyId) {
-      return 0;
+  function openDatesCalendar() {
+    setOpenField((f) => {
+      if (f === "checkin") return null;
+      setDraftStart(null);
+      setDraftEnd(null);
+      setHoverDate(null);
+      setDragAnchor(null);
+      return "checkin";
+    });
+  }
+
+  function handleDayPointerDown(
+    e: React.PointerEvent<HTMLButtonElement>,
+    picked: Date,
+    disabled: boolean,
+  ) {
+    if (disabled || e.button !== 0) return;
+    isDraggingRef.current = true;
+    dragAnchorRef.current = picked;
+    dragMovedRef.current = false;
+    hoverDateRef.current = picked;
+    setDragAnchor(picked);
+    setHoverDate(picked);
+  }
+
+  function handleDayPointerEnter(picked: Date, disabled: boolean) {
+    if (disabled) return;
+    hoverDateRef.current = picked;
+    setHoverDate(picked);
+    if (
+      isDraggingRef.current &&
+      dragAnchorRef.current &&
+      !sameDay(picked, dragAnchorRef.current)
+    ) {
+      dragMovedRef.current = true;
     }
-    return data.rooms.filter(
-      (room) => room.propertyId === activePropertyId && room.status === "ready",
-    ).length;
-  }, [data.rooms, activePropertyId]);
+  }
 
-  const categories = useMemo(() => {
-    const names = [
-      ...new Set(roomTypesForProperty.map((rt) => rt.name).filter(Boolean)),
-    ];
-    return [
-      { id: "all" as const, label: "All" },
-      ...names.map((name) => ({ id: name, label: name })),
-    ];
-  }, [roomTypesForProperty]);
-
-  const locationCards = useMemo<ShowcaseCard[]>(() => {
-    if (!activeProperty) {
-      return [];
+  function handleDayPick(picked: Date) {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
     }
-    return roomTypesForProperty.map((roomType) => ({
-      id: roomType.id,
-      title: roomType.name,
-      tag: `From ₱${roomType.baseRate.toLocaleString()}/night · ${activeProperty.city}`,
-      category: roomType.name,
-      image: roomType.photos[0] ?? activeProperty.photos[0] ?? FALLBACK_IMAGE,
-      href: publicHref(`/book/${roomType.id}`),
-    }));
-  }, [activeProperty, publicHref, roomTypesForProperty]);
+    if (!draftStart || (draftStart && draftEnd) || picked <= draftStart) {
+      setDraftStart(picked);
+      setDraftEnd(null);
+    } else {
+      setDraftEnd(picked);
+    }
+  }
 
-  const search = query.trim().toLowerCase();
-  const matches = locationCards.filter(
-    (card) =>
-      !search ||
-      card.title.toLowerCase().includes(search) ||
-      card.tag.toLowerCase().includes(search),
-  );
-  const cardsFor = (category: CategoryId) =>
-    category === "all"
-      ? matches
-      : matches.filter((card) => card.category === category);
-  const filteredCards = cardsFor(activeCategory);
+  function handlePrevMonth() {
+    if (calYear === 2026 && calMonth === 11) return;
+    if (calMonth === 0) {
+      setCalYear((y) => y - 1);
+      setCalMonth(11);
+    } else {
+      setCalMonth((m) => m - 1);
+    }
+  }
 
-  const portfolioName = data.settings.propertyName.trim() || "Movietelle";
+  function handleNextMonth() {
+    if (calMonth === 11) {
+      setCalYear((y) => y + 1);
+      setCalMonth(0);
+    } else {
+      setCalMonth((m) => m + 1);
+    }
+  }
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setOpenField(null);
+    const params = new URLSearchParams();
+    if (propertyId !== "all") params.set("property", propertyId);
+    const toYmd = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (checkin) params.set("checkIn", toYmd(checkin));
+    if (checkout) params.set("checkOut", toYmd(checkout));
+    params.set("adults", String(adults));
+    params.set("children", String(childrenCount));
+    router.push(`/search?${params.toString()}`);
+  }
+
+  const guestsLabel =
+    childrenCount > 0
+      ? `${adults} ${adults === 1 ? "adult" : "adults"}, ${childrenCount} ${childrenCount === 1 ? "child" : "children"}`
+      : `${adults} ${adults === 1 ? "adult" : "adults"}`;
 
   return (
-    <section className="bg-hero px-3 py-3 sm:px-4 sm:py-4">
-      <div className="relative mx-auto flex min-h-hero-frame w-full flex-col justify-between overflow-hidden rounded-3xl bg-hero pt-20 shadow-hero transform-[translateZ(0)] sm:rounded-3xl sm:pt-28">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -inset-px overflow-hidden rounded-[inherit]"
-        >
-          <div className="absolute top-1/2 left-1/2 h-[106%] w-[106%] max-w-none -translate-x-1/2 -translate-y-1/2">
-            <Image
-              src={FALLBACK_IMAGE}
-              alt=""
-              fill
-              sizes="100vw"
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className="object-cover object-bottom"
-            />
-          </div>
-          <div className="absolute inset-0 bg-linear-to-b from-secondary/30 via-transparent to-transparent" />
-        </div>
-        <div className="pointer-events-none absolute inset-0 opacity-30">
-          <HeroAtmosphereCanvas />
+    <section className="hero-cinema">
+      <div className="hero-bg-clip">
+        <Image
+          id="heroBgPhoto"
+          className={cn("hero-bg-photo", isFading && "is-fading")}
+          src={current.image}
+          alt={current.label}
+          fill
+          priority
+          sizes="100vw"
+        />
+        <div className="hero-scrim" aria-hidden="true" />
+      </div>
+
+      <div className="pub-container hero-inner">
+        <div className="hero-headline-block">
+          <h1 className="hero-h1">
+            <span className="hero-h1-sans">Curated stays,</span>
+            <span className="hero-h1-serif">booked direct.</span>
+          </h1>
+          <p className="hero-sub">
+            Boutique residences in Cebu &amp; Mactan. Keyless arrival.
+          </p>
         </div>
 
-        <div className="relative mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 py-5 text-center sm:px-8 sm:py-8">
-          {ready && properties.length > 0 ? (
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.65,
-                delay: 0.12,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="relative z-20 h-9 w-64"
+        {/* 4 clickable tracked suite thumbnails + anchored live location caption */}
+        <div className="hero-thumbs-block">
+          <div
+            id="heroLocationCaption"
+            className={cn("hero-thumb-caption", isFading && "is-fading")}
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--mt-rose)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              <motion.div
-                animate={{
-                  backgroundColor: locationMenuOpen
-                    ? "rgba(255, 255, 255, 0.58)"
-                    : "rgba(255, 255, 255, 0.32)",
-                  boxShadow: locationMenuOpen
-                    ? "0 18px 44px rgba(28, 23, 23, 0.14)"
-                    : "0 4px 16px rgba(28, 23, 23, 0.06)",
-                }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-x-0 top-0 overflow-hidden rounded-2xl backdrop-blur-xl will-change-[height,background-color]"
-              >
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span id="heroLocText">{current.label}</span>
+          </div>
+
+          <div
+            id="heroThumbs"
+            className="hero-thumbs"
+            aria-label="Featured suites"
+          >
+            {HERO_SUITES.map((suite, idx) => {
+              const active = idx === activeSlide;
+              return (
                 <button
+                  key={suite.id}
                   type="button"
-                  onClick={() => setLocationMenuOpen((prev) => !prev)}
-                  aria-expanded={locationMenuOpen}
-                  className="flex h-9 w-full items-center justify-between gap-2 px-3.5 text-xs font-medium text-ink"
+                  className={cn("hero-thumb-btn", active && "is-active")}
+                  aria-label={suite.label}
+                  onClick={() => goToSlide(idx)}
+                  onMouseEnter={() => setThumbsHovered(true)}
+                  onMouseLeave={() => setThumbsHovered(false)}
                 >
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <MapPin
-                      className="size-3.5 shrink-0 text-ink/75"
-                      aria-hidden
+                  <Image
+                    src={suite.image}
+                    alt={suite.label}
+                    fill
+                    sizes="80px"
+                  />
+                  <span className="hero-thumb-progress">
+                    <span
+                      key={active ? `run-${activeSlide}` : `idle-${suite.id}`}
+                      className={cn(
+                        "hero-thumb-progress-fill",
+                        active && "is-running",
+                      )}
                     />
-                    <span className="truncate">
-                      {activeProperty?.name ?? "Property"}
-                    </span>
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-xs text-ink/60">
-                    <span>{readyRoomsCount} rooms ready</span>
-                    <motion.span
-                      animate={{ rotate: locationMenuOpen ? 90 : 0 }}
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="inline-flex"
-                    >
-                      <ChevronRight
-                        className="size-3.5 text-ink/70"
-                        aria-hidden
-                      />
-                    </motion.span>
                   </span>
                 </button>
-
-                <AnimatePresence initial={false}>
-                  {locationMenuOpen && properties.length > 1 ? (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{
-                        duration: 0.24,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      className="overflow-hidden"
-                    >
-                      <div className="border-t border-ink/10 p-1.5 text-left">
-                        {properties.map((property) => {
-                          const isSelected = property.id === activePropertyId;
-                          const readyCount = data.rooms.filter(
-                            (room) =>
-                              room.propertyId === property.id &&
-                              room.status === "ready",
-                          ).length;
-                          return (
-                            <button
-                              key={property.id}
-                              type="button"
-                              onClick={() => {
-                                setSelectedPropertyId(property.id);
-                                if (!isSelected) {
-                                  setActiveCategory("all");
-                                }
-                                setLocationMenuOpen(false);
-                              }}
-                              className={`flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs transition-colors ${
-                                isSelected
-                                  ? "bg-ink/10 font-semibold text-ink"
-                                  : "text-ink/80 hover:bg-ink/6 hover:text-ink"
-                              }`}
-                            >
-                              <span className="inline-flex items-center gap-2">
-                                <MapPin
-                                  className="size-3.5 text-[#9E7272]"
-                                  aria-hidden
-                                />
-                                {property.name}
-                              </span>
-                              <span className="text-xs font-medium text-muted">
-                                {readyCount} ready
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-              </motion.div>
-            </motion.div>
-          ) : null}
-
-          <motion.h1
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.7,
-              delay: 0.24,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="mt-4 max-w-3xl text-balance text-ink sm:mt-5"
-          >
-            <span className="block font-sans text-[44px] leading-[1.05] font-bold tracking-[-0.04em] sm:text-6xl lg:text-[68px] lg:leading-[1.04]">
-              Book direct.
-            </span>
-            <span className="mt-0.5 block font-heading text-[44px] leading-[1.07] font-medium italic tracking-[-0.02em] text-burgundy sm:mt-1 sm:text-6xl lg:text-[68px] lg:leading-[1.06]">
-              Arrive on your schedule.
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.7,
-              delay: 0.36,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="mt-4 max-w-[36ch] text-[16px] leading-relaxed text-ink/80 sm:mt-4 sm:max-w-md sm:text-[16px]"
-          >
-            {portfolioName} — managed stays with online registration and staff
-            check-in support.
-          </motion.p>
+              );
+            })}
+          </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 36 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, delay: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mx-auto w-full max-w-4xl px-0 sm:px-6"
+        {/* Mobile Compact 1-Row Smoked-Glass Search Pill */}
+        <button
+          id="mobileSearchPill"
+          type="button"
+          className="mobile-search-pill"
+          aria-label="Search stays"
+          onClick={() => setMobileSheetOpen(true)}
         >
-          <div className="relative overflow-hidden">
-            <div className="mx-auto w-full bg-ink p-3 text-left text-canvas sm:max-w-3xl sm:rounded-2xl sm:bg-ink/95 sm:p-3.5">
-              <div className="flex items-center justify-between gap-2.5 border-b border-white/10 pb-2.5 sm:gap-3">
-                <div className="flex min-w-0 flex-1 items-center gap-2.5 text-xs text-canvas/60 sm:gap-2">
-                  <Search className="size-4 shrink-0 sm:size-3.5" aria-hidden />
+          <span className="msp-text">
+            <span className="msp-title">
+              {selectedProperty
+                ? selectedProperty.name
+                : "Search stays in Cebu & Mactan"}
+            </span>
+            <span className="msp-sub">
+              Any dates · {totalGuests} {totalGuests === 1 ? "guest" : "guests"}
+            </span>
+          </span>
+          <span className="msp-icon" aria-hidden="true">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </span>
+        </button>
+
+        {/* Desktop Smoked-Glass Drop-Up Booking Dock */}
+        <form
+          ref={dockRef}
+          id="heroBookingDock"
+          className="hero-dock-card"
+          onSubmit={handleSearchSubmit}
+        >
+          <div className="dock-grid">
+            {/* Custom Where / Host Dropdown */}
+            <div
+              id="dockFieldWhere"
+              className={cn("dock-field", openField === "where" && "is-open")}
+            >
+              <span className="dock-label">Where or host</span>
+              <button
+                id="dockWhereTrigger"
+                type="button"
+                className="dock-trigger"
+                aria-expanded={openField === "where"}
+                onClick={() =>
+                  setOpenField((f) => (f === "where" ? null : "where"))
+                }
+              >
+                <span id="dockWhereVal">
+                  {selectedProperty
+                    ? selectedProperty.name
+                    : "Cebu City, Lapu-Lapu, or host"}
+                </span>
+                <svg
+                  className="dock-trigger-chevron"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              <div
+                className="dock-popover"
+                aria-label="Select destination or host"
+              >
+                <div className="mb-2">
                   <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search room types…"
-                    aria-label="Search room types"
-                    className="w-full min-w-0 bg-transparent py-1 text-[15px] text-canvas placeholder:text-canvas/50 focus:outline-none sm:py-0 sm:text-xs"
+                    type="search"
+                    value={whereQuery}
+                    onChange={(e) => setWhereQuery(e.target.value)}
+                    placeholder="Search property or city…"
+                    aria-label="Search property or city"
+                    className="h-8 w-full rounded-[8px] border border-mt-line bg-mt-bg px-2.5 text-[12.5px] text-mt-ink outline-none placeholder:text-mt-muted focus:border-mt-burgundy"
                   />
                 </div>
-                <Link
-                  href="/search"
-                  aria-label="Browse all room types"
-                  className="group inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-white/10 px-2 text-xs font-medium text-canvas/80 transition-all duration-200 hover:bg-white/20 hover:px-3 hover:text-white focus-visible:px-3 sm:h-7"
-                >
-                  <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
-                  <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:ml-1 group-hover:max-w-24 group-hover:opacity-100 group-focus-visible:ml-1 group-focus-visible:max-w-24 group-focus-visible:opacity-100">
-                    All rooms
-                  </span>
-                </Link>
-              </div>
-
-              {!ready ? (
-                <p className="mt-4 text-xs text-canvas/70">Loading rooms…</p>
-              ) : properties.length === 0 ? (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="mt-4 rounded-xl border border-white/10 bg-white/5 px-4 py-5 text-xs leading-5 text-canvas/80"
-                >
-                  No properties are published yet. Staff can add properties and
-                  room types in the workspace, then guests can book here.
-                </motion.p>
-              ) : (
-                <>
-                  <div className="mt-2.5 flex items-center justify-between gap-2 sm:mt-3">
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin sm:pb-0">
-                      {categories.map((cat) => {
-                        const isActive = activeCategory === cat.id;
-                        const count = cardsFor(cat.id).length;
-                        return (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            aria-pressed={isActive}
-                            disabled={
-                              cat.id !== "all" && !isActive && count === 0
-                            }
-                            onClick={() => setActiveCategory(cat.id)}
-                            className={
-                              isActive
-                                ? "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-xs font-semibold text-ink transition-colors sm:py-1"
-                                : "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-xs font-medium text-canvas/75 transition-colors enabled:hover:bg-white/15 enabled:hover:text-white disabled:opacity-50 sm:py-1"
-                            }
-                          >
-                            <span>{cat.label}</span>
-                            <span
-                              className={
-                                isActive ? "text-muted" : "text-canvas/45"
-                              }
-                            >
-                              {count}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="hidden shrink-0 items-center gap-1 sm:flex">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          carouselRef.current?.scrollBy({
-                            left: -260,
-                            behavior: "smooth",
-                          })
-                        }
-                        aria-label="Scroll room types left"
-                        className="inline-flex size-7 items-center justify-center rounded-full border border-white/12 bg-white/8 text-canvas/80 transition-colors hover:bg-white/15 hover:text-white"
-                      >
-                        <ChevronLeft className="size-3.5" aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          carouselRef.current?.scrollBy({
-                            left: 260,
-                            behavior: "smooth",
-                          })
-                        }
-                        aria-label="Scroll room types right"
-                        className="inline-flex size-7 items-center justify-center rounded-full border border-white/12 bg-white/8 text-canvas/80 transition-colors hover:bg-white/15 hover:text-white"
-                      >
-                        <ChevronRight className="size-3.5" aria-hidden />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="min-h-32 sm:min-h-28">
-                    {filteredCards.length === 0 ? (
-                      <div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-5 text-xs text-canvas/75">
-                        <span>
-                          {search
-                            ? `No results for “${query.trim()}”.`
-                            : "No room types match this filter."}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setQuery("");
-                            setActiveCategory("all");
-                          }}
-                          className="rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-ink hover:bg-white"
-                        >
-                          Reset
-                        </button>
-                      </div>
-                    ) : (
-                      <AnimatePresence mode="wait">
-                        <motion.div
-                          key={`${activePropertyId}-${activeCategory}`}
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -4 }}
-                          transition={{ duration: 0.22 }}
-                          ref={carouselRef}
-                          className="mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden"
-                        >
-                          {filteredCards.map((card) => (
-                            <Link
-                              key={card.id}
-                              href={card.href}
-                              className="group relative aspect-4/3 w-40 shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-ink-elevated md:w-[calc((100%-2.5rem)/5)]"
-                            >
-                              <div className="absolute inset-0">
-                                <LazyRoomCardImage
-                                  src={card.image}
-                                  alt={card.title}
-                                />
-                              </div>
-                              <span className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-ink/75 px-2 py-0.5 text-xs font-medium text-canvas opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
-                                Book
-                                <ArrowUpRight
-                                  className="size-2.5"
-                                  aria-hidden
-                                />
-                              </span>
-                              <div className="absolute inset-0 bg-linear-to-t from-ink/90 via-ink/25 to-transparent" />
-                              <div className="absolute inset-x-2 bottom-2">
-                                <p className="truncate text-xs font-semibold text-canvas">
-                                  {card.title}
-                                </p>
-                                <p className="truncate text-xs text-canvas/75">
-                                  {card.tag}
-                                </p>
-                              </div>
-                            </Link>
-                          ))}
-                        </motion.div>
-                      </AnimatePresence>
+                {!whereQuery.trim() ? (
+                  <button
+                    type="button"
+                    className={cn(
+                      "pop-opt-btn",
+                      propertyId === "all" && "is-selected",
                     )}
+                    onClick={() => {
+                      setPropertyId("all");
+                      setWhereQuery("");
+                      setOpenField(null);
+                    }}
+                  >
+                    <span className="pop-opt-title">All Cebu &amp; Mactan</span>
+                    <span className="pop-opt-sub">
+                      Browse all verified direct hosts
+                    </span>
+                  </button>
+                ) : null}
+                {filteredProperties.map((prop) => (
+                  <button
+                    key={prop.id}
+                    type="button"
+                    className={cn(
+                      "pop-opt-btn",
+                      propertyId === prop.id && "is-selected",
+                    )}
+                    onClick={() => {
+                      setPropertyId(prop.id);
+                      setWhereQuery("");
+                      setOpenField(null);
+                    }}
+                  >
+                    <span className="pop-opt-title">{prop.name}</span>
+                    <span className="pop-opt-sub">{prop.city}</span>
+                  </button>
+                ))}
+                {whereQuery.trim() && filteredProperties.length === 0 ? (
+                  <p className="px-2.5 py-2 text-[12px] text-mt-muted">
+                    No matching properties
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Unified Check-in → Check-out Stay Dates Trigger */}
+            <div
+              id="dockFieldCheckin"
+              className={cn("dock-field", openField === "checkin" && "is-open")}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="dock-label">Check-in &rarr; Check-out</span>
+                <span className="text-[11px] font-medium text-mt-rose">
+                  {nights} {nights === 1 ? "night" : "nights"}
+                </span>
+              </div>
+              <button
+                id="dockCheckinTrigger"
+                type="button"
+                className="dock-trigger"
+                aria-label="Select check-in and check-out dates"
+                aria-expanded={openField === "checkin"}
+                onClick={openDatesCalendar}
+              >
+                <span
+                  id="dockCheckinVal"
+                  className="flex items-center gap-1.5 truncate"
+                >
+                  <span>{fmtShortDate(checkin)}</span>
+                  <span className="text-mt-muted" aria-hidden="true">
+                    &rarr;
+                  </span>
+                  <span id="dockCheckoutVal">{fmtShortDate(checkout)}</span>
+                </span>
+                <svg
+                  className="dock-trigger-chevron"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="18" x="3" y="4" rx="2" />
+                  <path d="M16 2v4" />
+                  <path d="M8 2v4" />
+                  <path d="M3 10h18" />
+                </svg>
+              </button>
+              <div
+                id="dockCalendarPopover"
+                className="dock-popover cal-popover select-none"
+                aria-label="Select stay dates"
+                onMouseLeave={() => {
+                  if (!isDraggingRef.current) {
+                    setHoverDate(null);
+                    hoverDateRef.current = null;
+                  }
+                }}
+              >
+                <div className="cal-head">
+                  <button
+                    id="calPrevBtn"
+                    type="button"
+                    className="cal-nav-btn"
+                    aria-label="Previous month"
+                    onClick={handlePrevMonth}
+                  >
+                    ‹
+                  </button>
+                  <span id="calMonthLabel" className="cal-month-title">
+                    {calendarCells.monthLabel}
+                  </span>
+                  <button
+                    id="calNextBtn"
+                    type="button"
+                    className="cal-nav-btn"
+                    aria-label="Next month"
+                    onClick={handleNextMonth}
+                  >
+                    ›
+                  </button>
+                </div>
+                <div className="cal-weekdays">
+                  <span>Su</span>
+                  <span>Mo</span>
+                  <span>Tu</span>
+                  <span>We</span>
+                  <span>Th</span>
+                  <span>Fr</span>
+                  <span>Sa</span>
+                </div>
+                <div id="calDaysGrid" className="cal-days">
+                  {calendarCells.blanks.map((b) => (
+                    <span key={`blank-${b}`} />
+                  ))}
+                  {calendarCells.days.map((d) => (
+                    <button
+                      key={d.dayNum}
+                      type="button"
+                      disabled={d.disabled}
+                      className={cn(
+                        "flex h-[34px] w-full items-center justify-center text-[12.5px] font-medium transition-colors",
+                        d.isEdge
+                          ? "cursor-pointer rounded-[8px] bg-mt-burgundy font-semibold text-white"
+                          : d.inRange
+                            ? "cursor-pointer rounded-[4px] bg-mt-burgundy/10 font-medium text-mt-burgundy"
+                            : d.disabled
+                              ? "cursor-default rounded-[8px] text-mt-ink opacity-30"
+                              : "cursor-pointer rounded-[8px] text-mt-ink hover:bg-mt-bg-alt",
+                      )}
+                      onPointerDown={(e) =>
+                        handleDayPointerDown(e, d.date, d.disabled)
+                      }
+                      onPointerEnter={() =>
+                        handleDayPointerEnter(d.date, d.disabled)
+                      }
+                      onClick={() => handleDayPick(d.date)}
+                    >
+                      {d.dayNum}
+                    </button>
+                  ))}
+                </div>
+                <div className="cal-foot-hint">
+                  <span id="calRangeSummary">
+                    {draftStart && !draftEnd
+                      ? "Pick check-out date"
+                      : previewNights > 0
+                        ? `${previewNights} ${previewNights === 1 ? "night" : "nights"} selected`
+                        : "Pick or drag check-in"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!draftStart || !draftEnd}
+                    onClick={() => {
+                      if (draftStart && draftEnd) {
+                        setCheckin(draftStart);
+                        setCheckout(draftEnd);
+                        setOpenField(null);
+                      }
+                    }}
+                    className="cursor-pointer rounded-full bg-mt-burgundy px-3 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Custom Guests Stepper Dropdown */}
+            <div
+              id="dockFieldGuests"
+              className={cn("dock-field", openField === "guests" && "is-open")}
+            >
+              <span className="dock-label">Guests</span>
+              <button
+                id="dockGuestsTrigger"
+                type="button"
+                className="dock-trigger"
+                aria-expanded={openField === "guests"}
+                onClick={() =>
+                  setOpenField((f) => (f === "guests" ? null : "guests"))
+                }
+              >
+                <span id="dockGuestsVal">{guestsLabel}</span>
+                <svg
+                  className="dock-trigger-chevron"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              <div
+                className="dock-popover align-right"
+                aria-label="Select guests"
+              >
+                <div className="guest-row">
+                  <div>
+                    <div className="pop-opt-title">Adults</div>
+                    <div className="pop-opt-sub">Ages 13+</div>
                   </div>
-                </>
-              )}
+                  <div className="guest-stepper">
+                    <button
+                      id="adultsDec"
+                      type="button"
+                      className="step-btn"
+                      aria-label="Decrease adults"
+                      onClick={() => setAdults((a) => Math.max(1, a - 1))}
+                    >
+                      −
+                    </button>
+                    <span id="adultsCount" className="step-val">
+                      {adults}
+                    </span>
+                    <button
+                      id="adultsInc"
+                      type="button"
+                      className="step-btn"
+                      aria-label="Increase adults"
+                      onClick={() => setAdults((a) => Math.min(8, a + 1))}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div className="guest-row">
+                  <div>
+                    <div className="pop-opt-title">Children</div>
+                    <div className="pop-opt-sub">Ages 2–12</div>
+                  </div>
+                  <div className="guest-stepper">
+                    <button
+                      id="childrenDec"
+                      type="button"
+                      className="step-btn"
+                      aria-label="Decrease children"
+                      onClick={() =>
+                        setChildrenCount((c) => Math.max(0, c - 1))
+                      }
+                    >
+                      −
+                    </button>
+                    <span id="childrenCount" className="step-val">
+                      {childrenCount}
+                    </span>
+                    <button
+                      id="childrenInc"
+                      type="button"
+                      className="step-btn"
+                      aria-label="Increase children"
+                      onClick={() =>
+                        setChildrenCount((c) => Math.min(6, c + 1))
+                      }
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </motion.div>
+
+          <button type="submit" className="dock-submit-full">
+            <span>Search stays</span>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 7h10v10" />
+              <path d="M7 17 17 7" />
+            </svg>
+          </button>
+        </form>
+
+        <div className="hero-foot-links flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[12px] sm:text-[13px]">
+          <Link
+            href="/explore"
+            className="underline-offset-4 transition-colors hover:text-white hover:underline"
+          >
+            Browse independent hosts ↗
+          </Link>
+          <Link
+            href="/become-a-host"
+            className="underline-offset-4 transition-colors hover:text-white hover:underline"
+          >
+            Host on MovieTelle ↗
+          </Link>
+        </div>
       </div>
+
+      <MobileSearchSheet
+        open={mobileSheetOpen}
+        onClose={() => setMobileSheetOpen(false)}
+      />
     </section>
   );
 }

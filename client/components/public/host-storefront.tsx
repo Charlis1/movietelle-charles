@@ -1,19 +1,21 @@
 "use client";
 
 import { PublicContainer } from "@/components/layout/public/public-container";
+import {
+  PublicActionLink,
+  PublicPageHeading,
+} from "@/components/layout/public/public-page-heading";
 import { FeaturedProperties } from "@/components/public/featured-properties";
 import { HostRating } from "@/components/public/host-rating";
 import { HostReviewsPanel } from "@/components/public/host-reviews-panel";
 import { Badge } from "@/components/ui/badge";
 import { httpGetMarketplaceHost } from "@/services/http/marketplace-api";
-import { buttonStyles } from "@/components/ui/button";
 import { ListErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicHref } from "@/hooks/use-public-href";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { organizationRequestHeaders } from "@/services/http/organization-headers";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 
 type TenantProfile = {
   organization: {
@@ -77,53 +79,38 @@ export function HostStorefront({ slug: slugProp }: { slug?: string }) {
 
   return (
     <>
-      <section className="border-b border-line bg-surface/70">
-        <PublicContainer padding={false} className="py-14">
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
-            Host on MovieTelle
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
-            {organization.name}
-          </h1>
-          {marketplaceHost ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {marketplaceHost.verified ? (
-                <Badge tone="success">Verified host</Badge>
-              ) : null}
-              <HostRating
-                averageRating={marketplaceHost.averageRating}
-                reviewCount={marketplaceHost.reviewCount}
-              />
-            </div>
-          ) : null}
-          {organization.tagline ? (
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-              {organization.tagline}
-            </p>
-          ) : null}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href={publicHref("/search")}
-              className={buttonStyles({ size: "sm" })}
-            >
-              Check availability
-            </Link>
-            <Link
+      <PublicContainer>
+        <PublicPageHeading
+          breadcrumbs={[
+            { label: "Marketplace", href: "/explore" },
+            { label: organization.name },
+          ]}
+          title={organization.name}
+          description={organization.tagline || undefined}
+          backHref="/explore"
+          backLabel="Back to marketplace"
+          actions={
+            <PublicActionLink
               href={publicHref("/properties")}
-              className={buttonStyles({ variant: "secondary", size: "sm" })}
-            >
-              All properties
-            </Link>
-            <Link
-              href="/explore"
-              className={buttonStyles({ variant: "ghost", size: "sm" })}
-            >
-              Back to marketplace
-            </Link>
+              label="All properties"
+            />
+          }
+        />
+
+        {marketplaceHost ? (
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            {marketplaceHost.verified ? (
+              <Badge tone="success">Verified host</Badge>
+            ) : null}
+            <HostRating
+              averageRating={marketplaceHost.averageRating}
+              reviewCount={marketplaceHost.reviewCount}
+            />
           </div>
-          <HostReviewsPanel slug={slug} />
-        </PublicContainer>
-      </section>
+        ) : null}
+
+        <HostReviewsPanel slug={slug} />
+      </PublicContainer>
       <FeaturedProperties />
     </>
   );

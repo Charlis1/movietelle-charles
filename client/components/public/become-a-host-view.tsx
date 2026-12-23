@@ -5,6 +5,10 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PublicContainer } from "@/components/layout/public/public-container";
+import {
+  PublicActionLink,
+  PublicPageHeading,
+} from "@/components/layout/public/public-page-heading";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { useMounted } from "@/lib/use-mounted";
@@ -114,7 +118,7 @@ export function BecomeAHostView() {
 
   if (!mounted) {
     return (
-      <PublicContainer className="py-16">
+      <PublicContainer padding={false} className="py-16">
         <PageSkeleton contentClassName="h-64" />
       </PublicContainer>
     );
@@ -127,27 +131,27 @@ export function BecomeAHostView() {
       (membershipsQuery.isSuccess && membershipsQuery.data.length > 0))
   ) {
     return (
-      <PublicContainer className="py-16">
+      <PublicContainer padding={false} className="py-16">
         <PageSkeleton contentClassName="h-64" />
       </PublicContainer>
     );
   }
 
   return (
-    <PublicContainer className="py-16">
-      <div className="mx-auto max-w-lg">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
-          Property managers
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-ink">
-          List your units on MovieTelle
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          Create a host workspace for your portfolio. After a quick marketplace
-          review, guests can discover you on Explore, book on your storefront,
-          and check in through your team desk.
-        </p>
+    <PublicContainer>
+      <PublicPageHeading
+        breadcrumbs={[
+          { label: "Marketplace", href: "/explore" },
+          { label: "Become a host" },
+        ]}
+        title="List your properties on MovieTelle"
+        description="Create your host workspace to publish stays and manage bookings directly."
+        backHref="/explore"
+        backLabel="Back to marketplace"
+        actions={<PublicActionLink href="/explore" label="Explore hosts" />}
+      />
 
+      <div className="mt-8 max-w-xl">
         {needsSignIn ? (
           <div className="mt-8 rounded-card border border-line bg-surface p-6 shadow-subtle">
             <p className="text-sm text-muted">
@@ -211,16 +215,6 @@ export function BecomeAHostView() {
             </Button>
           </form>
         )}
-
-        <Link
-          href="/explore"
-          className={buttonStyles({
-            variant: "ghost",
-            className: "mt-6 inline-flex",
-          })}
-        >
-          Back to marketplace
-        </Link>
       </div>
     </PublicContainer>
   );

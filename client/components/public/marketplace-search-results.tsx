@@ -4,10 +4,12 @@ import { HostRating } from "@/components/public/host-rating";
 import { MarketplaceExploreSearch } from "@/components/public/marketplace-explore-search";
 import { Badge } from "@/components/ui/badge";
 import { PublicContainer } from "@/components/layout/public/public-container";
-import { PublicPageHeading } from "@/components/layout/public/public-page-heading";
+import {
+  PublicActionLink,
+  PublicPageHeading,
+} from "@/components/layout/public/public-page-heading";
 import { buttonStyles } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ListErrorState } from "@/components/ui/empty-state";
+import { EmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
@@ -16,7 +18,7 @@ import {
   type MarketplaceSearchResult,
 } from "@/services/http/marketplace-search-api";
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -69,16 +71,22 @@ export function MarketplaceSearchResultsView() {
   return (
     <PublicContainer>
       <PublicPageHeading
+        breadcrumbs={[
+          { label: "Marketplace", href: "/explore" },
+          { label: "Search" },
+        ]}
         eyebrow="Marketplace"
         title="Stays across all hosts"
         description="Search availability from every approved property manager on MovieTelle."
+        backHref="/explore"
+        backLabel="Back to marketplace"
+        actions={
+          <PublicActionLink href="/become-a-host" label="Become a host" />
+        }
       />
 
       <div className="mt-6">
         <MarketplaceExploreSearch
-          key={[checkIn, checkOut, adults, children, q, maxTotalParam].join(
-            "|",
-          )}
           defaultValues={{
             checkIn,
             checkOut,
@@ -91,9 +99,13 @@ export function MarketplaceSearchResultsView() {
       </div>
 
       {!ready ? (
-        <p className="mt-8 text-sm text-muted">
-          Choose dates above to search the marketplace.
-        </p>
+        <div className="mt-8 rounded-[14px] border border-mt-line bg-mt-surface">
+          <EmptyState
+            icon={<Search className="size-4 text-mt-muted" aria-hidden />}
+            title="Choose your stay dates"
+            description="Use the search bar above to pick check-in and check-out dates across all hosts."
+          />
+        </div>
       ) : null}
 
       {ready && query.isPending ? (
@@ -112,9 +124,9 @@ export function MarketplaceSearchResultsView() {
       ) : null}
 
       {ready && query.isSuccess && query.data.length === 0 ? (
-        <div className="mt-8">
+        <div className="mt-8 rounded-[14px] border border-mt-line bg-mt-surface">
           <EmptyState
-            icon={<Search className="size-4 text-muted" aria-hidden />}
+            icon={<Search className="size-4 text-mt-muted" aria-hidden />}
             title="No matching stays"
             description="Try different dates, guest counts, or a broader location."
           />
@@ -181,17 +193,6 @@ export function MarketplaceSearchResultsView() {
           ))}
         </ul>
       ) : null}
-
-      <Link
-        href="/explore"
-        className={buttonStyles({
-          variant: "ghost",
-          className: "mt-10 inline-flex",
-        })}
-      >
-        <Building2 className="size-4" aria-hidden />
-        Browse all hosts
-      </Link>
     </PublicContainer>
   );
 }

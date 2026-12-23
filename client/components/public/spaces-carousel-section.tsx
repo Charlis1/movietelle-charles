@@ -1,606 +1,286 @@
 "use client";
 
-import { PublicContainer } from "@/components/layout/public/public-container";
-import { useAppData } from "@/components/providers/app-data-provider";
-import {
-  slidesFromProperties,
-  type SpacesCarouselSlide,
-} from "@/components/public/stay-moments-data";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAppData } from "@/components/providers/app-data-provider";
+import { cn } from "@/lib/cn";
 
-export type { SpacesCarouselSlide };
-
-const SLOT_OFFSETS = [-3, -2, -1, 0, 1, 2, 3] as const;
-const AUTOPLAY_MS = 4500;
-const DRAG_DEADZONE_PX = 8;
-
-function mod(n: number, m: number): number {
-  return ((n % m) + m) % m;
+interface SpaceItem {
+  id: string;
+  title: string;
+  heading: string;
+  propertyName: string;
+  city: string;
+  rateLabel: string;
+  slideRateLabel: string;
+  description: string;
+  specs: string[];
+  image: string;
+  href: string;
 }
 
-function shortestDelta(targetIdx: number, activeIdx: number, count: number) {
-  let d = mod(targetIdx - activeIdx, count);
-  if (d > count / 2) {
-    d -= count;
-  }
-  return d;
-}
+const FALLBACK_SPACES: SpaceItem[] = [
+  {
+    id: "cinema-suite",
+    title: "Cinema Suite",
+    heading: "Cinema Suite · IT Park",
+    propertyName: "MovieTelle IT Park",
+    city: "Cebu IT Park",
+    rateLabel: "From ₱2,850 / night",
+    slideRateLabel: "₱2,850 / night",
+    description:
+      "A blackout-curtained projection suite built for late arrivals and quiet movie nights, with self check-in access ready on arrival.",
+    specs: ["2–3 Guests", '120" Cinema Screen', "Self Check-in"],
+    image: "/images/movietelle/it-park-cinema-suite.jpg",
+    href: "/search",
+  },
+  {
+    id: "express-studio",
+    title: "Express Studio",
+    heading: "Express Studio · IT Park",
+    propertyName: "MovieTelle IT Park",
+    city: "Cebu IT Park",
+    rateLabel: "From ₱2,150 / night",
+    slideRateLabel: "₱2,150 / night",
+    description:
+      "Calm, acoustic-treated studio with high-speed fiber Wi-Fi, crisp linens, and contactless keypad access.",
+    specs: ["2 Guests", "Fiber Wi-Fi", "Keyless Entry"],
+    image: "/images/movietelle/it-park-express-studio.jpg",
+    href: "/search",
+  },
+  {
+    id: "bunk-loft",
+    title: "Bunk Loft",
+    heading: "Bunk Loft · Lapu-Lapu",
+    propertyName: "MovieTelle Lapu-Lapu",
+    city: "Mactan",
+    rateLabel: "From ₱3,200 / night",
+    slideRateLabel: "₱3,200 / night",
+    description:
+      "Designed for small groups and friends traveling together, minutes from Mactan dining and the airport.",
+    specs: ["4 Guests", "Group Layout", "24/7 Access"],
+    image: "/images/movietelle/lapu-lapu-bunk-loft.jpg",
+    href: "/search",
+  },
+  {
+    id: "cozy-studio",
+    title: "Cozy Studio",
+    heading: "Cozy Studio · Mactan",
+    propertyName: "MovieTelle Lapu-Lapu",
+    city: "Mactan",
+    rateLabel: "From ₱2,450 / night",
+    slideRateLabel: "₱2,450 / night",
+    description:
+      "Warm stone tones, soft evening lighting, and a private soaking bath for restful overnight stays.",
+    specs: ["2 Guests", "Private Bath", "Self Check-in"],
+    image: "/images/movietelle/lapu-lapu-cozy-studio.jpg",
+    href: "/search",
+  },
+];
 
-function slotPose(offset: number) {
-  const absD = Math.abs(offset);
-  const sign = Math.sign(offset);
+const TRACKED_IMAGES = [
+  "/images/movietelle/it-park-cinema-suite.jpg",
+  "/images/movietelle/suite-bedroom.jpg",
+  "/images/movietelle/lapu-lapu-bunk-loft.jpg",
+  "/images/movietelle/studio-room.jpg",
+];
 
-  if (absD === 0) {
-    return { x: "0%", scale: 1, opacity: 1, zIndex: 30 };
-  }
-  if (absD === 1) {
-    return {
-      x: `${sign * 76}%`,
-      scale: 0.84,
-      opacity: 0.92,
-      zIndex: 20,
-    };
-  }
-  if (absD === 2) {
-    return {
-      x: `${sign * 136}%`,
-      scale: 0.68,
-      opacity: 0.6,
-      zIndex: 10,
-    };
-  }
-  return {
-    x: `${sign * 180}%`,
-    scale: 0.56,
-    opacity: 0,
-    zIndex: 0,
-  };
-}
+export function SpacesCarouselSection() {
+  const { data } = useAppData();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const reelRef = useRef<HTMLDivElement>(null);
 
-export function SpacesCarouselSection({
-  slides: slidesProp,
-}: {
-  slides?: SpacesCarouselSlide[];
-}) {
-  const { data, ready } = useAppData();
-  const slides =
-    slidesProp ?? (ready ? slidesFromProperties(data.properties) : []);
-  const [step, setStep] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isInView, setIsInView] = useState(true);
-  const [isTabVisible, setIsTabVisible] = useState(true);
-
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const pointerRef = useRef<{
-    active: boolean;
-    pointerId: number | null;
-    startX: number;
-    startY: number;
-    startTime: number;
-    dragging: boolean;
-  }>({
-    active: false,
-    pointerId: null,
-    startX: 0,
-    startY: 0,
-    startTime: 0,
-    dragging: false,
-  });
-  const suppressClickRef = useRef(false);
-  const lastWheelRef = useRef(0);
-
-  const dragX = useMotionValue(0);
-  const prefersReducedMotion = useReducedMotion();
-  const count = slides.length;
-  const activeIndex = count > 0 ? mod(step, count) : 0;
-
-  const stepBy = useCallback((delta: number) => {
-    if (delta === 0) return;
-    setStep((prev) => prev + delta);
-  }, []);
-
-  const jumpTo = useCallback(
-    (targetIdx: number) => {
-      if (count === 0) return;
-      const delta = shortestDelta(targetIdx, activeIndex, count);
-      if (delta !== 0) {
-        stepBy(delta);
-      }
-    },
-    [activeIndex, count, stepBy],
-  );
-
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        stepBy(1);
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        stepBy(-1);
-      }
-    },
-    [stepBy],
-  );
-
-  const handlePointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return;
-      suppressClickRef.current = false;
-      pointerRef.current = {
-        active: true,
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        startTime: performance.now(),
-        dragging: false,
+  const spaces = useMemo<SpaceItem[]>(() => {
+    if (!data.roomTypes.length) return FALLBACK_SPACES;
+    return data.roomTypes.slice(0, 4).map((rt, idx) => {
+      const prop = data.properties.find((p) => p.id === rt.propertyId);
+      const cityShort = prop?.city?.split("·")[0]?.trim() || "Cebu";
+      return {
+        id: rt.id,
+        title: rt.name,
+        heading: `${rt.name} · ${cityShort}`,
+        propertyName: prop ? prop.name : "MovieTelle",
+        city: prop?.city || "Cebu",
+        rateLabel: `From ₱${rt.baseRate.toLocaleString()} / night`,
+        slideRateLabel: `₱${rt.baseRate.toLocaleString()} / night`,
+        description:
+          rt.description ||
+          "Thoughtfully prepared suite with contactless smart-lock check-in and transparent direct booking.",
+        specs: [
+          `Up to ${rt.capacity} Guests`,
+          rt.bedConfiguration || "Queen Bed",
+          "Self Check-in",
+        ],
+        image: TRACKED_IMAGES[idx % TRACKED_IMAGES.length],
+        href: `/book/${rt.id}`,
       };
-    },
-    [],
-  );
-
-  const handlePointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const state = pointerRef.current;
-      if (!state.active || state.pointerId !== event.pointerId) return;
-
-      const dx = event.clientX - state.startX;
-      const dy = event.clientY - state.startY;
-
-      if (!state.dragging) {
-        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > DRAG_DEADZONE_PX) {
-          state.active = false;
-          return;
-        }
-        if (Math.abs(dx) < DRAG_DEADZONE_PX) return;
-        state.dragging = true;
-        suppressClickRef.current = true;
-        setIsDragging(true);
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }
-
-      const clamped = Math.max(-120, Math.min(120, dx * 0.38));
-      dragX.set(clamped);
-    },
-    [dragX],
-  );
-
-  const finishPointerDrag = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      const state = pointerRef.current;
-      if (!state.active || state.pointerId !== event.pointerId) return;
-
-      const wasDragging = state.dragging;
-      const dx = event.clientX - state.startX;
-      const elapsed = Math.max(16, performance.now() - state.startTime);
-      const velocityX = (dx / elapsed) * 1000;
-
-      state.active = false;
-      state.dragging = false;
-      state.pointerId = null;
-
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-
-      if (!wasDragging) return;
-
-      setIsDragging(false);
-      animate(dragX, 0, {
-        type: "spring",
-        stiffness: 340,
-        damping: 36,
-      });
-
-      if (Math.abs(dx) >= 44 || Math.abs(velocityX) >= 320) {
-        stepBy(dx < 0 ? 1 : -1);
-      }
-    },
-    [dragX, stepBy],
-  );
+    });
+  }, [data.properties, data.roomTypes]);
 
   useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
-      if (Math.abs(event.deltaX) < 28) return;
-
-      const now = Date.now();
-      if (now - lastWheelRef.current < 450) return;
-      lastWheelRef.current = now;
-
-      stepBy(event.deltaX > 0 ? 1 : -1);
-    };
-
-    stage.addEventListener("wheel", onWheel, { passive: true });
-    return () => stage.removeEventListener("wheel", onWheel);
-  }, [stepBy]);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
+    const reel = reelRef.current;
+    if (!reel || typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        setIsInView(Boolean(entries[0]?.isIntersecting));
+        let best: IntersectionObserverEntry | null = null;
+        for (const entry of entries) {
+          if (
+            entry.isIntersecting &&
+            (!best || entry.intersectionRatio > best.intersectionRatio)
+          ) {
+            best = entry;
+          }
+        }
+        if (best) {
+          const idx = Number((best.target as HTMLElement).dataset.idx);
+          if (!Number.isNaN(idx)) setActiveIndex(idx);
+        }
       },
-      { threshold: 0.1 },
+      { root: reel, threshold: [0.45, 0.65, 0.85] },
     );
-    observer.observe(section);
 
-    const onVisibilityChange = () => {
-      setIsTabVisible(!document.hidden);
-    };
-    onVisibilityChange();
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    const children = Array.from(reel.children);
+    children.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [spaces]);
 
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, []);
-
-  const autoPlayActive =
-    count > 1 &&
-    !prefersReducedMotion &&
-    isInView &&
-    isTabVisible &&
-    !isDragging;
-
-  useEffect(() => {
-    if (!autoPlayActive) return;
-    const nextStep = step + 1;
-    const timer = window.setTimeout(() => {
-      setStep(nextStep);
-    }, AUTOPLAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [autoPlayActive, step]);
-
-  const activeSlide = slides[activeIndex] ?? slides[0];
-
-  if (slides.length === 0) {
-    return null;
+  function scrollToSlide(idx: number) {
+    const reel = reelRef.current;
+    const target = reel?.children[idx] as HTMLElement | undefined;
+    if (reel && target) {
+      reel.scrollTo({ top: target.offsetTop - 6, behavior: "smooth" });
+    }
+    setActiveIndex(idx);
   }
 
+  const active = spaces[activeIndex] ?? spaces[0];
+
   return (
-    <section
-      ref={sectionRef}
-      aria-label="Property highlights"
-      className="relative isolate flex min-h-svh flex-col justify-between overflow-x-clip border-y border-line bg-canvas pt-24 pb-12 sm:pt-28 sm:pb-14"
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_58%_at_50%_56%,rgba(210,160,159,0.14)_0%,rgba(244,236,232,0.52)_48%,rgba(250,247,242,0)_100%)]" />
-        <svg
-          viewBox="0 0 1440 760"
-          preserveAspectRatio="xMidYMid slice"
-          className="h-full w-full opacity-75"
-        >
-          <circle
-            cx="720"
-            cy="410"
-            r="190"
-            fill="none"
-            stroke="var(--m-line)"
-            strokeWidth="1"
-          />
-          <circle
-            cx="720"
-            cy="410"
-            r="340"
-            fill="none"
-            stroke="var(--m-line)"
-            strokeWidth="1"
-            strokeDasharray="4 6"
-          />
-          <circle
-            cx="720"
-            cy="410"
-            r="510"
-            fill="none"
-            stroke="var(--m-line)"
-            strokeWidth="1"
-          />
-          <circle
-            cx="720"
-            cy="410"
-            r="690"
-            fill="none"
-            stroke="var(--m-line)"
-            strokeWidth="1"
-            strokeOpacity="0.65"
-          />
-          <line
-            x1="0"
-            y1="410"
-            x2="1440"
-            y2="410"
-            stroke="var(--m-line)"
-            strokeWidth="1"
-            strokeOpacity="0.55"
-          />
-          <line
-            x1="720"
-            y1="0"
-            x2="720"
-            y2="760"
-            stroke="var(--m-line)"
-            strokeWidth="1"
-            strokeOpacity="0.45"
-          />
-        </svg>
-      </div>
-
-      <PublicContainer padding={false} className="pb-6 md:pb-4">
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0.01 }
-              : { duration: 1.0, ease: [0.16, 1, 0.3, 1] }
-          }
-          className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between"
-        >
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1 font-brand text-xs font-semibold tracking-[0.16em] text-rose-ink uppercase">
-              <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-              <span>Our collection</span>
-            </div>
-            <h2 className="mt-2.5 leading-[1.06]">
-              <span className="font-brand text-[26px] font-semibold tracking-[-0.03em] text-ink uppercase sm:text-4xl lg:text-[42px]">
-                Built for{" "}
-              </span>
-              <span className="font-heading text-[28px] font-normal italic tracking-[-0.02em] text-secondary sm:text-[38px] lg:text-[44px]">
-                your moment
-              </span>
+    <section id="spaces" className="vertical-spaces-section">
+      <div className="pub-container">
+        <div className="vertical-spaces-grid">
+          <div className="spaces-dossier">
+            <p className="section-kicker">Inside the spaces</p>
+            <h2 id="dossierTitle" className="dossier-heading">
+              {active.heading}
             </h2>
-          </div>
+            <div id="dossierMeta" className="dossier-meta-line">
+              <span>{active.propertyName}</span>
+              <span>·</span>
+              <span>{active.rateLabel}</span>
+            </div>
+            <p id="dossierDesc" className="dossier-desc">
+              {active.description}
+            </p>
+            <div id="dossierSpecs" className="dossier-specs">
+              {active.specs.map((spec) => (
+                <span key={spec} className="spec-chip">
+                  {spec}
+                </span>
+              ))}
+            </div>
 
-          <p className="hidden max-w-xs text-right text-sm leading-relaxed text-muted sm:text-sm md:block md:pt-1">
-            Each property is managed in one workspace—photos, rates, and
-            availability stay in sync with your booking site.
-          </p>
-        </motion.div>
-      </PublicContainer>
-
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={
-          prefersReducedMotion
-            ? { duration: 0.01 }
-            : { duration: 1.1, delay: 0.14, ease: [0.16, 1, 0.3, 1] }
-        }
-        className="my-auto flex w-full flex-col items-center"
-      >
-        <motion.h3
-          key={activeSlide?.id}
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="mb-3 font-heading text-lg font-medium tracking-[-0.01em] text-ink sm:text-xl"
-        >
-          {activeSlide?.title}
-        </motion.h3>
-
-        <div
-          ref={stageRef}
-          aria-roledescription="carousel"
-          aria-label="Property highlights carousel"
-          className="relative flex h-56 w-full overflow-x-clip select-none sm:h-64 md:h-72"
-        >
-          <motion.div
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={finishPointerDrag}
-            onPointerCancel={finishPointerDrag}
-            style={{ x: dragX }}
-            className="relative flex h-full w-full cursor-grab touch-pan-y items-center justify-center active:cursor-grabbing"
-          >
-            {SLOT_OFFSETS.map((offset) => {
-              const virtualId = step + offset;
-              const slideIdx = mod(virtualId, count);
-              const slide = slides[slideIdx];
-              if (!slide) return null;
-
-              const pose = slotPose(offset);
-              const isCenter = offset === 0;
-              const isHidden = Math.abs(offset) > 2;
-
-              return (
-                <motion.button
-                  key={virtualId}
-                  type="button"
-                  initial={
-                    step !== 0
-                      ? {
-                          x: `${Math.sign(offset || 1) * 180}%`,
-                          scale: 0.56,
-                          opacity: 0,
-                        }
-                      : false
-                  }
-                  animate={{
-                    x: pose.x,
-                    scale: pose.scale,
-                    opacity: pose.opacity,
-                  }}
-                  onClick={() => {
-                    if (suppressClickRef.current || isCenter || isHidden) {
-                      return;
-                    }
-                    stepBy(offset);
-                  }}
-                  onKeyDown={handleKeyDown}
-                  tabIndex={isHidden ? -1 : 0}
-                  aria-hidden={isHidden || undefined}
-                  aria-label={
-                    isCenter ? `${slide.title} (active)` : `View ${slide.title}`
-                  }
-                  aria-current={isCenter ? "true" : undefined}
-                  transition={
-                    prefersReducedMotion
-                      ? { duration: 0.01 }
-                      : {
-                          type: "spring",
-                          stiffness: 300,
-                          damping: 34,
-                          mass: 0.85,
-                        }
-                  }
-                  style={{
-                    zIndex: pose.zIndex,
-                    pointerEvents: isHidden ? "none" : "auto",
-                  }}
-                  className={`absolute aspect-3/2 h-48 overflow-hidden rounded-lg border text-left focus-visible:outline-2 focus-visible:outline-secondary sm:h-56 md:h-64 ${
-                    isCenter
-                      ? "cursor-grab border-white/50 ring-1 ring-ink/15 shadow-float active:cursor-grabbing"
-                      : "cursor-pointer border-white/20 shadow-card hover:border-white/40"
-                  }`}
+            <div className="dossier-controls">
+              <div
+                id="reelDots"
+                className="reel-index-list"
+                aria-label="Select space"
+              >
+                {spaces.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={cn(
+                      "reel-dot",
+                      idx === activeIndex && "is-active",
+                    )}
+                    aria-label={`Jump to ${item.title}`}
+                    onClick={() => scrollToSlide(idx)}
+                  >
+                    {String(idx + 1).padStart(2, "0")}
+                  </button>
+                ))}
+              </div>
+              <Link href={active.href} className="dossier-cta">
+                <span>Check availability</span>
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  <div className="relative h-full w-full bg-ink-elevated">
-                    {slide.imageUrl ? (
-                      <Image
-                        src={slide.imageUrl}
-                        alt={slide.title}
-                        fill
-                        quality={75}
-                        sizes="(max-width: 640px) 82vw, 420px"
-                        className="object-cover"
-                      />
-                    ) : null}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-linear-to-t from-ink/40 via-transparent to-ink/15"
-                    />
-                  </div>
-                </motion.button>
-              );
-            })}
-          </motion.div>
-        </div>
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </Link>
+            </div>
 
-        <div
-          aria-live={autoPlayActive ? "off" : "polite"}
-          aria-atomic="true"
-          className="mx-auto mt-3 flex w-full max-w-lg flex-col items-center justify-center px-4 text-center sm:px-6"
-        >
-          <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:gap-3">
-            <button
-              type="button"
-              onClick={() => stepBy(-1)}
-              onKeyDown={handleKeyDown}
-              aria-label="Previous property"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
-            >
-              <ChevronLeft className="size-4" aria-hidden />
-            </button>
-            <span className="min-w-0 flex-1 font-brand text-xs font-semibold tracking-[0.14em] text-rose-ink uppercase sm:min-w-48 sm:flex-none">
-              {activeSlide?.category}
-            </span>
-            <button
-              type="button"
-              onClick={() => stepBy(1)}
-              onKeyDown={handleKeyDown}
-              aria-label="Next property"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-rose-ink hover:text-rose-ink"
-            >
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
+            <div className="scroll-hint">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v14" />
+                <path d="m19 12-7 7-7-7" />
+              </svg>
+              <span>
+                Scroll the photos on the right or click any index to jump
+              </span>
+            </div>
           </div>
-
-          <motion.div
-            key={activeSlide?.id}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="flex flex-col items-center"
-          >
-            <p className="mt-1.5 font-sans text-xs font-medium tracking-[0.02em] text-ink/80">
-              {activeSlide?.duration}
-            </p>
-
-            <p className="mt-1.5 min-h-[2.6rem] max-w-sm text-xs leading-relaxed text-muted sm:text-sm">
-              {activeSlide?.description}
-            </p>
-          </motion.div>
 
           <div
-            aria-label="Choose a property"
-            className="mt-1 flex items-center"
+            ref={reelRef}
+            id="verticalReel"
+            className="vertical-reel"
+            aria-label="Spaces vertical photo reel"
           >
-            {slides.map((slide, idx) => {
-              const isCurrent = idx === activeIndex;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  aria-current={isCurrent ? "true" : undefined}
-                  aria-label={`Go to ${slide.title}`}
-                  onClick={() => jumpTo(idx)}
-                  onKeyDown={handleKeyDown}
-                  className="group inline-flex items-center justify-center px-1 py-2.5"
-                >
-                  <span
-                    className={`block h-1.5 rounded-full transition-all duration-300 ${
-                      isCurrent
-                        ? "w-7 bg-rose-ink"
-                        : "w-1.5 bg-line group-hover:bg-rose-ink/50"
-                    }`}
-                  />
-                </button>
-              );
-            })}
+            {spaces.map((space, idx) => (
+              <article
+                key={space.id}
+                data-idx={idx}
+                className={cn(
+                  "reel-slide",
+                  idx === activeIndex && "is-active",
+                )}
+              >
+                <Image
+                  src={space.image}
+                  alt={space.title}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 600px"
+                />
+                <div className="reel-slide-scrim" />
+                <div className="reel-slide-caption">
+                  <div>
+                    <p className="reel-slide-name">{space.title}</p>
+                    <p className="reel-slide-loc">
+                      {space.propertyName} · {space.city}
+                    </p>
+                  </div>
+                  <span className="reel-slide-rate">
+                    {space.slideRateLabel}
+                  </span>
+                </div>
+              </article>
+            ))}
           </div>
-
-          <Link
-            href="/search"
-            className="group mt-1 inline-flex items-center gap-1.5 font-brand text-xs font-semibold tracking-[0.12em] text-rose-ink uppercase transition-colors hover:text-ink"
-          >
-            Check availability
-            <ArrowRight
-              className="size-3.5 transition-transform group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </Link>
         </div>
-      </motion.div>
-
-      <ul className="sr-only">
-        {slides.map((slide) => (
-          <li key={slide.id}>
-            <h3>{slide.title}</h3>
-            <p>
-              {slide.category} · {slide.duration}
-            </p>
-            <p>{slide.description}</p>
-          </li>
-        ))}
-      </ul>
+      </div>
     </section>
   );
 }

@@ -355,6 +355,10 @@ export function RegistrationWizard({ token }: { token: string }) {
   return (
     <GuestContainer padding={false} className="py-8 sm:py-12">
       <GuestPageHeading
+        breadcrumbs={[
+          { label: "Self check-in", href: "/check-in" },
+          { label: "Registration" },
+        ]}
         eyebrow="Guest registration"
         title="Complete your pre-arrival form"
         description={
