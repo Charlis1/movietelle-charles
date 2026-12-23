@@ -186,6 +186,9 @@ export function RegistrationWizard({ token }: { token: string }) {
             values?: Partial<RegistrationFormValues>;
           };
           const draft = parsed.values ?? parsed;
+          // The document name is restored only from a saved registration: a
+          // draft file was never uploaded, so claiming it would submit an ID
+          // that staff cannot open.
           initial = {
             primaryGuest: { ...initial.primaryGuest, ...draft.primaryGuest },
             occupants: Array.isArray(draft.occupants)
@@ -193,7 +196,11 @@ export function RegistrationWizard({ token }: { token: string }) {
               : initial.occupants,
             identification: {
               ...initial.identification,
-              ...draft.identification,
+              type: draft.identification?.type ?? initial.identification.type,
+              number:
+                draft.identification?.number ?? initial.identification.number,
+              notes:
+                draft.identification?.notes ?? initial.identification.notes,
             },
             agreements: { ...initial.agreements, ...draft.agreements },
           };

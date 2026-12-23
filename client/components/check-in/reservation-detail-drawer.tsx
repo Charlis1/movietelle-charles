@@ -169,10 +169,7 @@ export function ReservationDetailDrawer({
     router.push(deskHref(`/reservations?reservation=${reservation.id}`));
   };
 
-  const hasUploadedId = Boolean(
-    registration?.identification.documentKey ||
-      registration?.identification.documentName,
-  );
+  const hasUploadedId = Boolean(registration?.identification.documentKey);
 
   const openIdDocument = async () => {
     if (!hasUploadedId || openingId) {
