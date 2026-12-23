@@ -1,4 +1,9 @@
-import { addDays, hoursUntilArrival, nightsBetween } from "@/lib/dates";
+import {
+  addDays,
+  hoursUntilArrival,
+  manilaDateOf,
+  nightsBetween,
+} from "@/lib/dates";
 import type {
   AppData,
   Guest,
@@ -203,7 +208,7 @@ export function buildOperationsSeries(
     const revenue = data.payments
       .filter(
         (payment) =>
-          payment.status === "paid" && payment.paidAt.slice(0, 10) === date,
+          payment.status === "paid" && manilaDateOf(payment.paidAt) === date,
       )
       .reduce((total, payment) => total + payment.amount, 0);
     return {

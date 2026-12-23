@@ -16,7 +16,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { useToday } from "@/hooks/use-today";
-import { formatDate } from "@/lib/dates";
+import { formatDate, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { isOccupiedOn } from "@/services/selectors";
 import {
@@ -75,7 +75,7 @@ export function DashboardView() {
   const revenue = scoped.payments
     .filter(
       (payment) =>
-        payment.status === "paid" && payment.paidAt.startsWith(month),
+        payment.status === "paid" && manilaDateOf(payment.paidAt).startsWith(month),
     )
     .reduce((total, payment) => total + payment.amount, 0);
   const preRegistered = scoped.reservations.filter((item) =>

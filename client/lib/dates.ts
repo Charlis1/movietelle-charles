@@ -19,6 +19,12 @@ export function todayISO(now: Date = new Date()): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/** Calendar date (Manila) for a timestamp, or "" when it cannot be parsed. */
+export function manilaDateOf(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : todayISO(date);
+}
+
 export function addDays(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T12:00:00Z`);
   return toISODate(new Date(date.getTime() + days * DAY_MS));

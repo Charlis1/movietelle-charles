@@ -26,7 +26,7 @@ import { useActiveOrganizationSlug } from "@/services/http/organization-headers"
 import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import { fetchPaymentsList } from "@/services/http/admin-lists-api";
 import {
@@ -80,7 +80,7 @@ function valuesFromPayment(payment: Payment): PaymentFormValues {
     amount: payment.amount,
     method: payment.method,
     status: payment.status,
-    paidAt: payment.paidAt.slice(0, 10),
+    paidAt: manilaDateOf(payment.paidAt),
     refundedAmount: payment.refundedAmount,
   };
 }
