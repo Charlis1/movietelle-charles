@@ -302,10 +302,16 @@ export function CheckOutFlow({ token }: { token: string }) {
               <Field
                 label="Public review (optional)"
                 htmlFor="checkout-host-review"
+                hint={
+                  hostRating >= 1
+                    ? "Shown publicly on the host's storefront."
+                    : "Select a rating above to leave a public review."
+                }
               >
                 <Textarea
                   id="checkout-host-review"
                   placeholder="Share a short note about your host."
+                  disabled={hostRating < 1}
                   value={hostReviewComment}
                   onChange={(event) => setHostReviewComment(event.target.value)}
                 />
