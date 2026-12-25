@@ -1,6 +1,5 @@
 "use client";
 
-import { StaffAuthActions } from "@/components/auth/staff-auth-actions";
 import { HeaderSearch } from "@/components/layout/header-search";
 import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { useAppData } from "@/components/providers/app-data-provider";
@@ -8,23 +7,72 @@ import { useOrganizationScope } from "@/components/providers/organization-provid
 import { hostDeskBaseFromSlug, hostDeskHref } from "@/lib/host-desk-path";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown";
-import { Bell, Menu } from "lucide-react";
+import { Bell, ChevronRight, DoorOpen, Menu } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense } from "react";
+import { PropertySwitcher } from "./property-switcher";
+
+function shouldHidePropertyFilter(pathname: string): boolean {
+  if (
+    pathname.endsWith("/settings") ||
+    pathname.includes("/platform/listings")
+  ) {
+    return true;
+  }
+  return /\/admin\/properties\/[^/]+/.test(pathname);
+}
 
 function Breadcrumb() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const { hostSlug } = useOrganizationScope();
-  const navSection =
-    adminNavSectionsForBase(hostDeskBaseFromSlug(hostSlug))
-      .flatMap((group) => group.items)
-      .find((item) => pathname.startsWith(item.href))?.label ?? "Overview";
+  const { data } = useAppData();
+  const sections = adminNavSectionsForBase(hostDeskBaseFromSlug(hostSlug));
+  const match = sections
+    .flatMap((group) => group.items)
+    .find(
+      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+    );
+
+  const isPlatformListings = pathname.includes("/platform/listings");
+  const pageLabel = isPlatformListings
+    ? "Listing reviews"
+    : (match?.label ?? "Overview");
+
+  const propertyMatch = /\/admin\/properties\/([^/]+)/.exec(pathname);
+  const childLabel = propertyMatch
+    ? (data.properties.find(
+        (property) => property.id === decodeURIComponent(propertyMatch[1]),
+      )?.name ?? "Property")
+    : null;
+
+  if (match && childLabel) {
+    return (
+      <nav
+        aria-label="Breadcrumb"
+        className="flex min-w-0 items-center gap-1.5"
+      >
+        <Link
+          href={match.href}
+          className="hidden truncate text-xs text-muted transition-colors hover:text-ink sm:inline"
+        >
+          {pageLabel}
+        </Link>
+        <ChevronRight
+          className="hidden size-3.5 shrink-0 text-muted/60 sm:inline"
+          aria-hidden
+        />
+        <span className="truncate text-sm font-medium text-ink">
+          {childLabel}
+        </span>
+      </nav>
+    );
+  }
 
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] text-muted">Staff workspace</p>
-      <p className="truncate text-sm font-medium text-ink">{navSection}</p>
-    </div>
+    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center">
+      <span className="truncate text-sm font-medium text-ink">{pageLabel}</span>
+    </nav>
   );
 }
 
@@ -79,8 +127,12 @@ export function AdminHeader({
   onOpenNavigation: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const { hostSlug } = useOrganizationScope();
   const checkInHref = hostDeskHref(hostSlug, "/admin/check-in");
+  const isCheckInPage =
+    pathname === checkInHref || pathname.startsWith(`${checkInHref}/`);
+  const showPropertyFilter = !shouldHidePropertyFilter(pathname);
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/92 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -96,29 +148,41 @@ export function AdminHeader({
       <Suspense
         fallback={
           <div className="min-w-0">
-            <p className="text-[11px] text-muted">Staff workspace</p>
-            <p className="text-sm font-medium text-ink">Loading…</p>
+            <p className="text-sm font-semibold text-ink">Loading…</p>
           </div>
         }
       >
         <Breadcrumb />
       </Suspense>
+      {showPropertyFilter ? (
+        <div className="flex items-center gap-3">
+          <span
+            className="hidden h-4 w-px bg-line sm:inline-block"
+            aria-hidden
+          />
+          <Suspense fallback={null}>
+            <PropertySwitcher />
+          </Suspense>
+        </div>
+      ) : null}
       <div className="ml-auto flex items-center gap-2">
         <Suspense fallback={null}>
           <HeaderSearch />
         </Suspense>
-        <StaffAuthActions />
         <Suspense fallback={null}>
           <Notifications />
         </Suspense>
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={() => router.push(checkInHref)}
-          className="hidden sm:inline-flex"
-        >
-          Open check-in desk
-        </Button>
+        {!isCheckInPage ? (
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => router.push(checkInHref)}
+            className="hidden rounded-[2px]! shadow-none! sm:inline-flex"
+          >
+            <DoorOpen className="size-3.5" aria-hidden />
+            Check-in desk
+          </Button>
+        ) : null}
       </div>
     </header>
   );

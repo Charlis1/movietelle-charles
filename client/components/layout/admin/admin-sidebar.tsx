@@ -1,51 +1,108 @@
 "use client";
 
-import { Brand } from "@/components/layout/brand";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
-import { hostDeskHref } from "@/lib/host-desk-path";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/cn";
-import { Suspense } from "react";
 import { HostWorkspaceSwitcher } from "@/components/admin/host-workspace-switcher";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip } from "@/components/ui/tooltip";
+import { cn } from "@/lib/cn";
+import { PanelLeftClose, PanelLeftOpen, Store } from "lucide-react";
+import { Suspense, useState } from "react";
 import { AdminNavigation } from "./admin-navigation";
 import { AdminUserMenu } from "./admin-user-menu";
-import { PropertySwitcher } from "./property-switcher";
 
 export function AdminSidebar({
   className,
+  collapsed = false,
+  onToggleCollapse,
   onNavigate,
 }: {
   className?: string;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   onNavigate?: () => void;
 }) {
-  const { hostSlug } = useOrganizationScope();
-  const brandHref = hostDeskHref(hostSlug, "/dashboard");
+  const [navScrolled, setNavScrolled] = useState(false);
 
   return (
     <div className={cn("flex h-full flex-col bg-surface", className)}>
-      <div className="flex h-16 shrink-0 items-center border-b border-line px-5">
-        <Brand href={brandHref} />
+      <div
+        className={cn(
+          "relative z-10 flex h-16 shrink-0 items-center border-b border-line bg-surface transition-shadow duration-150",
+          collapsed ? "justify-center px-2" : "gap-1 px-3",
+          navScrolled &&
+            !collapsed &&
+            "shadow-[0_4px_12px_-4px_rgb(28_23_23/0.08)]",
+        )}
+      >
+        {collapsed ? (
+          <Tooltip label="Expand sidebar" side="right">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              className="group/expand relative flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+            >
+              <span className="flex size-8 items-center justify-center rounded-[2px] bg-ink text-surface transition-opacity duration-150 group-hover/expand:opacity-0 group-focus-visible/expand:opacity-0">
+                <Store className="size-4" aria-hidden />
+              </span>
+              <PanelLeftOpen
+                className="absolute size-4 text-ink opacity-0 transition-opacity duration-150 group-hover/expand:opacity-100 group-focus-visible/expand:opacity-100"
+                aria-hidden
+              />
+            </button>
+          </Tooltip>
+        ) : (
+          <>
+            <div className="min-w-0 flex-1">
+              <Suspense fallback={null}>
+                <HostWorkspaceSwitcher />
+              </Suspense>
+            </div>
+            {onToggleCollapse ? (
+              <Tooltip label="Collapse sidebar" side="bottom">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Collapse sidebar"
+                  onClick={onToggleCollapse}
+                  className="size-8 shrink-0 text-muted hover:text-ink"
+                >
+                  <PanelLeftClose className="size-4" aria-hidden />
+                </Button>
+              </Tooltip>
+            ) : null}
+          </>
+        )}
       </div>
-      <div className="flex-1 overflow-y-auto scrollbar-thin">
+      <div
+        onScroll={(event) => setNavScrolled(event.currentTarget.scrollTop > 0)}
+        className={cn(
+          "min-h-0 flex-1",
+          collapsed
+            ? "overflow-visible"
+            : "overflow-y-auto overscroll-contain scrollbar-hover",
+        )}
+      >
         <Suspense
           fallback={
             <nav
-              className="flex flex-col gap-5 px-3 py-5"
+              className="flex flex-col gap-3 px-3 py-3"
               aria-label="Main navigation loading"
             >
               <Skeleton className="h-80 rounded-control bg-canvas" />
             </nav>
           }
         >
-          <AdminNavigation onNavigate={onNavigate} />
+          <AdminNavigation collapsed={collapsed} onNavigate={onNavigate} />
         </Suspense>
       </div>
-      <div className="mt-auto border-t border-line p-3">
-        <Suspense fallback={null}>
-          <HostWorkspaceSwitcher />
-        </Suspense>
-        <PropertySwitcher />
-        <AdminUserMenu />
+      <div
+        className={cn(
+          "mt-auto shrink-0 border-t border-line bg-surface",
+          collapsed ? "flex justify-center p-2.5" : "p-3",
+        )}
+      >
+        <AdminUserMenu collapsed={collapsed} />
       </div>
     </div>
   );

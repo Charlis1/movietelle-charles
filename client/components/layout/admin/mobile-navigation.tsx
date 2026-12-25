@@ -34,7 +34,7 @@ export function MobileNavigation({
       />
       <div
         ref={panelRef}
-        className="absolute inset-y-0 left-0 flex w-64 max-w-[85vw] border-r border-line shadow-raised"
+        className="absolute inset-y-0 left-0 flex w-60 max-w-[85vw] border-r border-line shadow-raised"
       >
         <AdminSidebar className="w-full" onNavigate={onClose} />
         <button

@@ -11,13 +11,20 @@ import {
   isPlatformOnlyDeskPathname,
 } from "@/lib/host-desk-path";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { filterReservations } from "@/services/selectors";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 
-export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
+export function AdminNavigation({
+  collapsed = false,
+  onNavigate,
+}: {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const { hostSlug } = useOrganizationScope();
   const deskBase = hostDeskBaseFromSlug(hostSlug);
@@ -57,19 +64,76 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
   }).length;
 
   return (
-    <nav className="flex flex-col gap-5 px-3 py-5" aria-label="Main navigation">
-      {navSections.map((section) => (
-        <div key={section.label}>
-          <p className="mb-1.5 px-2 text-[10px] font-semibold tracking-[0.13em] text-muted/70 uppercase">
-            {section.label}
-          </p>
-          <div className="flex flex-col gap-0.5">
+    <nav
+      className={cn(
+        "flex flex-col",
+        collapsed ? "items-center gap-2 px-2 py-3" : "gap-2 py-2.5",
+      )}
+      aria-label="Main navigation"
+    >
+      {navSections.map((section, sectionIndex) => (
+        <div
+          key={section.label}
+          className={cn(
+            "flex flex-col gap-0.5",
+            collapsed && "w-full items-center",
+          )}
+        >
+          {collapsed ? (
+            sectionIndex > 0 ? (
+              <hr className="my-1 w-6 border-0 border-t border-line" />
+            ) : null
+          ) : (
+            <p className="px-4 py-0.5 text-[10.5px] font-medium tracking-[0.08em] text-muted/70 uppercase">
+              {section.label}
+            </p>
+          )}
+          <div
+            className={cn(
+              "flex flex-col gap-0.5",
+              collapsed && "w-full items-center",
+            )}
+          >
             {section.items.map((item) => {
               const active =
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
               const showCount =
                 item.href.endsWith("/admin/check-in") && pendingCount > 0;
+
+              if (collapsed) {
+                return (
+                  <Tooltip
+                    key={item.href}
+                    label={
+                      showCount ? `${item.label} (${pendingCount})` : item.label
+                    }
+                    side="right"
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-label={item.label}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative flex size-9 items-center justify-center rounded-lg transition-colors",
+                        active
+                          ? "bg-mt-rose-soft text-primary"
+                          : "text-muted hover:bg-canvas hover:text-ink",
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0" aria-hidden />
+                      {showCount ? (
+                        <span
+                          className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-warning"
+                          aria-hidden
+                        />
+                      ) : null}
+                    </Link>
+                  </Tooltip>
+                );
+              }
+
               return (
                 <Link
                   key={item.href}
@@ -77,17 +141,23 @@ export function AdminNavigation({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-9 items-center gap-2.5 rounded-control px-2.5 text-[13px] font-medium transition-colors",
+                    "flex items-center gap-2.5 rounded-none border-l-2 px-4 py-1.5 text-[13.5px] transition-colors",
                     active
-                      ? "bg-primary/8 text-primary"
-                      : "text-muted hover:bg-canvas hover:text-ink",
+                      ? "border-l-primary bg-mt-rose-soft font-medium text-primary"
+                      : "border-l-transparent font-normal text-muted hover:bg-mt-bg-alt/60 hover:text-ink",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="flex-1">{item.label}</span>
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0",
+                      active ? "text-primary" : "text-muted",
+                    )}
+                    aria-hidden
+                  />
+                  <span className="flex-1 truncate">{item.label}</span>
                   {showCount ? (
                     <span
-                      className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning"
+                      className="rounded-[2px] bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-warning"
                       aria-label={`${pendingCount} arrivals need attention`}
                     >
                       {pendingCount}

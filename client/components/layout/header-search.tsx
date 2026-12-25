@@ -95,11 +95,13 @@ export function HeaderSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-9 w-64 items-center gap-2 rounded-control border border-line bg-canvas/60 px-3 text-left text-xs text-muted transition-colors hover:bg-surface md:flex"
+        className="hidden h-9 w-64 items-center gap-2 rounded-[2px] border border-line bg-canvas/60 px-3 text-left text-xs whitespace-nowrap text-muted transition-colors hover:bg-surface md:flex lg:w-72"
       >
-        <Search className="size-3.5" aria-hidden />
-        Search reservations, guests…
-        <kbd className="ml-auto rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
+        <Search className="size-3.5 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1 truncate">
+          Search reservations, guests…
+        </span>
+        <kbd className="shrink-0 rounded-[2px] border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
           ⌘K
         </kbd>
       </button>

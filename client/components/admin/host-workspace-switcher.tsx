@@ -5,7 +5,7 @@ import { DropdownMenu } from "@/components/ui/dropdown";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { httpListHostMemberships } from "@/services/http/memberships-api";
 import { useQuery } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 function deskPathFromPathname(
@@ -43,26 +43,46 @@ export function HostWorkspaceSwitcher() {
   const deskPath = deskPathFromPathname(pathname, hostSlug);
 
   return (
-    <div className="mb-2">
-      <DropdownMenu
-        label={current?.name ?? "Host workspace"}
-        icon={<Building2 className="size-3.5 text-muted" aria-hidden />}
-        variant="ghost"
-        size="sm"
-        align="left"
-        side="top"
-        items={[
-          ...memberships.map((membership) => ({
-            label: membership.name,
-            onSelect: () =>
-              router.push(hostDeskHref(membership.slug, deskPath)),
-          })),
-          {
-            label: "List another host",
-            onSelect: () => router.push("/become-a-host?new=1"),
-          },
-        ]}
-      />
-    </div>
+    <DropdownMenu
+      ariaLabel="Switch host workspace"
+      label={
+        <span className="flex min-w-0 items-center gap-2.5 text-left">
+          <span
+            aria-hidden
+            className="flex size-8 shrink-0 select-none items-center justify-center rounded-[2px] bg-ink font-heading text-sm font-medium leading-none text-surface"
+          >
+            {(current?.name?.match(/[a-z0-9]/i)?.[0] ?? "H").toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-semibold text-ink">
+              {current?.name ?? "Host workspace"}
+            </span>
+            <span className="block truncate text-[11px] font-normal text-muted">
+              Host workspace
+            </span>
+          </span>
+        </span>
+      }
+      variant="ghost"
+      size="sm"
+      align="left"
+      side="bottom"
+      triggerClassName="h-auto w-full justify-between px-1.5 py-1.5 hover:bg-canvas"
+      menuClassName="w-full min-w-0"
+      items={[
+        ...memberships.map((membership) => ({
+          label: membership.name,
+          active: membership.slug === current?.slug,
+          onSelect: () => router.push(hostDeskHref(membership.slug, deskPath)),
+        })),
+        {
+          label: "List another host",
+          icon: <Plus className="size-3.5" aria-hidden />,
+          dividerBefore: true,
+          tone: "primary",
+          onSelect: () => router.push("/become-a-host?new=1"),
+        },
+      ]}
+    />
   );
 }

@@ -14,12 +14,16 @@ import { MobileNavigation } from "./mobile-navigation";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const { error, refreshSnapshotFromApi } = useAppData();
   const pathname = usePathname();
   // The shell renders above the /hosts/[slug] layout, so it must derive the
   // host scope from the pathname itself or sidebar links fall back to the
   // legacy /dashboard, /admin/check-in routes.
   const hostSlug = parseHostSlugFromPathname(pathname);
+  const isOverviewRoute =
+    pathname === "/dashboard" ||
+    /^\/hosts\/[^/]+\/dashboard\/?$/.test(pathname ?? "");
 
   return (
     <OrganizationScopeProvider hostSlug={hostSlug}>
@@ -31,22 +35,41 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         >
           Skip to content
         </a>
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-line lg:flex lg:flex-col">
-          <AdminSidebar />
+        <aside
+          className={
+            sidebarOpen
+              ? "fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line transition-[width] duration-200 lg:flex lg:flex-col"
+              : "fixed inset-y-0 left-0 z-30 hidden w-16 border-r border-line transition-[width] duration-200 lg:flex lg:flex-col"
+          }
+        >
+          <AdminSidebar
+            collapsed={!sidebarOpen}
+            onToggleCollapse={() => setSidebarOpen((open) => !open)}
+          />
         </aside>
         <MobileNavigation
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
         />
-        <div className="lg:pl-64">
+        <div
+          className={
+            sidebarOpen
+              ? "transition-[padding] duration-200 lg:pl-60"
+              : "transition-[padding] duration-200 lg:pl-16"
+          }
+        >
           <AdminHeader onOpenNavigation={() => setMobileOpen(true)} />
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-375 px-4 py-6 sm:px-6 lg:px-8"
+            className={
+              isOverviewRoute
+                ? "min-h-[calc(100vh-4rem)] w-full"
+                : "mx-auto w-full max-w-375 px-4 py-6 sm:px-6 lg:px-8"
+            }
           >
             {error ? (
-              <div className="mb-6">
+              <div className={isOverviewRoute ? "p-4 sm:px-6 lg:px-8" : "mb-6"}>
                 <Alert
                   tone="danger"
                   title="Could not sync workspace data"
