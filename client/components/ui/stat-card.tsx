@@ -61,7 +61,9 @@ export function StatCard({
           </span>
         ) : null}
         <div className="min-w-0">
-          <p className="truncate text-lg font-semibold text-ink">{value}</p>
+          <p className="truncate text-lg font-semibold tabular-nums text-ink">
+            {value}
+          </p>
           <p className="text-[11px] text-muted">{label}</p>
         </div>
       </>
@@ -92,19 +94,21 @@ export function StatCard({
   const content = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] font-medium text-muted">{label}</span>
+        <span className="font-brand text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+          {label}
+        </span>
         {Icon ? (
           <span
             className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-control",
+              "flex size-8 shrink-0 items-center justify-center rounded-control",
               toneStyles[tone],
             )}
           >
-            <Icon className="size-3.5" aria-hidden />
+            <Icon className="size-4" aria-hidden />
           </span>
         ) : null}
       </div>
-      <p className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-ink">
+      <p className="mt-3 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-ink">
         {value}
       </p>
       {hint ? <p className="mt-1 text-[11px] text-muted">{hint}</p> : null}

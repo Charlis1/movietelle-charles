@@ -28,11 +28,11 @@ export function PageHeader({
           <Breadcrumbs items={breadcrumbs} tone="workspace" />
         ) : null}
         {eyebrow ? (
-          <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+          <p className="mb-1 font-brand text-[10px] font-semibold tracking-[0.16em] text-mt-rose-ink uppercase">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink sm:text-2xl">
+        <h1 className="font-heading text-2xl font-medium tracking-[-0.015em] text-ink sm:text-[26px]">
           {title}
         </h1>
         {description ? (

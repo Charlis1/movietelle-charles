@@ -18,7 +18,7 @@ export function Table({
 
 export function Thead({ children }: { children: React.ReactNode }) {
   return (
-    <thead className="border-b border-line bg-canvas/60 text-left">
+    <thead className="border-b border-line bg-canvas/80 text-left">
       {children}
     </thead>
   );
@@ -35,7 +35,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        "px-4 py-2.5 text-[11px] font-semibold tracking-wide text-muted uppercase",
+        "px-4 py-2.5 font-brand text-[10px] font-semibold tracking-[0.12em] text-muted uppercase",
         className,
       )}
     >

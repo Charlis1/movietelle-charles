@@ -46,7 +46,12 @@ export function CardTitle({
   children: React.ReactNode;
 }) {
   return (
-    <h2 className={cn("text-sm font-semibold text-ink", className)}>
+    <h2
+      className={cn(
+        "font-sans text-sm font-semibold tracking-[-0.01em] text-ink",
+        className,
+      )}
+    >
       {children}
     </h2>
   );

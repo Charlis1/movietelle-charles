@@ -2,15 +2,17 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 export interface DropdownItem {
   label: string;
   onSelect: () => void;
   icon?: React.ReactNode;
+  active?: boolean;
   disabled?: boolean;
-  tone?: "default" | "danger";
+  dividerBefore?: boolean;
+  tone?: "default" | "primary" | "danger";
 }
 
 export function DropdownMenu({
@@ -122,10 +124,20 @@ export function DropdownMenu({
           setOpen((current) => !current);
         }}
       >
-        {icon}
-        {label}
+        {icon || label ? (
+          <span className="flex min-w-0 items-center gap-2 truncate">
+            {icon ? <span className="shrink-0">{icon}</span> : null}
+            {label ? <span className="truncate">{label}</span> : null}
+          </span>
+        ) : null}
         {icon && !label ? null : (
-          <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+          <ChevronDown
+            className={cn(
+              "size-3.5 shrink-0 opacity-60 transition-transform duration-150",
+              open && "rotate-180",
+            )}
+            aria-hidden
+          />
         )}
       </Button>
       {open ? (
@@ -141,30 +153,50 @@ export function DropdownMenu({
           )}
         >
           {items.map((item, index) => (
-            <button
-              key={`${item.label}-${index}`}
-              ref={(element) => {
-                itemRefs.current[index] = element;
-              }}
-              type="button"
-              role="menuitem"
-              tabIndex={index === activeIndex ? 0 : -1}
-              disabled={item.disabled}
-              onClick={() => {
-                item.onSelect();
-                setOpen(false);
-                focusTrigger();
-              }}
-              onKeyDown={(event) => onItemKeyDown(event, index)}
-              className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
-                "hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-40",
-                item.tone === "danger" ? "text-danger" : "text-ink",
-              )}
-            >
-              {item.icon}
-              {item.label}
-            </button>
+            <div key={`${item.label}-${index}`}>
+              {item.dividerBefore ? (
+                <hr className="my-1 border-0 border-t border-line" />
+              ) : null}
+              <button
+                ref={(element) => {
+                  itemRefs.current[index] = element;
+                }}
+                type="button"
+                role="menuitem"
+                tabIndex={index === activeIndex ? 0 : -1}
+                disabled={item.disabled}
+                onClick={() => {
+                  item.onSelect();
+                  setOpen(false);
+                  focusTrigger();
+                }}
+                onKeyDown={(event) => onItemKeyDown(event, index)}
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
+                  "hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-40",
+                  item.active
+                    ? "bg-primary/6 font-medium text-primary"
+                    : item.tone === "danger"
+                      ? "text-danger"
+                      : item.tone === "primary"
+                        ? "font-medium text-primary"
+                        : "text-ink",
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2 truncate">
+                  {item.icon ? (
+                    <span className="shrink-0">{item.icon}</span>
+                  ) : null}
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.active ? (
+                  <Check
+                    className="size-3.5 shrink-0 text-primary"
+                    aria-hidden
+                  />
+                ) : null}
+              </button>
+            </div>
           ))}
         </div>
       ) : null}

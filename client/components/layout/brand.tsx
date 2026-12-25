@@ -25,7 +25,7 @@ export function Brand({
           height={34}
           priority
           unoptimized
-          className="h-8 w-auto"
+          className="block h-8 w-auto"
         />
       ) : (
         <Image
@@ -35,7 +35,7 @@ export function Brand({
           height={40}
           priority
           unoptimized
-          className="h-9 w-auto"
+          className="block h-8 w-auto"
         />
       )}
     </Link>

@@ -53,7 +53,7 @@ export function Drawer({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="truncate text-base font-semibold text-ink"
+              className="truncate font-sans text-base font-semibold tracking-[-0.01em] text-ink"
             >
               {title}
             </h2>
@@ -79,7 +79,7 @@ export function Drawer({
         {footer ? (
           <div
             className={cn(
-              "flex flex-wrap items-center gap-2 border-t border-line px-5 py-3.5",
+              "flex flex-wrap items-center gap-2 border-t border-line bg-canvas/45 px-5 py-3.5",
             )}
           >
             {footer}
