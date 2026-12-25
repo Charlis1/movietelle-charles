@@ -4,6 +4,7 @@
    MOVIETELLE — V26 Blush Atelier · Modern Boutique Hospitality
    ========================================================= */
 :root {
+  color-scheme: light;
   /* V26 Brand & Surface Tokens */
   --mt-bg: #faf7f2;
   --mt-bg-alt: #f3ede7;
@@ -112,6 +113,7 @@
   }
 
   html {
+    color-scheme: light;
     -webkit-text-size-adjust: 100%;
     overflow-x: clip;
   }
@@ -196,6 +198,35 @@
     background-color: rgba(215, 203, 198, 0.75);
   }
 
+  /* Sidebar scrollbar: thin and hidden until hover */
+  .scrollbar-hover {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .scrollbar-hover:hover {
+    scrollbar-color: rgba(215, 203, 198, 0.65) transparent;
+  }
+
+  .scrollbar-hover::-webkit-scrollbar {
+    width: 5px;
+    height: 4px;
+  }
+
+  .scrollbar-hover::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-hover::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: transparent;
+    transition: background-color 150ms ease;
+  }
+
+  .scrollbar-hover:hover::-webkit-scrollbar-thumb {
+    background-color: rgba(215, 203, 198, 0.65);
+  }
+
   /* Custom vertical scrollbar for dark panels: slim rose thumb on a
      transparent track, with a reserved gutter so content never shifts
      when the thumb appears. Matches the drawer's rose accent. */
@@ -231,6 +262,7 @@
 
   /* Clean bars only — never the classic up/down/left/right arrow buttons. */
   .scrollbar-thin::-webkit-scrollbar-button,
+  .scrollbar-hover::-webkit-scrollbar-button,
   .scrollbar-dark::-webkit-scrollbar-button {
     display: none;
     width: 0;
@@ -240,11 +272,13 @@
   /* No visible scrollbar track/thumb on mobile — touch scrolling only. */
   @media (max-width: 767px) {
     .scrollbar-thin,
+    .scrollbar-hover,
     .scrollbar-dark {
       scrollbar-width: none;
     }
 
     .scrollbar-thin::-webkit-scrollbar,
+    .scrollbar-hover::-webkit-scrollbar,
     .scrollbar-dark::-webkit-scrollbar {
       display: none;
       width: 0;
@@ -265,6 +299,33 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Root viewport scrollbar (light warm palette, no Chromium stacking) */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mt-rose-deep) var(--mt-bg);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--mt-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 2px solid var(--mt-bg);
+  background-color: var(--mt-rose);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--mt-rose-deep);
 }
 
 /* Warm Linen Sand Surface (shared with guest pass cards) */

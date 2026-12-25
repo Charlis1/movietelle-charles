@@ -8,7 +8,6 @@ import {
   Playfair_Display,
 } from "next/font/google";
 import "./globals.css";
-import "./v26-public.css";
 
 const inter = Inter({
   variable: "--font-inter",
