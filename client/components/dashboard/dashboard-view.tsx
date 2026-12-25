@@ -1,40 +1,83 @@
 "use client";
 
-import { OperationsQueue } from "@/components/check-in/operations-queue";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { ArrivalDeparturePanel } from "@/components/dashboard/arrival-departure-panel";
 import { OccupancyChart } from "@/components/dashboard/occupancy-chart";
+import { OverviewCheckInQueue } from "@/components/dashboard/overview-check-in-queue";
+import { OverviewEmptyState } from "@/components/dashboard/overview-empty-state";
+import { OverviewSetupRibbon } from "@/components/dashboard/overview-setup-ribbon";
 import { StaffOperations } from "@/components/dashboard/staff-operations";
-import { HostListingStatusBanner } from "@/components/admin/host-listing-status-banner";
-import { HostOnboardingBanner } from "@/components/dashboard/host-onboarding-banner";
-import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useHostDeskHref } from "@/hooks/use-host-desk-href";
-import { buttonStyles } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatCard } from "@/components/ui/stat-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToday } from "@/hooks/use-today";
 import { formatDate, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { isOccupiedOn } from "@/services/selectors";
-import {
-  ArrowRight,
-  CalendarCheck,
-  Clock3,
-  DoorOpen,
-  LogOut,
-  TrendingUp,
-  UserCheck,
-} from "lucide-react";
-import { StatCardGroup } from "@/components/ui/stat-card";
-import Link from "next/link";
 import { useMemo } from "react";
+
+function formatShortMonthYear(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Manila",
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+function OverviewSkeleton() {
+  return (
+    <div
+      className="flex min-h-[calc(100vh-4rem)] flex-col border-b border-line bg-surface"
+      aria-busy="true"
+      aria-label="Loading workspace overview"
+    >
+      <div className="grid flex-1 grid-cols-1 xl:grid-cols-[1.38fr_1fr]">
+        <div className="border-b border-line xl:border-r xl:border-b-0">
+          <div className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
+            <Skeleton className="h-3 w-28 rounded-[2px]" />
+            <Skeleton className="mt-3 h-7 w-44 rounded-[2px]" />
+          </div>
+          <div className="divide-y divide-line">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between gap-4 px-6 py-4 sm:px-7"
+              >
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-40 rounded-[2px]" />
+                  <Skeleton className="h-3 w-56 rounded-[2px]" />
+                </div>
+                <Skeleton className="h-5 w-20 rounded-[2px]" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
+            <Skeleton className="h-3 w-32 rounded-[2px]" />
+            <Skeleton className="mt-2 h-6 w-36 rounded-[2px]" />
+          </div>
+          <div className="grid grid-cols-2 border-b border-line">
+            <div className="border-r border-line px-6 py-5">
+              <Skeleton className="h-3 w-20 rounded-[2px]" />
+              <Skeleton className="mt-3 h-8 w-20 rounded-[2px]" />
+            </div>
+            <div className="px-6 py-5">
+              <Skeleton className="h-3 w-24 rounded-[2px]" />
+              <Skeleton className="mt-3 h-8 w-32 rounded-[2px]" />
+            </div>
+          </div>
+          <div className="px-6 py-5">
+            <Skeleton className="h-48 w-full rounded-[2px]" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function DashboardView() {
   const { data } = useAppData();
-  const deskHref = useHostDeskHref();
   const { selectedPropertyId } = usePropertyFilter();
   const todayValue = useToday();
   const today = todayValue || "2000-01-01";
@@ -61,6 +104,15 @@ export function DashboardView() {
     };
   }, [data, selectedPropertyId]);
 
+  if (!dateReady) {
+    return <OverviewSkeleton />;
+  }
+
+  // State 1: Empty workspace (0 properties)
+  if (data.properties.length === 0) {
+    return <OverviewEmptyState />;
+  }
+
   const activeReservations = scoped.reservations.filter(
     (item) => !["cancelled", "expired"].includes(item.operationalStatus),
   );
@@ -82,149 +134,146 @@ export function DashboardView() {
         manilaDateOf(payment.paidAt).startsWith(month),
     )
     .reduce((total, payment) => total + payment.amount, 0);
-  const preRegistered = activeReservations.filter((item) =>
-    ["submitted", "under_review", "approved"].includes(item.registrationStatus),
-  ).length;
-  const pending = activeReservations.filter((item) =>
-    ["not_started", "in_progress"].includes(item.registrationStatus),
-  ).length;
   const needsReview = activeReservations.filter(
     (item) => item.registrationStatus === "under_review",
   ).length;
 
-  if (!dateReady) {
-    return <PageSkeleton />;
-  }
+  const selectedProperty =
+    selectedPropertyId === "all"
+      ? null
+      : data.properties.find((property) => property.id === selectedPropertyId);
 
+  const scopeLabel = selectedProperty
+    ? selectedProperty.name
+    : `${data.properties.length} ${data.properties.length === 1 ? "property" : "properties"}`;
+
+  const monthLabel = formatShortMonthYear(today);
+
+  // States 2 & 3: In-progress (1–3/4 with slim ribbon) or Steady live (4/4)
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Overview"
-        title="Operations overview"
-        description={`A live view of arrivals, registrations, and room readiness for ${formatDate(today)}.`}
-        actions={
-          <Link
-            href={deskHref("/admin/check-in")}
-            className={buttonStyles({
-              variant: "primary",
-              size: "sm",
-              className: "text-xs",
-            })}
-          >
-            Open check-in queue <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
-        }
-      />
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col border-b border-line bg-surface">
+      <OverviewSetupRibbon />
 
-      <HostListingStatusBanner />
-      <HostOnboardingBanner />
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Today's arrivals"
-          value={arrivals.length}
-          hint="Expected check-ins"
-          icon={DoorOpen}
-          tone="primary"
-        />
-        <StatCard
-          label="Today's departures"
-          value={departures.length}
-          hint="Expected check-outs"
-          icon={LogOut}
-          tone="warning"
-        />
-        <StatCard
-          label="Total occupancy"
-          value={formatPercent(occupancy)}
-          hint={`${occupied} of ${scoped.rooms.length} rooms occupied`}
-          icon={TrendingUp}
-          tone="success"
-        />
-        <StatCard
-          label="Revenue this month"
-          value={formatCurrency(revenue)}
-          hint="Collected payments"
-          icon={CalendarCheck}
-          tone="primary"
-        />
-      </div>
-
-      <StatCardGroup columns={3}>
-        <StatCard
-          compact
-          label="Pre-registered guests"
-          value={preRegistered}
-          icon={UserCheck}
-          tone="primary"
-        />
-        <StatCard
-          compact
-          label="Pending registrations"
-          value={pending}
-          icon={Clock3}
-          tone="warning"
-        />
-        <StatCard
-          compact
-          label="Requiring review"
-          value={needsReview}
-          icon={CalendarCheck}
-          tone="danger"
-        />
-      </StatCardGroup>
-
-      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
-        <Card className="min-w-0 lg:col-span-2">
-          <CardBody className="min-w-0">
-            <OccupancyChart />
-          </CardBody>
-        </Card>
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>Arrivals & departures</CardTitle>
-          </CardHeader>
-          <CardBody className="min-w-0">
-            <ArrivalDeparturePanel />
-          </CardBody>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>Check-in operations queue</CardTitle>
-            <p className="mt-1 text-xs text-muted">
-              Registration progress and arrival status are tracked separately.
+      <div className="grid flex-1 grid-cols-1 xl:grid-cols-[1.38fr_1fr]">
+        {/* Left Column (58%): Live shift operations */}
+        <div className="min-w-0 border-b border-line xl:border-r xl:border-b-0">
+          {/* Live Shift Header */}
+          <section className="relative border-b border-line bg-canvas px-6 py-6 sm:px-7">
+            <div
+              className="absolute top-0 left-0 h-0.5 w-14 bg-primary"
+              aria-hidden
+            />
+            <p className="font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
+              {formatDate(today)}
             </p>
-          </div>
-          <Link
-            href={deskHref("/admin/check-in")}
-            className="text-xs font-medium text-primary hover:underline"
-          >
-            View all
-          </Link>
-        </CardHeader>
-        <OperationsQueue compact />
-      </Card>
+            <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-4">
+              <h1 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[28px]">
+                Live{" "}
+                <span className="font-heading font-normal italic">shift</span>
+              </h1>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
+                <span className="text-ink">
+                  <span className="font-semibold">{arrivals.length}</span>{" "}
+                  <span className="text-muted">
+                    {arrivals.length === 1 ? "Arrival" : "Arrivals"}
+                  </span>
+                </span>
+                <span className="text-muted/60" aria-hidden>
+                  ·
+                </span>
+                <span className="text-ink">
+                  <span className="font-semibold">{departures.length}</span>{" "}
+                  <span className="text-muted">
+                    {departures.length === 1 ? "Departure" : "Departures"}
+                  </span>
+                </span>
+                <span className="text-muted/60" aria-hidden>
+                  ·
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={
+                      needsReview > 0
+                        ? "size-1.5 bg-danger"
+                        : "size-1.5 bg-muted/40"
+                    }
+                    aria-hidden
+                  />
+                  <span
+                    className={
+                      needsReview > 0
+                        ? "font-semibold text-danger"
+                        : "font-medium text-muted"
+                    }
+                  >
+                    {needsReview} Needs review
+                  </span>
+                </span>
+              </div>
+            </div>
+          </section>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-        <Card className="min-w-0">
-          <CardHeader className="min-w-0">
-            <CardTitle>Recent activity</CardTitle>
-          </CardHeader>
-          <CardBody className="min-w-0">
-            <ActivityFeed activities={data.activities} />
-          </CardBody>
-        </Card>
-        <Card className="min-w-0">
-          <CardHeader className="min-w-0">
-            <CardTitle>Room & staff readiness</CardTitle>
-          </CardHeader>
-          <CardBody className="min-w-0">
-            <StaffOperations />
-          </CardBody>
-        </Card>
+          {/* Check-in Operations Queue */}
+          <div className="border-b border-line">
+            <OverviewCheckInQueue />
+          </div>
+
+          {/* Arrivals & Departures */}
+          <div className="border-b border-line">
+            <ArrivalDeparturePanel />
+          </div>
+
+          {/* Room & Staff Readiness */}
+          <StaffOperations />
+        </div>
+
+        {/* Right Column (42%): Business Pulse */}
+        <aside className="min-w-0 bg-surface">
+          {/* Business Pulse Header (quieter, no top accent edge) */}
+          <section className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
+            <p className="font-brand text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
+              Portfolio summary
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-heading text-xl font-normal text-ink sm:text-[22px]">
+                Business pulse
+              </h2>
+              <p className="truncate text-xs text-muted">
+                {monthLabel} · {scopeLabel}
+              </p>
+            </div>
+          </section>
+
+          {/* 2-Column KPI Strip (wider revenue cell for 7-figure values) */}
+          <dl className="grid grid-cols-1 border-b border-line bg-surface sm:grid-cols-[0.82fr_1.18fr]">
+            <div className="min-w-0 border-b border-line px-6 py-5 sm:border-r sm:border-b-0 sm:px-7">
+              <dt className="text-xs text-muted">Occupancy</dt>
+              <dd className="mt-1.5 font-heading text-3xl font-normal tabular-nums text-ink sm:text-[34px]">
+                {formatPercent(occupancy)}
+              </dd>
+              <p className="mt-1 text-xs tabular-nums text-muted">
+                {occupied} of {scoped.rooms.length}{" "}
+                {scoped.rooms.length === 1 ? "room" : "rooms"} occupied
+              </p>
+            </div>
+
+            <div className="min-w-0 px-6 py-5 sm:px-7">
+              <dt className="text-xs text-muted">Month revenue</dt>
+              <dd className="mt-1.5 font-heading text-3xl font-normal whitespace-nowrap tabular-nums text-ink sm:text-[34px]">
+                {formatCurrency(revenue)}
+              </dd>
+              <p className="mt-1 truncate text-xs text-muted">{scopeLabel}</p>
+            </div>
+          </dl>
+
+          {/* 14-day Operational Trend */}
+          <div className="border-b border-line">
+            <OccupancyChart />
+          </div>
+
+          {/* Recent Activity */}
+          <ActivityFeed activities={scoped.activities} />
+        </aside>
       </div>
     </div>
   );

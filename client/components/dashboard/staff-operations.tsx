@@ -1,90 +1,136 @@
 "use client";
 
 import { useAppData } from "@/components/providers/app-data-provider";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { formatTime } from "@/lib/dates";
+import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import type { StaffTask } from "@/types/domain";
-import { HeartHandshake, House, Wrench } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { CheckCircle2 } from "lucide-react";
 
-const taskIcons: Record<StaffTask["type"], typeof House> = {
-  housekeeping: House,
-  maintenance: Wrench,
-  assistance: HeartHandshake,
+const taskStatusMeta: Record<
+  StaffTask["status"],
+  { label: string; tone: BadgeTone; next?: StaffTask["status"] }
+> = {
+  pending: { label: "Queued", tone: "neutral", next: "in_progress" },
+  in_progress: { label: "In progress", tone: "warning", next: "done" },
+  done: { label: "Ready", tone: "success" },
+};
+
+const taskStatusOrder: Record<StaffTask["status"], number> = {
+  in_progress: 0,
+  pending: 1,
+  done: 2,
 };
 
 export function StaffOperations() {
   const { data, updateTask } = useAppData();
-  const router = useRouter();
-  const openTasks = data.tasks.filter((task) => task.status !== "done");
-  const readyRooms = data.rooms.filter(
+  const { selectedPropertyId } = usePropertyFilter();
+
+  const scopedRooms = data.rooms.filter(
+    (room) =>
+      selectedPropertyId === "all" || room.propertyId === selectedPropertyId,
+  );
+  const scopedRoomIds = new Set(scopedRooms.map((room) => room.id));
+  const scopedTasks = data.tasks
+    .filter(
+      (task) => selectedPropertyId === "all" || scopedRoomIds.has(task.roomId),
+    )
+    .toSorted((a, b) => taskStatusOrder[a.status] - taskStatusOrder[b.status]);
+
+  const openTasks = scopedTasks.filter((task) => task.status !== "done");
+  const readyRooms = scopedRooms.filter(
     (room) => room.status === "ready",
   ).length;
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-ink">Staff operations</h3>
-          <p className="mt-0.5 text-xs text-muted">
-            {openTasks.length} open tasks · {readyRooms} rooms ready
+    <section aria-labelledby="room-staff-readiness-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-mt-bg-alt/60 px-6 py-3.5 sm:px-7">
+        <h2
+          id="room-staff-readiness-heading"
+          className="font-heading text-lg font-normal text-ink"
+        >
+          Room &amp; staff readiness
+        </h2>
+        <p className="font-mono text-xs tabular-nums text-muted">
+          {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} ·{" "}
+          {readyRooms} {readyRooms === 1 ? "room" : "rooms"} ready
+        </p>
+      </div>
+
+      {scopedTasks.length > 0 ? (
+        <ul className="divide-y divide-line bg-surface">
+          {scopedTasks.slice(0, 5).map((task) => {
+            const room = data.rooms.find((item) => item.id === task.roomId);
+            const meta = taskStatusMeta[task.status];
+            const isDone = task.status === "done";
+
+            return (
+              <li
+                key={task.id}
+                className="flex items-center justify-between gap-4 bg-surface px-6 py-3.5 transition-colors hover:bg-mt-bg-alt/60 sm:px-7"
+              >
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={
+                      isDone
+                        ? "truncate text-sm font-medium text-muted line-through"
+                        : "truncate text-sm font-medium text-ink"
+                    }
+                  >
+                    {room ? `${room.name} · ` : ""}
+                    {task.title}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted">
+                    Assigned to {task.assignee}
+                  </p>
+                </div>
+
+                {meta.next ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateTask(task.id, {
+                        status: meta.next as StaffTask["status"],
+                      })
+                    }
+                    title={
+                      task.status === "pending"
+                        ? "Mark as in progress"
+                        : "Mark as ready"
+                    }
+                    className="shrink-0"
+                  >
+                    <Badge
+                      tone={meta.tone}
+                      className="rounded-[2px]! px-2 py-0.5 text-[11px] transition-opacity hover:opacity-80"
+                    >
+                      {meta.label}
+                    </Badge>
+                  </button>
+                ) : (
+                  <Badge
+                    tone={meta.tone}
+                    className="shrink-0 rounded-[2px]! px-2 py-0.5 text-[11px]"
+                  >
+                    {meta.label}
+                  </Badge>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-center justify-center bg-surface px-6 py-9 text-center">
+          <span className="flex size-8 items-center justify-center rounded-[2px] border border-line bg-canvas text-muted">
+            <CheckCircle2 className="size-4" aria-hidden />
+          </span>
+          <p className="mt-2.5 text-sm font-medium text-ink">
+            No open staff tasks
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Housekeeping and maintenance assignments will appear here.
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => router.push("/rooms")}>
-          Rooms
-        </Button>
-      </div>
-      <div className="mt-4 divide-y divide-line">
-        {data.tasks.slice(0, 5).map((task) => {
-          const Icon = taskIcons[task.type];
-          const done = task.status === "done";
-          return (
-            <div key={task.id} className="flex items-center gap-3 py-2.5">
-              <span
-                className={`flex size-7 shrink-0 items-center justify-center rounded-full ${
-                  done ? "bg-success/10 text-success" : "bg-canvas text-muted"
-                }`}
-              >
-                <Icon className="size-3.5" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className={`truncate text-[13px] font-medium ${
-                    done ? "text-muted line-through" : "text-ink"
-                  }`}
-                >
-                  {task.title}
-                </p>
-                <p className="text-[11px] text-muted">
-                  {task.assignee} · due {formatTime(task.dueAt)}
-                </p>
-              </div>
-              {done ? (
-                <Badge tone="success">Done</Badge>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    updateTask(task.id, {
-                      status:
-                        task.status === "pending" ? "in_progress" : "done",
-                    })
-                  }
-                >
-                  {task.status === "pending" ? "Start" : "Complete"}
-                </Button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {!data.tasks.length ? (
-        <p className="py-6 text-center text-xs text-muted">
-          No open staff tasks.
-        </p>
-      ) : null}
-    </div>
+      )}
+    </section>
   );
 }

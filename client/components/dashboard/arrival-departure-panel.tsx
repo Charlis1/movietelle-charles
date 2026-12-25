@@ -3,19 +3,24 @@
 import { ReservationDetailDrawer } from "@/components/check-in/reservation-detail-drawer";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
-import { Avatar } from "@/components/ui/avatar";
-import { StatusBadge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs } from "@/components/ui/tabs";
 import { useToday } from "@/hooks/use-today";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import { useState } from "react";
+
+function format24HourClock(value: string): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
+  if (!match) {
+    return value;
+  }
+  return `${match[1].padStart(2, "0")}:${match[2]}`;
+}
 
 export function ArrivalDeparturePanel() {
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
-  const [tab, setTab] = useState("arrivals");
+  const [tab, setTab] = useState<"arrivals" | "departures">("departures");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const todayValue = useToday();
   const today = todayValue || "2000-01-01";
@@ -29,84 +34,145 @@ export function ArrivalDeparturePanel() {
     (reservation) =>
       !["cancelled", "expired"].includes(reservation.operationalStatus),
   );
-  const reservations = active.filter((reservation) =>
-    tab === "arrivals"
-      ? reservation.checkIn === today
-      : reservation.checkOut === today,
+  const arrivalsList = active.filter(
+    (reservation) => reservation.checkIn === today,
   );
+  const departuresList = active.filter(
+    (reservation) => reservation.checkOut === today,
+  );
+  const reservations = tab === "arrivals" ? arrivalsList : departuresList;
 
   if (!todayValue) {
-    return <Skeleton className="h-32 rounded-card bg-canvas" />;
+    return (
+      <div className="px-6 py-5 sm:px-7">
+        <Skeleton className="h-28 rounded-[2px] bg-canvas" />
+      </div>
+    );
   }
 
   return (
-    <>
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          {
-            value: "arrivals",
-            label: "Arrivals",
-            count: active.filter((r) => r.checkIn === today).length,
-          },
-          {
-            value: "departures",
-            label: "Departures",
-            count: active.filter((r) => r.checkOut === today).length,
-          },
-        ]}
-      />
-      <div className="divide-y divide-line">
-        {reservations.length ? (
-          reservations.map((reservation) => {
+    <section aria-labelledby="arrivals-departures-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-mt-bg-alt/60 px-6 py-3.5 sm:px-7">
+        <h2
+          id="arrivals-departures-heading"
+          className="font-heading text-lg font-normal text-ink"
+        >
+          Arrivals &amp; departures
+        </h2>
+        <div
+          role="tablist"
+          aria-label="Toggle arrivals or departures"
+          className="inline-flex rounded-[2px] border border-line bg-canvas p-0.5"
+        >
+          {(
+            [
+              {
+                value: "arrivals",
+                label: "Arrivals",
+                count: arrivalsList.length,
+              },
+              {
+                value: "departures",
+                label: "Departures",
+                count: departuresList.length,
+              },
+            ] as const
+          ).map((item) => {
+            const activeTab = tab === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={activeTab}
+                onClick={() => setTab(item.value)}
+                className={cn(
+                  "rounded-[2px] px-2.5 py-1 text-xs transition-colors tabular-nums",
+                  activeTab
+                    ? "bg-surface font-medium text-ink"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                {item.label}{" "}
+                <span className="font-mono text-[11px]">{item.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {reservations.length > 0 ? (
+        <ul className="divide-y divide-line bg-surface">
+          {reservations.map((reservation) => {
             const guest = data.guests.find(
               (item) => item.id === reservation.guestId,
             );
             const room = data.rooms.find(
               (item) => item.id === reservation.roomId,
             );
+            const property = data.properties.find(
+              (item) => item.id === reservation.propertyId,
+            );
             if (!guest) {
               return null;
             }
+            const guestCount = reservation.adults + reservation.children;
+            const clock = property
+              ? format24HourClock(
+                  tab === "arrivals"
+                    ? property.checkInTime
+                    : property.checkOutTime,
+                )
+              : "—";
+
             return (
-              <div
-                key={reservation.id}
-                className="flex items-center gap-3 py-3"
-              >
-                <Avatar name={guest.fullName} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-ink">
-                    {guest.fullName}
-                  </p>
-                  <p className="truncate text-[11px] text-muted">
-                    {room?.name ?? "Room"} · {reservation.code}
-                  </p>
-                </div>
-                <StatusBadge status={reservation.operationalStatus} />
+              <li key={reservation.id}>
                 <button
                   type="button"
                   onClick={() => setSelectedId(reservation.id)}
-                  aria-label={`Inspect ${guest.fullName}`}
-                  className="rounded-md p-1.5 text-muted transition-colors hover:bg-canvas hover:text-primary"
+                  className="group flex w-full cursor-pointer items-center justify-between gap-4 bg-surface px-6 py-3.5 text-left transition-colors hover:bg-mt-bg-alt/60 focus-visible:bg-mt-bg-alt/60 sm:px-7"
                 >
-                  <ArrowRight className="size-3.5" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-ink">
+                      {guest.fullName}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-muted">
+                      {room?.name ?? "Room"} · {guestCount}{" "}
+                      {guestCount === 1 ? "guest" : "guests"}
+                    </p>
+                  </div>
+                  <div className="relative flex shrink-0 items-center">
+                    <span className="font-mono text-xs tabular-nums text-ink transition-transform group-hover:-translate-x-5 group-focus-visible:-translate-x-5">
+                      {clock}
+                    </span>
+                    <ChevronRight
+                      className="pointer-events-none absolute right-0 size-4 text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      aria-hidden
+                    />
+                  </div>
                 </button>
-              </div>
+              </li>
             );
-          })
-        ) : (
-          <EmptyState
-            icon={<CalendarDays className="size-4" aria-hidden />}
-            title={`No ${tab} today`}
-            description="Today's schedule is clear for the selected property."
-          />
-        )}
-      </div>
+          })}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-center justify-center bg-surface px-6 py-9 text-center">
+          <span className="flex size-8 items-center justify-center rounded-[2px] border border-line bg-canvas text-muted">
+            <CalendarDays className="size-4" aria-hidden />
+          </span>
+          <p className="mt-2.5 text-sm font-medium text-ink">
+            No {tab} scheduled today
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Today&apos;s {tab} list is clear for the current selection.
+          </p>
+        </div>
+      )}
+
       <ReservationDetailDrawer
         reservationId={selectedId}
         onClose={() => setSelectedId(null)}
       />
-    </>
+    </section>
   );
 }
