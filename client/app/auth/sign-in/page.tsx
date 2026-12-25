@@ -194,7 +194,7 @@ function StaffSignInForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 space-y-4">
+    <form onSubmit={onSubmit} method="post" className="mt-8 space-y-4">
       {locked ? (
         <Alert tone="warning" title="Too many failed attempts">
           Try again in {formatCountdown(remainingSeconds)}.
