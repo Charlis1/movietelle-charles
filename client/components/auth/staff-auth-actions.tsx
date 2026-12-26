@@ -5,11 +5,13 @@ import { authClient } from "@/lib/auth/client";
 import { useMounted } from "@/lib/use-mounted";
 import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
 import { httpGetStaffProfile } from "@/services/http/staff-profile-api";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export function StaffAuthActions() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
   const userId = session?.user?.id;
   const email = session?.user?.email;
@@ -90,6 +92,7 @@ export function StaffAuthActions() {
         onClick={async () => {
           clearAdminAccessTokenCache();
           await authClient.signOut();
+          queryClient.clear();
           router.replace("/auth/sign-in");
         }}
       >

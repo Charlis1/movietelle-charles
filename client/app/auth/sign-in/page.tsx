@@ -9,6 +9,8 @@ import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { friendlyAuthMessage, isValidEmail } from "@/lib/email";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
@@ -25,6 +27,7 @@ function normalizedEmail(email: string): string {
 
 function StaffSignInForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -158,6 +161,8 @@ function StaffSignInForm() {
         }
         return;
       }
+      clearAdminAccessTokenCache();
+      queryClient.clear();
       setRateLimit({
         email: normalizedEmail(trimmedEmail),
         lockedUntil: null,
