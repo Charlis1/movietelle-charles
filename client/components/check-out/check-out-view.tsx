@@ -1,26 +1,25 @@
 "use client";
 
+import { FilterToolbar } from "@/components/admin/filter-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { DetailRow as DetailLine } from "@/components/ui/detail-list";
 import { DataEmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatCard, StatCardGroup } from "@/components/ui/stat-card";
+import { WorkspaceTableSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
-import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { usePagination } from "@/hooks/use-pagination";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
+import { humanize } from "@/lib/format";
 import {
   enrichReservation,
   filterReservations,
@@ -28,8 +27,8 @@ import {
 } from "@/services/selectors";
 import {
   ArrowRight,
-  CalendarDays,
-  Check,
+  ArrowUpRight,
+  ChevronRight,
   CircleAlert,
   ClipboardCheck,
   LogOut,
@@ -38,12 +37,19 @@ import {
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 
-const statusTabs = [
-  { value: "all", label: "All" },
-  { value: "due", label: "Due today" },
-  { value: "in_house", label: "In house" },
-  { value: "completed", label: "Completed" },
-];
+function paymentTextTone(status: string): string {
+  switch (status) {
+    case "partial":
+    case "pending":
+      return "text-warning";
+    case "overdue":
+      return "text-danger";
+    case "refunded":
+      return "text-muted";
+    default:
+      return "text-ink";
+  }
+}
 
 export function CheckOutView() {
   const { data, ready, completeCheckout } = useAppData();
@@ -104,170 +110,192 @@ export function CheckOutView() {
     : undefined;
 
   if (!ready || !todayValue) {
-    return <PageSkeleton />;
+    return <WorkspaceTableSkeleton label="Loading check-out desk" />;
   }
 
-  const dueToday = data.reservations.filter(
-    (reservation) =>
-      reservation.checkOut === todayValue &&
-      (selectedPropertyId === "all" ||
-        reservation.propertyId === selectedPropertyId),
+  const scopedReservations = filterReservations(data, {
+    propertyId: selectedPropertyId,
+  });
+  const allCount = scopedReservations.filter((reservation) =>
+    ["checked_in", "checked_out", "ready_for_arrival"].includes(
+      reservation.operationalStatus,
+    ),
   ).length;
-  const inHouse = data.reservations.filter(
-    (reservation) =>
-      reservation.operationalStatus === "checked_in" &&
-      (selectedPropertyId === "all" ||
-        reservation.propertyId === selectedPropertyId),
+  const dueToday = scopedReservations.filter(
+    (reservation) => reservation.checkOut === todayValue,
   ).length;
-  const completed = data.reservations.filter(
-    (reservation) =>
-      reservation.operationalStatus === "checked_out" &&
-      (selectedPropertyId === "all" ||
-        reservation.propertyId === selectedPropertyId),
+  const inHouse = scopedReservations.filter(
+    (reservation) => reservation.operationalStatus === "checked_in",
+  ).length;
+  const completed = scopedReservations.filter(
+    (reservation) => reservation.operationalStatus === "checked_out",
   ).length;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col bg-canvas">
       <PageHeader
+        variant="full-bleed"
         eyebrow="Operations"
         title="Check-out desk"
-        description="Track departures, record inventory confirmation, and close out a guest's stay."
         actions={
           <Link
             href="/check-out"
-            className={buttonStyles({ size: "sm", className: "text-xs" })}
+            className={buttonStyles({
+              variant: "outline",
+              size: "sm",
+              className: "text-xs",
+            })}
           >
-            Guest check-out portal{" "}
-            <ArrowRight className="size-3.5" aria-hidden />
+            Guest check-out portal{""}
+            <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
         }
       />
 
-      <StatCardGroup columns={3}>
-        <StatCard
-          compact
-          label="Due today"
-          value={dueToday}
-          icon={CalendarDays}
-          tone="warning"
+      <FilterToolbar
+        tabListLabel="Check-out queue filters"
+        value={status}
+        onChange={setStatus}
+        tabs={[
+          { value: "all", label: "All", count: allCount },
+          { value: "due", label: "Due today", count: dueToday },
+          { value: "in_house", label: "In house", count: inHouse },
+          { value: "completed", label: "Completed", count: completed },
+        ]}
+      >
+        <SearchInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search guest, code, room…"
+          aria-label="Search departures"
+          className="w-full lg:w-72"
+          inputClassName="h-8 pl-8 text-base sm:text-xs"
         />
-        <StatCard
-          compact
-          label="Currently in house"
-          value={inHouse}
-          icon={LogOut}
-          tone="primary"
-        />
-        <StatCard
-          compact
-          label="Completed check-outs"
-          value={completed}
-          icon={Check}
-          tone="success"
-        />
-      </StatCardGroup>
+      </FilterToolbar>
 
-      <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
-          <Tabs
-            value={status}
-            onChange={setStatus}
-            className="w-full lg:min-w-0 lg:flex-1"
-            items={statusTabs.map((item) => ({ ...item }))}
-          />
-          <SearchInput
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search guest, code, room…"
-            aria-label="Search departures"
-            className="w-full lg:w-72"
-          />
-        </div>
-        {rows.length ? (
-          <>
-            <Table>
-              <Thead>
-                <tr>
-                  <Th>Guest</Th>
-                  <Th>Reservation</Th>
-                  <Th>Departure</Th>
-                  <Th>Payment</Th>
-                  <Th>Status</Th>
-                  <Th className="text-right">Action</Th>
-                </tr>
-              </Thead>
-              <Tbody>
-                {pagination.items.map(
-                  ({ reservation, guest, property, room }) => (
+      {rows.length ? (
+        <>
+          <Table variant="full-bleed" className="min-w-[840px]">
+            <Thead>
+              <tr>
+                <Th>Guest</Th>
+                <Th>Reservation</Th>
+                <Th>Departure</Th>
+                <Th>Payment</Th>
+                <Th>Status</Th>
+                <Th className="text-right">Action</Th>
+              </tr>
+            </Thead>
+            <Tbody>
+              {pagination.items.map(
+                ({ reservation, guest, property, room }) => {
+                  const guestName = guest?.fullName?.trim() ?? "";
+                  const guestEmail = guest?.email?.trim() ?? "";
+                  const propertyRoom = [property?.name, room?.name]
+                    .map((value) => value?.trim())
+                    .filter((value): value is string => Boolean(value))
+                    .join(" ·");
+                  const hasBalance =
+                    typeof reservation.balance === "number" &&
+                    Number.isFinite(reservation.balance);
+
+                  return (
                     <Tr key={reservation.id}>
                       <Td>
                         <div className="flex items-center gap-2.5">
-                          <Avatar name={guest.fullName} size="sm" />
-                          <div className="min-w-0">
-                            <p className="truncate text-[13px] font-medium text-ink">
-                              {guest.fullName}
+                          <Avatar
+                            name={guestName || "Guest"}
+                            size="sm"
+                            className="shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p
+                              title={guestName || undefined}
+                              className="max-w-[260px] truncate text-[13px] font-medium text-ink"
+                            >
+                              {guestName || "—"}
                             </p>
-                            <p className="truncate text-[11px] text-muted">
-                              {guest.email}
+                            <p
+                              title={guestEmail || undefined}
+                              className="max-w-[260px] truncate text-[11px] text-muted"
+                            >
+                              {guestEmail || "—"}
                             </p>
                           </div>
                         </div>
                       </Td>
                       <Td>
-                        <p className="font-mono text-xs text-ink">
-                          {reservation.code}
+                        <p className="font-mono text-xs font-medium whitespace-nowrap text-ink tabular-nums">
+                          {reservation.code?.trim() || "—"}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-muted">
-                          {property.name} · {room.name}
+                        <p
+                          title={propertyRoom || undefined}
+                          className="mt-0.5 max-w-[280px] truncate text-[11px] text-muted"
+                        >
+                          {propertyRoom || "—"}
                         </p>
                       </Td>
-                      <Td>
-                        <p className="text-[13px] text-ink">
-                          {formatDate(reservation.checkOut)}
+                      <Td className="whitespace-nowrap">
+                        <p className="text-[13px] text-ink tabular-nums">
+                          {reservation.checkOut
+                            ? formatDate(reservation.checkOut)
+                            : "—"}
                         </p>
-                        <p className="text-[11px] text-muted">
+                        <p className="text-[11px] text-muted tabular-nums">
                           {stayNights(reservation)} nights
                         </p>
                       </Td>
-                      <Td>
-                        <StatusBadge status={reservation.paymentStatus} />
-                        <p className="mt-1 text-[11px] text-muted">
-                          {reservation.balance > 0
-                            ? "Balance outstanding"
-                            : "Fully settled"}
+                      <Td className="whitespace-nowrap">
+                        <p
+                          className={`text-[13px] font-medium ${paymentTextTone(reservation.paymentStatus)}`}
+                        >
+                          {humanize(reservation.paymentStatus)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted">
+                          {hasBalance
+                            ? reservation.balance > 0
+                              ? "Balance outstanding"
+                              : "Fully settled"
+                            : "—"}
                         </p>
                       </Td>
-                      <Td>
-                        <StatusBadge status={reservation.operationalStatus} />
+                      <Td className="whitespace-nowrap">
+                        <StatusBadge
+                          status={reservation.operationalStatus}
+                          variant="flat"
+                        />
                       </Td>
-                      <Td className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
+                      <Td className="text-right whitespace-nowrap">
+                        <button
+                          type="button"
                           onClick={() => setSelectedId(reservation.id)}
+                          className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
                         >
                           Inspect
-                          <ArrowRight className="size-3.5" aria-hidden />
-                        </Button>
+                          <ChevronRight className="size-3.5" aria-hidden />
+                        </button>
                       </Td>
                     </Tr>
-                  ),
-                )}
-              </Tbody>
-            </Table>
-            <Pagination
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              totalItems={pagination.totalItems}
-              pageSize={pagination.pageSize}
-              rangeStart={pagination.rangeStart}
-              rangeEnd={pagination.rangeEnd}
-              onPageChange={pagination.setPage}
-              onPageSizeChange={pagination.setPageSize}
-              label="Departure pagination"
-            />
-          </>
-        ) : (
+                  );
+                },
+              )}
+            </Tbody>
+          </Table>
+          <Pagination
+            variant="full-bleed"
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            totalItems={pagination.totalItems}
+            pageSize={pagination.pageSize}
+            rangeStart={pagination.rangeStart}
+            rangeEnd={pagination.rangeEnd}
+            onPageChange={pagination.setPage}
+            onPageSizeChange={pagination.setPageSize}
+            label="Departure pagination"
+          />
+        </>
+      ) : (
+        <div className="border-b border-line bg-surface px-6 py-10 sm:px-7">
           <DataEmptyState
             hasFilters={Boolean(query.trim()) || status !== "all"}
             onResetFilters={() => {
@@ -281,8 +309,8 @@ export function CheckOutView() {
             filteredTitle="No departures found"
             filteredDescription="Try another status tab, property, or search term."
           />
-        )}
-      </Card>
+        </div>
+      )}
 
       <Dialog
         open={Boolean(selected)}
@@ -411,7 +439,7 @@ export function CheckOutView() {
               rel="noopener noreferrer"
               className={buttonStyles({ size: "sm" })}
             >
-              View guest check-out page{" "}
+              View guest check-out page{""}
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </div>

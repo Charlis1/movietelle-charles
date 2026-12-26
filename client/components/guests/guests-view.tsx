@@ -1,22 +1,23 @@
 "use client";
 
+import { FilterToolbar } from "@/components/admin/filter-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { Input, SearchInput, Select } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { PageSkeleton } from "@/components/ui/skeleton";
-import { StatCard } from "@/components/ui/stat-card";
+import {
+  TableRowsSkeleton,
+  WorkspaceTableSkeleton,
+} from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
-import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
@@ -31,19 +32,21 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BadgeCheck,
-  Building2,
+  ChevronRight,
   Mail,
   MapPin,
-  Pencil,
   Phone,
   Search,
-  ShieldAlert,
-  Users,
 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+
+const guestTabs = [
+  { value: "all", label: "All" },
+  { value: "verified", label: "ID on file" },
+  { value: "pending", label: "ID pending" },
+];
 
 const guestSchema = z.object({
   fullName: z.string().trim().min(2, "Enter the guest's full name."),
@@ -72,7 +75,7 @@ function valuesFromGuest(entry: GuestDirectoryEntry): GuestFormValues {
     country: entry.guest.country,
     idType: entry.guest.idType ?? "",
     idNumber: entry.guest.idNumber ?? "",
-    tags: entry.guest.tags.join(", "),
+    tags: entry.guest.tags.join(","),
   };
 }
 
@@ -192,39 +195,41 @@ function GuestProfileDrawer({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 rounded-control border border-line bg-canvas/60 p-3">
-          <div>
-            <p className="text-lg font-semibold text-ink">
+        <div className="grid grid-cols-1 gap-3 rounded-control border border-line bg-canvas/60 p-3 sm:grid-cols-3 sm:gap-2">
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tabular-nums text-ink">
               {entry.reservations.length}
             </p>
-            <p className="text-[10px] text-muted">Total stays</p>
+            <p className="text-[11px] text-muted">Total stays</p>
           </div>
-          <div>
-            <p className="text-lg font-semibold text-ink">
+          <div className="min-w-0">
+            <p className="text-lg font-semibold tabular-nums text-ink">
               {entry.completedCount}
             </p>
-            <p className="text-[10px] text-muted">Completed</p>
+            <p className="text-[11px] text-muted">Completed</p>
           </div>
-          <div>
-            <p className="text-lg font-semibold text-ink">
+          <div className="min-w-0">
+            <p className="break-words text-lg font-semibold tabular-nums text-ink">
               {formatCurrency(entry.totalSpend)}
             </p>
-            <p className="text-[10px] text-muted">Paid total</p>
+            <p className="text-[11px] text-muted">Paid total</p>
           </div>
         </div>
 
         <div className="flex flex-col gap-2 text-xs text-muted">
-          <p className="flex items-center gap-2">
-            <Mail className="size-3.5 shrink-0" aria-hidden />
-            {entry.guest.email}
+          <p className="flex min-w-0 items-start gap-2">
+            <Mail className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span className="min-w-0 break-all">{entry.guest.email}</span>
           </p>
-          <p className="flex items-center gap-2">
-            <Phone className="size-3.5 shrink-0" aria-hidden />
-            {entry.guest.phone}
+          <p className="flex min-w-0 items-start gap-2">
+            <Phone className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span className="min-w-0 break-words">{entry.guest.phone}</span>
           </p>
-          <p className="flex items-center gap-2">
-            <MapPin className="size-3.5 shrink-0" aria-hidden />
-            {entry.guest.address}, {entry.guest.city}, {entry.guest.country}
+          <p className="flex min-w-0 items-start gap-2">
+            <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <span className="min-w-0 break-words">
+              {entry.guest.address}, {entry.guest.city}, {entry.guest.country}
+            </span>
           </p>
         </div>
 
@@ -248,8 +253,8 @@ function GuestProfileDrawer({
                         {reservation.code}
                       </p>
                       <p className="truncate text-[11px] text-muted">
-                        {property?.name ?? "Property"} ·{" "}
-                        {formatShortDate(reservation.checkIn)} –{" "}
+                        {property?.name ?? "Property"} ·{""}
+                        {formatShortDate(reservation.checkIn)} –{""}
                         {formatShortDate(reservation.checkOut)}
                       </p>
                     </div>
@@ -260,7 +265,7 @@ function GuestProfileDrawer({
                           : "success"
                       }
                     >
-                      {reservation.operationalStatus.replaceAll("_", " ")}
+                      {reservation.operationalStatus.replaceAll("_", "")}
                     </Badge>
                   </div>
                 );
@@ -410,7 +415,6 @@ function GuestProfileDrawer({
 }
 
 export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
-  const deskHref = useHostDeskHref();
   const { data, ready } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const [query, setQuery] = useState("");
@@ -447,215 +451,186 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
     [data, selectedPropertyId],
   );
 
-  const summary = useMemo(
-    () => ({
-      total: scoped.length,
-      verified: scoped.filter((entry) => entry.idOnFile).length,
-      pending: scoped.filter((entry) => !entry.idOnFile).length,
-      active: scoped.reduce((total, entry) => total + entry.activeCount, 0),
-    }),
+  const activeStays = useMemo(
+    () => scoped.reduce((total, entry) => total + entry.activeCount, 0),
     [scoped],
   );
 
   if (!ready) {
-    return <PageSkeleton />;
+    return <WorkspaceTableSkeleton label="Loading guests" />;
   }
 
   const profileEntry = scoped.find((entry) => entry.guest.id === profileId);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col bg-canvas">
       <PageHeader
+        variant="full-bleed"
         eyebrow="Portfolio"
         title="Guests"
-        description="Review guest profiles, identity status, and stay history without exposing registration documents."
         actions={
-          <Link
-            href={deskHref("/reservations")}
-            className={buttonStyles({ size: "sm", className: "text-xs" })}
-          >
-            <Building2 className="size-3.5" aria-hidden />
-            Reservations
-          </Link>
+          <p className="text-xs whitespace-nowrap text-muted tabular-nums">
+            {activeStays.toLocaleString()} active stays
+          </p>
         }
       />
 
-      <Card className="grid divide-y divide-line sm:grid-cols-2 lg:grid-cols-4">
-        {(
-          [
-            {
-              value: "all",
-              label: "Profiles",
-              count: summary.total,
-              icon: Users,
-              tone: "primary",
-              filterable: false,
-            },
-            {
-              value: "verified",
-              label: "ID on file",
-              count: summary.verified,
-              icon: BadgeCheck,
-              tone: "success",
-              filterable: true,
-            },
-            {
-              value: "pending",
-              label: "ID pending",
-              count: summary.pending,
-              icon: ShieldAlert,
-              tone: "warning",
-              filterable: true,
-            },
-            {
-              value: "active",
-              label: "Active stays",
-              count: summary.active,
-              icon: Building2,
-              tone: "info",
-              filterable: false,
-            },
-          ] as const
-        ).map((item) => (
-          <StatCard
-            key={item.value}
-            compact
-            label={item.label}
-            value={item.count}
-            icon={item.icon}
-            tone={item.tone}
-            selected={idStatus === item.value}
-            onClick={
-              item.filterable
-                ? () =>
-                    setIdStatus(idStatus === item.value ? "all" : item.value)
-                : undefined
-            }
-          />
-        ))}
-      </Card>
+      <FilterToolbar
+        tabListLabel="Guest identity filters"
+        value={idStatus}
+        onChange={setIdStatus}
+        tabs={guestTabs}
+      >
+        <SearchInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search guests…"
+          aria-label="Search guests"
+          className="w-full lg:w-72"
+          inputClassName="h-8 pl-8 text-base sm:text-xs"
+        />
+      </FilterToolbar>
 
-      <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Select
-              value={idStatus}
-              onChange={(event) => setIdStatus(event.target.value)}
-              aria-label="Filter guests by identity status"
-              className="w-44"
-            >
-              <option value="all">All guests</option>
-              <option value="verified">ID on file</option>
-              <option value="pending">ID pending</option>
-            </Select>
-            <Badge tone="neutral">{list.totalItems} shown</Badge>
-          </div>
-          <SearchInput
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search guests…"
-            aria-label="Search guests"
-            className="w-full sm:w-64"
-          />
-        </div>
-        {list.error ? (
+      {list.error ? (
+        <div className="border-b border-line bg-surface px-6 py-8 sm:px-7">
           <ListErrorState
             title="Could not load guests"
             error={list.error}
             fallbackDescription="Something went wrong while fetching guests."
             onRetry={() => void list.refetch()}
           />
-        ) : list.totalItems ? (
-          <>
-            <Table>
-              <Thead>
-                <tr>
-                  <Th>Guest</Th>
-                  <Th>Contact</Th>
-                  <Th>Location</Th>
-                  <Th>Identity</Th>
-                  <Th>Stays</Th>
-                  <Th>Last stay</Th>
-                  <Th className="text-right">Action</Th>
-                </tr>
-              </Thead>
-              <Tbody>
-                {list.items.map((entry) => (
+        </div>
+      ) : list.isPending ? (
+        <TableRowsSkeleton />
+      ) : list.totalItems ? (
+        <>
+          <Table variant="full-bleed">
+            <Thead>
+              <tr>
+                <Th>Guest</Th>
+                <Th>Contact</Th>
+                <Th>Location</Th>
+                <Th>Identity</Th>
+                <Th>Stays</Th>
+                <Th>Last stay</Th>
+                <Th className="text-right">Action</Th>
+              </tr>
+            </Thead>
+            <Tbody>
+              {list.items.map((entry) => {
+                const guestName = entry.guest?.fullName?.trim() ?? "";
+                const guestTags = (entry.guest?.tags ?? [])
+                  .slice(0, 2)
+                  .map((tag) => tag.trim())
+                  .filter(Boolean)
+                  .join(" ·");
+                const guestEmail = entry.guest?.email?.trim() ?? "";
+                const guestPhone = entry.guest?.phone?.trim() ?? "";
+                const location = [entry.guest?.city, entry.guest?.country]
+                  .map((value) => value?.trim())
+                  .filter((value): value is string => Boolean(value))
+                  .join(",");
+                const stayCount =
+                  entry.reservationCount ?? entry.reservations.length;
+
+                return (
                   <Tr key={entry.guest.id}>
                     <Td>
                       <div className="flex items-center gap-2.5">
-                        <Avatar name={entry.guest.fullName} size="sm" />
-                        <div className="min-w-0">
-                          <p className="text-[13px] font-medium text-ink">
-                            {entry.guest.fullName}
+                        <Avatar
+                          name={guestName || "Guest"}
+                          size="sm"
+                          className="shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p
+                            title={guestName || undefined}
+                            className="max-w-[260px] truncate text-[13px] font-medium text-ink"
+                          >
+                            {guestName || "—"}
                           </p>
-                          <div className="flex flex-wrap gap-1">
-                            {entry.guest.tags.slice(0, 2).map((tag) => (
-                              <span
-                                key={tag}
-                                className="text-[10px] text-muted"
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
+                          {guestTags ? (
+                            <p
+                              title={guestTags}
+                              className="max-w-[260px] truncate text-[11px] text-muted"
+                            >
+                              {guestTags}
+                            </p>
+                          ) : null}
                         </div>
                       </div>
                     </Td>
                     <Td>
-                      <p className="text-[12px] text-ink">
-                        {entry.guest.email}
+                      <p
+                        title={guestEmail || undefined}
+                        className="max-w-[240px] truncate text-[13px] text-ink"
+                      >
+                        {guestEmail || "—"}
                       </p>
-                      <p className="text-[11px] text-muted">
-                        {entry.guest.phone}
+                      <p
+                        title={guestPhone || undefined}
+                        className="mt-0.5 max-w-[240px] truncate text-[11px] text-muted tabular-nums"
+                      >
+                        {guestPhone || "—"}
                       </p>
-                    </Td>
-                    <Td className="text-[12px] text-muted">
-                      {entry.guest.city}, {entry.guest.country}
                     </Td>
                     <Td>
-                      <Badge tone={entry.idOnFile ? "success" : "warning"}>
+                      <p
+                        title={location || undefined}
+                        className="max-w-[240px] truncate text-[13px] text-muted"
+                      >
+                        {location || "—"}
+                      </p>
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <Badge
+                        variant="flat"
+                        tone={entry.idOnFile ? "success" : "warning"}
+                      >
                         {entry.idOnFile ? "On file" : "Pending"}
                       </Badge>
                     </Td>
-                    <Td>
-                      <p className="text-[13px] font-medium text-ink">
-                        {entry.reservationCount ?? entry.reservations.length}
+                    <Td className="whitespace-nowrap">
+                      <p className="text-[13px] font-medium text-ink tabular-nums">
+                        {stayCount.toLocaleString()}
                       </p>
-                      <p className="text-[10px] text-muted">
-                        {entry.activeCount} active
+                      <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+                        {entry.activeCount.toLocaleString()} active
                       </p>
                     </Td>
-                    <Td className="text-[12px] text-muted">
+                    <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">
                       {entry.lastStay ? formatDate(entry.lastStay) : "—"}
                     </Td>
-                    <Td className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
+                    <Td className="text-right whitespace-nowrap">
+                      <button
+                        type="button"
                         onClick={() => setProfileId(entry.guest.id)}
+                        className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
                       >
-                        <Pencil className="size-3.5" aria-hidden />
-                        Profile
-                      </Button>
+                        Inspect
+                        <ChevronRight className="size-3.5" aria-hidden />
+                      </button>
                     </Td>
                   </Tr>
-                ))}
-              </Tbody>
-            </Table>
-            <Pagination
-              page={list.page}
-              totalPages={list.totalPages}
-              totalItems={list.totalItems}
-              pageSize={list.pageSize}
-              rangeStart={list.rangeStart}
-              rangeEnd={list.rangeEnd}
-              onPageChange={list.setPage}
-              onPageSizeChange={list.setPageSize}
-              label="Guest pagination"
-            />
-          </>
-        ) : (
+                );
+              })}
+            </Tbody>
+          </Table>
+          <Pagination
+            variant="full-bleed"
+            page={list.page}
+            totalPages={list.totalPages}
+            totalItems={list.totalItems}
+            pageSize={list.pageSize}
+            rangeStart={list.rangeStart}
+            rangeEnd={list.rangeEnd}
+            onPageChange={list.setPage}
+            onPageSizeChange={list.setPageSize}
+            label="Guest pagination"
+          />
+        </>
+      ) : (
+        <div className="border-b border-line bg-surface px-6 py-10 sm:px-7">
           <DataEmptyState
             hasFilters={Boolean(query.trim()) || idStatus !== "all"}
             onResetFilters={() => {
@@ -668,8 +643,8 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
             filteredTitle="No guests found"
             filteredDescription="Adjust the identity filter, search term, or property scope."
           />
-        )}
-      </Card>
+        </div>
+      )}
 
       {profileEntry ? (
         <GuestProfileDrawer
