@@ -104,7 +104,7 @@ function StaffSignUpForm() {
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-4">
+      <form onSubmit={onSubmit} method="post" className="mt-8 space-y-4">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="first-name" required>
