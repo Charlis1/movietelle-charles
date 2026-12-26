@@ -349,7 +349,7 @@ export function ReservationDetailDrawer({
 
       <section className="mt-6">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-ink">Guest journey</h3>
+          <h3 className="text-xs font-semibold text-ink">Guest progress</h3>
           <span className="text-[11px] text-muted">
             {registrationProgress(registration, reservation.registrationStatus)}
             % registered

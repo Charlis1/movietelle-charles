@@ -28,7 +28,7 @@ const RITUAL_STEPS = [
     num: "03",
     title: "Smart-lock PIN released",
     description:
-      "Your private door code unlocks automatically once housekeeping clears your suite.",
+      "Your door code is released once housekeeping has cleared your suite.",
     badge: "Access Released · Unit 4B",
     image: "/images/movietelle/suite-bedroom.jpg",
   },
@@ -174,7 +174,7 @@ export function ArrivalRitualSection() {
           <div className="phone-stage">
             <div
               className="phone-frame"
-              aria-label="Live Arrival Ritual phone preview"
+              aria-label="Arrival pass preview on a phone"
             >
               <div className="phone-screen">
                 <div className="phone-notch-row">
@@ -380,9 +380,9 @@ export function ArrivalRitualSection() {
           </div>
 
           <div>
-            <p className="section-kicker">The arrival ritual</p>
+            <p className="section-kicker">Check-in</p>
             <h2 className="section-h2">
-              From confirmation to door code—in three quiet steps.
+              From confirmation to door code, in three steps.
             </h2>
             <p className="section-lead">
               Scroll the pass on the left—or tap any step—from confirmation to

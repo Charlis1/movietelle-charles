@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-const UNLOCK_ITEMS = [
+const SETUP_ITEMS = [
   {
     icon: ClipboardCheck,
     title: "Live check-in queue",
@@ -29,7 +29,7 @@ const UNLOCK_ITEMS = [
   },
   {
     icon: TrendingUp,
-    title: "Business pulse",
+    title: "Occupancy & revenue",
     description:
       "14-day occupancy trend and monthly revenue across properties.",
   },
@@ -56,8 +56,8 @@ export function OverviewEmptyState() {
               <span className="font-heading font-normal italic">workspace</span>
             </h1>
             <p className="mt-1.5 max-w-xl text-sm text-muted">
-              Add your first property and room inventory to unlock live
-              check-ins, arrivals, and booking revenue.
+              Add your first property and rooms to start taking live check-ins,
+              arrivals, and booking revenue.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-3">
@@ -183,22 +183,22 @@ export function OverviewEmptyState() {
           </ol>
         </section>
 
-        {/* Right: What unlocks here */}
+        {/* Right: what's available after setup */}
         <aside
           className="flex flex-col bg-surface"
-          aria-labelledby="unlocks-heading"
+          aria-labelledby="setup-features-heading"
         >
           <div className="border-b border-line bg-mt-bg-alt/60 px-6 py-3.5 sm:px-8">
             <h2
-              id="unlocks-heading"
+              id="setup-features-heading"
               className="font-heading text-lg font-normal text-ink"
             >
-              What unlocks here
+              Available after setup
             </h2>
           </div>
 
           <ul className="divide-y divide-line">
-            {UNLOCK_ITEMS.map(({ icon: Icon, title, description }) => (
+            {SETUP_ITEMS.map(({ icon: Icon, title, description }) => (
               <li
                 key={title}
                 className="flex items-start gap-3.5 px-6 py-4.5 sm:px-8"

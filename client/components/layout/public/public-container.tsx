@@ -12,7 +12,7 @@ export type PublicContainerWidth = keyof typeof widths;
 
 /**
  * Shared horizontal shell for public booking pages. Keeps page gutters,
- * maximum widths, and vertical rhythm consistent across the booking journey.
+ * maximum widths, and vertical rhythm consistent across the booking flow.
  * Top clearance for the fixed floating header is reserved by PublicHeader's
  * in-flow spacer on non-home pages, so this only pads the bottom.
  */

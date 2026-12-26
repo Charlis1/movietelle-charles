@@ -360,11 +360,11 @@ export function MovietelleHero() {
       <div className="pub-container hero-inner">
         <div className="hero-headline-block">
           <h1 className="hero-h1">
-            <span className="hero-h1-sans">Curated stays,</span>
+            <span className="hero-h1-sans">Stays in Cebu &amp; Mactan,</span>
             <span className="hero-h1-serif">booked direct.</span>
           </h1>
           <p className="hero-sub">
-            Boutique residences in Cebu &amp; Mactan. Keyless arrival.
+            Apartments and suites with keyless arrival.
           </p>
         </div>
 

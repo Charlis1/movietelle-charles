@@ -34,7 +34,6 @@ export function PublicFooter() {
 
   return (
     <div className="editorial-footer-wrap">
-      {/* Warm Linen Sand Seamless House Silhouette */}
       <svg
         className="rooftop-container-cap"
         viewBox="0 0 1440 130"
@@ -57,7 +56,7 @@ export function PublicFooter() {
           fill="#b38885"
           opacity="0.72"
         />
-        {/* Primary foreground house silhouette merging seamlessly into #ece2da Linen Sand footer */}
+        {/* Foreground roofline; fill matches the footer background (#ece2da) */}
         <path
           d="M-4,132 L-4,112 L270,112 L418,38 L566,112 L845,112 L975,46 L1105,112 L1444,112 L1444,132 Z"
           fill="#ece2da"
@@ -170,8 +169,7 @@ export function PublicFooter() {
                   color: "var(--mt-muted)",
                 }}
               >
-                Curated boutique stays across Cebu &amp; Mactan—one calm
-                workspace from booking to keyless arrival.
+                Stays across Cebu &amp; Mactan, from booking to keyless arrival.
               </p>
               <div
                 className="footer-brand-contact"
@@ -295,8 +293,8 @@ export function PublicFooter() {
           <div className="pub-container">
             <div className="footer-colophon">
               <span>
-                © <FooterYear /> MovieTelle · Direct Boutique Hospitality, Cebu
-                &amp; Mactan
+                © <FooterYear /> MovieTelle · Direct bookings in Cebu &amp;
+                Mactan
               </span>
               <button
                 id="backToTopBtn"
