@@ -45,7 +45,7 @@ export function ArrivalDeparturePanel() {
   if (!todayValue) {
     return (
       <div className="px-6 py-5 sm:px-7">
-        <Skeleton className="h-28 rounded-[2px] bg-canvas" />
+        <Skeleton className="h-28 rounded-control bg-canvas" />
       </div>
     );
   }
@@ -62,7 +62,7 @@ export function ArrivalDeparturePanel() {
         <div
           role="tablist"
           aria-label="Toggle arrivals or departures"
-          className="inline-flex rounded-[2px] border border-line bg-canvas p-0.5"
+          className="inline-flex rounded-control border border-line bg-canvas p-0.5"
         >
           {(
             [
@@ -87,13 +87,14 @@ export function ArrivalDeparturePanel() {
                 aria-selected={activeTab}
                 onClick={() => setTab(item.value)}
                 className={cn(
-                  "rounded-[2px] px-2.5 py-1 text-xs transition-colors tabular-nums",
+                  "rounded-control px-2.5 py-1 text-xs transition-colors tabular-nums",
                   activeTab
                     ? "bg-surface font-medium text-ink"
                     : "text-muted hover:text-ink",
                 )}
               >
-                {item.label}{" "}
+                {item.label}
+                {""}
                 <span className="font-mono text-[11px]">{item.count}</span>
               </button>
             );
@@ -137,7 +138,8 @@ export function ArrivalDeparturePanel() {
                       {guest.fullName}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {room?.name ?? "Room"} · {guestCount}{" "}
+                      {room?.name ?? "Room"} · {guestCount}
+                      {""}
                       {guestCount === 1 ? "guest" : "guests"}
                     </p>
                   </div>
@@ -157,7 +159,7 @@ export function ArrivalDeparturePanel() {
         </ul>
       ) : (
         <div className="flex flex-col items-center justify-center bg-surface px-6 py-9 text-center">
-          <span className="flex size-8 items-center justify-center rounded-[2px] border border-line bg-canvas text-muted">
+          <span className="flex size-8 items-center justify-center rounded-control border border-line bg-canvas text-muted">
             <CalendarDays className="size-4" aria-hidden />
           </span>
           <p className="mt-2.5 text-sm font-medium text-ink">

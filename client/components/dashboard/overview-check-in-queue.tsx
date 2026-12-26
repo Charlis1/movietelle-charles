@@ -176,7 +176,8 @@ export function OverviewCheckInQueue() {
                   : "border-transparent font-normal text-muted hover:text-ink",
               )}
             >
-              <span>{tab.label}</span>{" "}
+              <span>{tab.label}</span>
+              {""}
               <span className="font-mono text-[11px] tabular-nums text-muted">
                 {tab.count}
               </span>
@@ -211,7 +212,8 @@ export function OverviewCheckInQueue() {
                       {guest.fullName}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {room.name} · {property.name} · {nights}{" "}
+                      {room.name} · {property.name} · {nights}
+                      {""}
                       {nights === 1 ? "night" : "nights"}
                     </p>
                   </div>
@@ -220,7 +222,7 @@ export function OverviewCheckInQueue() {
                     <div className="flex flex-col items-end gap-1">
                       <Badge
                         tone={badge.tone}
-                        className="rounded-[2px]! px-2 py-0.5 text-[11px]"
+                        className="rounded-control px-2 py-0.5 text-[11px]"
                       >
                         {badge.label}
                       </Badge>
@@ -240,7 +242,7 @@ export function OverviewCheckInQueue() {
         </ul>
       ) : (
         <div className="flex flex-col items-center justify-center bg-surface px-6 py-10 text-center">
-          <span className="flex size-8 items-center justify-center rounded-[2px] border border-line bg-canvas text-muted">
+          <span className="flex size-8 items-center justify-center rounded-control border border-line bg-canvas text-muted">
             <ClipboardCheck className="size-4" aria-hidden />
           </span>
           <p className="mt-3 text-sm font-medium text-ink">

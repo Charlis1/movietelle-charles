@@ -62,7 +62,7 @@ export function OccupancyChart() {
             Operational trend
           </h3>
           <p className="mt-0.5 text-xs tabular-nums text-muted">
-            14-day{" "}
+            14-day{""}
             {metric === "occupancy" ? "room occupancy" : "collected revenue"}
             {rangeLabel ? ` · ${rangeLabel}` : ""}
           </p>
@@ -70,7 +70,7 @@ export function OccupancyChart() {
         <div
           role="tablist"
           aria-label="Trend metric"
-          className="flex shrink-0 rounded-[2px] border border-line bg-canvas p-0.5"
+          className="flex shrink-0 rounded-control border border-line bg-canvas p-0.5"
         >
           {(["occupancy", "revenue"] as const).map((item) => (
             <button
@@ -80,7 +80,7 @@ export function OccupancyChart() {
               aria-selected={metric === item}
               onClick={() => setMetric(item)}
               className={cn(
-                "rounded-[2px] px-2.5 py-1 text-xs capitalize transition-colors",
+                "rounded-control px-2.5 py-1 text-xs capitalize transition-colors",
                 metric === item
                   ? "bg-surface font-medium text-ink"
                   : "text-muted hover:text-ink",
@@ -94,13 +94,13 @@ export function OccupancyChart() {
 
       <div className="bg-surface px-4 py-5 sm:px-6">
         {!today ? (
-          <Skeleton className="h-48 w-full rounded-[2px] bg-canvas" />
+          <Skeleton className="h-48 w-full rounded-control bg-canvas" />
         ) : null}
         <div className={`h-48 w-full min-w-0 ${today ? "" : "hidden"}`}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <AreaChart
               data={series}
-              margin={{ top: 8, right: 8, bottom: 0, left: -12 }}
+              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
             >
               <defs>
                 <linearGradient id="metricFill" x1="0" y1="0" x2="0" y2="1">
@@ -125,18 +125,18 @@ export function OccupancyChart() {
                 dataKey="label"
                 axisLine={false}
                 tickLine={false}
-                interval={2}
-                tick={{ fontSize: 10, fill: "var(--m-muted)" }}
+                interval="preserveStartEnd"
+                tick={{ fontSize: 11, fill: "var(--m-muted)" }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                width={48}
+                width={metric === "revenue" ? 60 : 48}
                 domain={metric === "occupancy" ? [0, 100] : [0, "auto"]}
                 ticks={
                   metric === "occupancy" ? [0, 25, 50, 75, 100] : undefined
                 }
-                tick={{ fontSize: 10, fill: "var(--m-muted)" }}
+                tick={{ fontSize: 11, fill: "var(--m-muted)" }}
                 tickFormatter={(value: number) =>
                   metric === "occupancy"
                     ? `${value}%`

@@ -3,7 +3,9 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { Button, buttonStyles } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
+import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
 import {
@@ -36,6 +38,7 @@ interface SetupStep {
 }
 
 export function OverviewSetupRibbon() {
+  const { toast } = useToast();
   const { data } = useAppData();
   const { hostSlug, publicBasePath } = useOrganizationScope();
   const deskHref = useHostDeskHref();
@@ -52,6 +55,11 @@ export function OverviewSetupRibbon() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["host-listing-summary", activeHostSlug],
+      });
+    },
+    onError: (error) => {
+      toast.error("Could not resubmit listing", {
+        description: userFacingError(error, "Try again shortly."),
       });
     },
   });
@@ -117,14 +125,15 @@ export function OverviewSetupRibbon() {
         className="flex flex-wrap items-center justify-between gap-3 border-b border-danger/25 border-l-2 border-l-danger bg-danger/8 px-4 py-2.5 text-xs text-ink sm:px-6"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="shrink-0 rounded-[2px] border border-danger/25 bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-danger">
+          <span className="shrink-0 rounded-control border border-danger/25 bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-danger">
             Action needed
           </span>
-          <p className="min-w-0 text-ink">
+          <p className="min-w-0 break-words text-ink">
             Marketplace listing was not approved
             {listing?.listingReviewNote
               ? `: ${listing.listingReviewNote}`
-              : "."}{" "}
+              : "."}
+            {""}
             Update your catalog, then request another review.
           </p>
         </div>
@@ -141,7 +150,7 @@ export function OverviewSetupRibbon() {
             variant="primary"
             loading={resubmit.isPending}
             onClick={() => resubmit.mutate()}
-            className="h-7 rounded-[2px]! px-3 text-xs shadow-none!"
+            className="h-7 rounded-control px-3 text-xs"
           >
             Resubmit for review
           </Button>
@@ -192,7 +201,7 @@ export function OverviewSetupRibbon() {
               window.localStorage.setItem(listingLiveDismissKey(slug), "1");
               setLiveDismissed(true);
             }}
-            className="p-1 text-muted transition-colors hover:text-ink"
+            className="-mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
           >
             <X className="size-3.5" aria-hidden />
           </button>
@@ -288,11 +297,12 @@ export function OverviewSetupRibbon() {
     <div className="border-b border-line border-l-2 border-l-primary bg-mt-bg-alt/70">
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="shrink-0 rounded-[2px] border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink">
+          <span className="shrink-0 rounded-control border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink">
             {completedSteps} / 4
           </span>
           <p className="min-w-0 text-xs text-ink">
-            <span className="font-semibold">{prefixLabel}</span>{" "}
+            <span className="font-semibold">{prefixLabel}</span>
+            {""}
             <span className="text-muted">{summaryText}</span>
           </p>
         </div>
@@ -318,7 +328,7 @@ export function OverviewSetupRibbon() {
               className={buttonStyles({
                 variant: "primary",
                 size: "sm",
-                className: "h-7 rounded-[2px]! px-3 text-xs shadow-none!",
+                className: "h-7 rounded-control px-3 text-xs",
               })}
             >
               {primaryAction.label}
@@ -335,7 +345,7 @@ export function OverviewSetupRibbon() {
               );
               setSetupDismissed(true);
             }}
-            className="p-1 text-muted transition-colors hover:text-ink"
+            className="-mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
           >
             <X className="size-3.5" aria-hidden />
           </button>
@@ -395,8 +405,7 @@ export function OverviewSetupRibbon() {
                     className={buttonStyles({
                       variant: "primary",
                       size: "sm",
-                      className:
-                        "h-7 rounded-[2px]! px-2.5 text-xs shadow-none!",
+                      className: "h-7 rounded-control px-2.5 text-xs",
                     })}
                   >
                     {step.actionLabel}

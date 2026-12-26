@@ -66,7 +66,7 @@ export function ActivityFeed({ activities }: { activities: Activity[] }) {
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1 text-xs leading-5 text-ink">
+                <p className="mt-1 break-words text-xs leading-5 text-ink">
                   {item.description || item.title}
                 </p>
               </li>
@@ -75,7 +75,7 @@ export function ActivityFeed({ activities }: { activities: Activity[] }) {
         </ul>
       ) : (
         <div className="flex flex-col items-center justify-center bg-surface px-6 py-9 text-center">
-          <span className="flex size-8 items-center justify-center rounded-[2px] border border-line bg-canvas text-muted">
+          <span className="flex size-8 items-center justify-center rounded-control border border-line bg-canvas text-muted">
             <Clock className="size-4" aria-hidden />
           </span>
           <p className="mt-2.5 text-sm font-medium text-ink">

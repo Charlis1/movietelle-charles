@@ -39,7 +39,7 @@ export function OverviewEmptyState() {
   const deskHref = useHostDeskHref();
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] flex-col border-b border-line bg-surface">
+    <div className="flex flex-1 flex-col border-b border-line bg-surface">
       {/* Header Band */}
       <section className="relative border-b border-line bg-canvas px-6 py-7 sm:px-8">
         <div
@@ -52,7 +52,7 @@ export function OverviewEmptyState() {
         <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <h1 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[30px]">
-              Set up your host{" "}
+              Set up your host{""}
               <span className="font-heading font-normal italic">workspace</span>
             </h1>
             <p className="mt-1.5 max-w-xl text-sm text-muted">
@@ -115,7 +115,7 @@ export function OverviewEmptyState() {
                   className={buttonStyles({
                     variant: "primary",
                     size: "sm",
-                    className: "rounded-[2px]! shadow-none!",
+                    className: "",
                   })}
                 >
                   Add property
@@ -203,7 +203,7 @@ export function OverviewEmptyState() {
                 key={title}
                 className="flex items-start gap-3.5 px-6 py-4.5 sm:px-8"
               >
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[2px] border border-line bg-canvas text-muted">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-control border border-line bg-canvas text-muted">
                   <Icon className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0">

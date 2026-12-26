@@ -51,7 +51,8 @@ export function StaffOperations() {
           Room &amp; staff readiness
         </h2>
         <p className="font-mono text-xs tabular-nums text-muted">
-          {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} ·{" "}
+          {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} ·
+          {""}
           {readyRooms} {readyRooms === 1 ? "room" : "rooms"} ready
         </p>
       </div>
@@ -92,16 +93,21 @@ export function StaffOperations() {
                         status: meta.next as StaffTask["status"],
                       })
                     }
+                    aria-label={
+                      task.status === "pending"
+                        ? `Mark"${task.title}" as in progress`
+                        : `Mark"${task.title}" as ready`
+                    }
                     title={
                       task.status === "pending"
                         ? "Mark as in progress"
                         : "Mark as ready"
                     }
-                    className="shrink-0"
+                    className="inline-flex min-h-9 shrink-0 items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
                   >
                     <Badge
                       tone={meta.tone}
-                      className="rounded-[2px]! px-2 py-0.5 text-[11px] transition-opacity hover:opacity-80"
+                      className="rounded-control px-2 py-0.5 text-[11px] transition-opacity hover:opacity-80"
                     >
                       {meta.label}
                     </Badge>
@@ -109,7 +115,7 @@ export function StaffOperations() {
                 ) : (
                   <Badge
                     tone={meta.tone}
-                    className="shrink-0 rounded-[2px]! px-2 py-0.5 text-[11px]"
+                    className="shrink-0 rounded-control px-2 py-0.5 text-[11px]"
                   >
                     {meta.label}
                   </Badge>
@@ -120,7 +126,7 @@ export function StaffOperations() {
         </ul>
       ) : (
         <div className="flex flex-col items-center justify-center bg-surface px-6 py-9 text-center">
-          <span className="flex size-8 items-center justify-center rounded-[2px] border border-line bg-canvas text-muted">
+          <span className="flex size-8 items-center justify-center rounded-control border border-line bg-canvas text-muted">
             <CheckCircle2 className="size-4" aria-hidden />
           </span>
           <p className="mt-2.5 text-sm font-medium text-ink">
