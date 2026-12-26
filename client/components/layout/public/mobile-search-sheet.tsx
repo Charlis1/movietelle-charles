@@ -32,8 +32,9 @@ export function MobileSearchSheet({
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(2);
 
-  const effectiveCheckIn = checkIn || (today ? addDays(today, 1) : "");
-  const effectiveCheckOut = checkOut || (today ? addDays(today, 3) : "");
+  const effectiveCheckIn = checkIn || today;
+  const effectiveCheckOut =
+    checkOut || (effectiveCheckIn ? addDays(effectiveCheckIn, 2) : "");
 
   useEffect(() => {
     if (!open) return;

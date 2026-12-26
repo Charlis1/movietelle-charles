@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
 
 const MONTH_NAMES = [
@@ -57,8 +58,11 @@ export function CustomDatePicker({
 }) {
   const [open, setOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
-  const initial = parseIsoDate(value) ??
-    parseIsoDate(min ?? "") ?? { year: 2026, month: 11 };
+  const today = useToday();
+  // Dates before today are never selectable, even if the caller omits `min`.
+  const effectiveMin = [min ?? "", today].toSorted().at(-1) ?? "";
+  const minParts = parseIsoDate(effectiveMin);
+  const initial = parseIsoDate(value) ?? minParts ?? { year: 2026, month: 11 };
   const [viewYear, setViewYear] = useState(initial.year);
   const [viewMonth, setViewMonth] = useState(initial.month);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -97,7 +101,7 @@ export function CustomDatePicker({
 
   function toggle() {
     if (!open) {
-      const parsed = parseIsoDate(value) ?? parseIsoDate(min ?? "");
+      const parsed = parseIsoDate(value) ?? minParts;
       if (parsed) {
         setViewYear(parsed.year);
         setViewMonth(parsed.month);
@@ -111,7 +115,13 @@ export function CustomDatePicker({
     setOpen((prev) => !prev);
   }
 
+  const atMinMonth =
+    minParts !== null &&
+    (viewYear < minParts.year ||
+      (viewYear === minParts.year && viewMonth <= minParts.month));
+
   function prevMonth() {
+    if (atMinMonth) return;
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear((y) => y - 1);
@@ -156,8 +166,9 @@ export function CustomDatePicker({
             <button
               type="button"
               onClick={prevMonth}
+              disabled={atMinMonth}
               aria-label="Previous month"
-              className="flex size-7 cursor-pointer items-center justify-center rounded-full border border-mt-line text-mt-ink transition-colors hover:border-mt-ink"
+              className="flex size-7 cursor-pointer items-center justify-center rounded-full border border-mt-line text-mt-ink transition-colors hover:border-mt-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="size-3.5" aria-hidden />
             </button>
@@ -187,7 +198,7 @@ export function CustomDatePicker({
               if (cell.day === null) {
                 return <span key={cell.iso} className="h-8" />;
               }
-              const disabled = Boolean(min && cell.iso < min);
+              const disabled = Boolean(effectiveMin && cell.iso < effectiveMin);
               const selected = cell.iso === value;
               return (
                 <button

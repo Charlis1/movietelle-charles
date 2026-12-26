@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
 import { nightsBetween } from "@/lib/dates";
 
@@ -72,8 +73,12 @@ export function CustomDateRangePicker({
   const hoverDateRef = useRef<string | null>(null);
   const suppressNextClickRef = useRef(false);
 
+  const today = useToday();
+  // Dates before today are never selectable, even if the caller omits `min`.
+  const effectiveMin = [min ?? "", today].toSorted().at(-1) ?? "";
+  const minParts = parseIsoDate(effectiveMin);
   const initial = parseIsoDate(checkIn) ??
-    parseIsoDate(min ?? "") ?? { year: 2026, month: 11 };
+    minParts ?? { year: 2026, month: 11 };
   const [viewYear, setViewYear] = useState(initial.year);
   const [viewMonth, setViewMonth] = useState(initial.month);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -178,7 +183,7 @@ export function CustomDateRangePicker({
 
   function toggle() {
     if (!open) {
-      const parsed = parseIsoDate(checkIn) ?? parseIsoDate(min ?? "");
+      const parsed = parseIsoDate(checkIn) ?? minParts;
       if (parsed) {
         setViewYear(parsed.year);
         setViewMonth(parsed.month);
@@ -198,7 +203,13 @@ export function CustomDateRangePicker({
     setOpen((prev) => !prev);
   }
 
+  const atMinMonth =
+    minParts !== null &&
+    (viewYear < minParts.year ||
+      (viewYear === minParts.year && viewMonth <= minParts.month));
+
   function prevMonth() {
+    if (atMinMonth) return;
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear((y) => y - 1);
@@ -248,6 +259,7 @@ export function CustomDateRangePicker({
   }
 
   function handleDayClick(iso: string) {
+    if (effectiveMin && iso < effectiveMin) return;
     if (suppressNextClickRef.current) {
       suppressNextClickRef.current = false;
       return;
@@ -307,8 +319,9 @@ export function CustomDateRangePicker({
             <button
               type="button"
               onClick={prevMonth}
+              disabled={atMinMonth}
               aria-label="Previous month"
-              className="flex size-7 cursor-pointer items-center justify-center rounded-[8px] border border-mt-line bg-mt-bg text-mt-ink transition-colors hover:border-mt-burgundy hover:text-mt-burgundy"
+              className="flex size-7 cursor-pointer items-center justify-center rounded-[8px] border border-mt-line bg-mt-bg text-mt-ink transition-colors hover:border-mt-burgundy hover:text-mt-burgundy disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="size-3.5" aria-hidden />
             </button>
@@ -338,7 +351,7 @@ export function CustomDateRangePicker({
               if (cell.day === null) {
                 return <span key={cell.iso} className="h-[34px]" />;
               }
-              const disabled = Boolean(min && cell.iso < min);
+              const disabled = Boolean(effectiveMin && cell.iso < effectiveMin);
               const isStart = cell.iso === previewStart;
               const isEnd = Boolean(previewEnd) && cell.iso === previewEnd;
               const isEdge = isStart || isEnd;

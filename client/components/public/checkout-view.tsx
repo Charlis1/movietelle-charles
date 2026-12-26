@@ -97,8 +97,9 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const payingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const checkIn = params.get("checkIn") || (today ? addDays(today, 1) : "");
-  const checkOut = params.get("checkOut") || (today ? addDays(today, 3) : "");
+  const checkIn = params.get("checkIn") || today;
+  const checkOut =
+    params.get("checkOut") || (checkIn ? addDays(checkIn, 2) : "");
   const adults = Math.max(1, Number(params.get("adults") ?? 2) || 1);
   const children = Math.max(0, Number(params.get("children") ?? 0) || 0);
 

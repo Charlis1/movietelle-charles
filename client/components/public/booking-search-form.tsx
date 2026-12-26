@@ -50,10 +50,12 @@ export function BookingSearchForm({
     children: initial?.children ?? 0,
   });
   const [error, setError] = useState("");
+  const effectiveCheckIn = values.checkIn || today;
   const effectiveValues: BookingSearchValues = {
     ...values,
-    checkIn: values.checkIn || (today ? addDays(today, 1) : ""),
-    checkOut: values.checkOut || (today ? addDays(today, 3) : ""),
+    checkIn: effectiveCheckIn,
+    checkOut:
+      values.checkOut || (effectiveCheckIn ? addDays(effectiveCheckIn, 2) : ""),
   };
 
   const propertyOptions = !ready

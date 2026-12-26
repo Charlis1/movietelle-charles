@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { MobileSearchSheet } from "@/components/layout/public/mobile-search-sheet";
+import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
+import { addDays } from "@/lib/dates";
 
 const HERO_SUITES = [
   {
@@ -43,6 +45,12 @@ function toYmd(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Local-midnight Date for a YYYY-MM-DD calendar date. */
+function parseYmd(iso: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
 function sameDay(a: Date | null, b: Date | null) {
   return (
     Boolean(a && b) &&
@@ -60,10 +68,17 @@ export function MovietelleHero() {
   const [isFading, setIsFading] = useState(false);
   const [thumbsHovered, setThumbsHovered] = useState(false);
 
+  const today = useToday();
   const [propertyId, setPropertyId] = useState("all");
   const [whereQuery, setWhereQuery] = useState("");
-  const [checkin, setCheckin] = useState(() => new Date(2026, 11, 23));
-  const [checkout, setCheckout] = useState(() => new Date(2026, 11, 25));
+  // Null until the user picks dates; the effective values default check-in
+  // to today and check-out to two nights later.
+  const [checkin, setCheckin] = useState<Date | null>(null);
+  const [checkout, setCheckout] = useState<Date | null>(null);
+  const todayDate = useMemo(() => parseYmd(today), [today]);
+  const effectiveCheckin = checkin ?? todayDate;
+  const effectiveCheckout =
+    checkout ?? (today ? parseYmd(addDays(today, 2)) : todayDate);
   const [calYear, setCalYear] = useState(2026);
   const [calMonth, setCalMonth] = useState(11);
   const [draftStart, setDraftStart] = useState<Date | null>(null);
@@ -163,10 +178,16 @@ export function MovietelleHero() {
     );
   }, [data.properties, whereQuery]);
   const totalGuests = adults + childrenCount;
-  const nights = Math.max(
-    1,
-    Math.round((checkout.getTime() - checkin.getTime()) / 86400000),
-  );
+  const nights =
+    effectiveCheckin && effectiveCheckout
+      ? Math.max(
+          1,
+          Math.round(
+            (effectiveCheckout.getTime() - effectiveCheckin.getTime()) /
+              86400000,
+          ),
+        )
+      : 0;
 
   const previewStart =
     dragAnchor && hoverDate && !sameDay(dragAnchor, hoverDate)
@@ -197,7 +218,7 @@ export function MovietelleHero() {
     const first = new Date(calYear, calMonth, 1);
     const startDay = first.getDay();
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    const minDate = new Date(2026, 11, 22);
+    const minDate = todayDate ?? new Date(2026, 11, 22);
     const blanks = Array.from({ length: startDay }, (_, i) => i);
     const days = Array.from({ length: daysInMonth }, (_, i) => {
       const dayNum = i + 1;
@@ -221,7 +242,13 @@ export function MovietelleHero() {
       blanks,
       days,
     };
-  }, [calYear, calMonth, previewStart, previewEnd]);
+  }, [calYear, calMonth, previewStart, previewEnd, todayDate]);
+
+  const atMinMonth =
+    todayDate !== null &&
+    (calYear < todayDate.getFullYear() ||
+      (calYear === todayDate.getFullYear() &&
+        calMonth <= todayDate.getMonth()));
 
   function openDatesCalendar() {
     setOpenField((f) => {
@@ -230,6 +257,10 @@ export function MovietelleHero() {
       setDraftEnd(null);
       setHoverDate(null);
       setDragAnchor(null);
+      if (effectiveCheckin) {
+        setCalYear(effectiveCheckin.getFullYear());
+        setCalMonth(effectiveCheckin.getMonth());
+      }
       return "checkin";
     });
   }
@@ -262,6 +293,7 @@ export function MovietelleHero() {
   }
 
   function handleDayPick(picked: Date) {
+    if (todayDate && picked < todayDate) return;
     if (suppressNextClickRef.current) {
       suppressNextClickRef.current = false;
       return;
@@ -275,7 +307,7 @@ export function MovietelleHero() {
   }
 
   function handlePrevMonth() {
-    if (calYear === 2026 && calMonth === 11) return;
+    if (atMinMonth) return;
     if (calMonth === 0) {
       setCalYear((y) => y - 1);
       setCalMonth(11);
@@ -298,8 +330,8 @@ export function MovietelleHero() {
     setOpenField(null);
     const params = new URLSearchParams();
     if (propertyId !== "all") params.set("property", propertyId);
-    if (checkin) params.set("checkIn", toYmd(checkin));
-    if (checkout) params.set("checkOut", toYmd(checkout));
+    if (effectiveCheckin) params.set("checkIn", toYmd(effectiveCheckin));
+    if (effectiveCheckout) params.set("checkOut", toYmd(effectiveCheckout));
     params.set("adults", String(adults));
     params.set("children", String(childrenCount));
     router.push(`/search?${params.toString()}`);
@@ -557,11 +589,15 @@ export function MovietelleHero() {
                   id="dockCheckinVal"
                   className="flex items-center gap-1.5 truncate"
                 >
-                  <span>{fmtShortDate(checkin)}</span>
+                  <span>
+                    {effectiveCheckin ? fmtShortDate(effectiveCheckin) : "—"}
+                  </span>
                   <span className="text-mt-muted" aria-hidden="true">
                     &rarr;
                   </span>
-                  <span id="dockCheckoutVal">{fmtShortDate(checkout)}</span>
+                  <span id="dockCheckoutVal">
+                    {effectiveCheckout ? fmtShortDate(effectiveCheckout) : "—"}
+                  </span>
                 </span>
                 <svg
                   className="dock-trigger-chevron"
@@ -598,6 +634,7 @@ export function MovietelleHero() {
                     type="button"
                     className="cal-nav-btn"
                     aria-label="Previous month"
+                    disabled={atMinMonth}
                     onClick={handlePrevMonth}
                   >
                     ‹

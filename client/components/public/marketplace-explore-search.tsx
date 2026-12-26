@@ -44,8 +44,9 @@ export function MarketplaceExploreSearch({
   const [maxTotal, setMaxTotal] = useState(defaultValues?.maxTotal ?? "");
   const [error, setError] = useState("");
 
-  const effectiveCheckIn = checkIn || (today ? addDays(today, 1) : "");
-  const effectiveCheckOut = checkOut || (today ? addDays(today, 3) : "");
+  const effectiveCheckIn = checkIn || today;
+  const effectiveCheckOut =
+    checkOut || (effectiveCheckIn ? addDays(effectiveCheckIn, 2) : "");
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
