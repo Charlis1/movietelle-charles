@@ -22,7 +22,6 @@ Neon writes branch credentials into `.env.local` (never commit it).
 | `CORS_ORIGIN`               | `http://localhost:3000` | Allowed client origin                                                  |
 | `DATABASE_URL`              | —                       | Neon Postgres (from `neon deploy`)                                     |
 | `NEON_AUTH_*`               | —                       | From `neon deploy`; JWKS used to verify staff JWTs on admin routes     |
-| `DEFAULT_ORGANIZATION_SLUG` | `default`               | Tenant used when `X-Organization-Slug` is absent                       |
 | `PLATFORM_ADMIN_USER_IDS`   | —                       | Comma-separated Auth user IDs allowed to use the platform listing desk |
 
 See root [`README.md`](../README.md) and [`docs/PRODUCTION_AUTH.md`](../docs/PRODUCTION_AUTH.md) for Neon Auth and production defaults.

@@ -125,7 +125,7 @@ function ReviewRow({
 }
 
 export function RegistrationWizard({ token }: { token: string }) {
-  const { data, ready, submitGuestRegistration } = useAppData();
+  const { data, submitGuestRegistration } = useAppData();
   const normalizedToken = token.trim().toLowerCase();
   const contextQuery = useQuery({
     queryKey: ["check-in-context", normalizedToken],
@@ -169,7 +169,10 @@ export function RegistrationWizard({ token }: { token: string }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!ready || !reservation || !guest) {
+    // Initialize from the token-scoped context only. Gating on the public
+    // catalog's `ready` flag coupled this page to an unrelated fetch: a
+    // failed or slow catalog load left a valid guest link on a skeleton.
+    if (!reservation || !guest) {
       return;
     }
     const timer = window.setTimeout(() => {
@@ -213,7 +216,7 @@ export function RegistrationWizard({ token }: { token: string }) {
       setInitialized(true);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [ready, reservation, guest, existingRegistration, normalizedToken, reset]);
+  }, [reservation, guest, existingRegistration, normalizedToken, reset]);
 
   useEffect(() => {
     if (!initialized || submitted) {
@@ -319,7 +322,7 @@ export function RegistrationWizard({ token }: { token: string }) {
     [goNext, step, submitRegistration],
   );
 
-  if (contextQuery.isPending || !ready) {
+  if (contextQuery.isPending) {
     return <WizardSkeleton />;
   }
   if (contextQuery.isError || !reservation || !guest || !property || !room) {
@@ -884,7 +887,11 @@ export function RegistrationWizard({ token }: { token: string }) {
             guestName={guest.fullName}
             compact
           />
-          <AccessStatus data={data} reservation={reservation} />
+          <AccessStatus
+            data={data}
+            reservation={reservation}
+            property={property}
+          />
           <Card className="p-5">
             <div className="flex items-center gap-2 text-primary">
               <ShieldCheck className="size-4" aria-hidden />

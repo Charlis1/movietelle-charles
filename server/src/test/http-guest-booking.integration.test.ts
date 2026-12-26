@@ -139,6 +139,24 @@ if (!databaseUrl) {
         !roomTypesB.some((row) => asRecord(row).id === fixture.roomType),
       );
 
+      // Platform-level pages send no slug: the catalog aggregates every
+      // host's approved listings, and an unknown slug is a 404.
+      const catalogAll = await httpJson(baseUrl, "/api/public/catalog");
+      assert.equal(catalogAll.status, 200);
+      const bodyAll = asRecord(catalogAll.body);
+      const roomTypesAll = bodyAll.roomTypes as unknown[];
+      assert.ok(
+        roomTypesAll.some((row) => asRecord(row).id === fixture.roomType),
+      );
+      assert.ok(
+        roomTypesAll.some((row) => asRecord(row).id === fixture.roomTypeB),
+      );
+
+      const catalogUnknown = await httpJson(baseUrl, "/api/public/catalog", {
+        organizationSlug: `${fixture.org.slug}-missing`,
+      });
+      assert.equal(catalogUnknown.status, 404);
+
       const beginMissing = await httpJson(
         baseUrl,
         "/api/public/booking/begin",

@@ -5,25 +5,42 @@ import { Card } from "@/components/ui/card";
 import { useToday } from "@/hooks/use-today";
 import { humanize } from "@/lib/format";
 import { accessEligibility } from "@/services/selectors";
-import type { AppData, Reservation } from "@/types/domain";
+import type { AppData, Property, Reservation } from "@/types/domain";
 import { CircleAlert, Info, KeyRound, Lock, ShieldCheck } from "lucide-react";
 
 export function AccessStatus({
   data,
   reservation,
+  property: propertyProp,
 }: {
   data: AppData;
   reservation: Reservation;
+  /**
+   * Token-scoped property from the check-in context. The public catalog
+   * strips access instructions, so the catalog copy in `data` can never
+   * show released instructions; the context copy includes them only after
+   * staff release (enforced server-side).
+   */
+  property?: Property;
 }) {
   const today = useToday();
   const unlocked = Boolean(reservation.accessReleasedAt);
+  const property =
+    propertyProp ??
+    data.properties.find((item) => item.id === reservation.propertyId);
+  const effectiveData = property
+    ? {
+        ...data,
+        properties: [
+          ...data.properties.filter((item) => item.id !== property.id),
+          property,
+        ],
+      }
+    : data;
   const eligibility = accessEligibility(
-    data,
+    effectiveData,
     reservation,
     today || reservation.checkIn,
-  );
-  const property = data.properties.find(
-    (item) => item.id === reservation.propertyId,
   );
 
   return (

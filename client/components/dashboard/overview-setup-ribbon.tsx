@@ -80,7 +80,7 @@ export function OverviewSetupRibbon() {
   const listing = listingQuery.isSuccess ? listingQuery.data : null;
   const listingStatus = listing?.listingStatus;
   const marketplaceListed = Boolean(listing?.marketplaceListed);
-  const slug = hostSlug ?? activeHostSlug ?? listing?.slug ?? "default";
+  const slug = hostSlug || activeHostSlug || listing?.slug || "";
 
   const isRejected = listingStatus === "rejected";
   const orgListingPending = listingStatus === "pending";

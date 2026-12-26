@@ -209,8 +209,11 @@ consistent 4px spacing rhythm.
 ## Multi-tenant host platform
 
 - Each host is an `organization` with a unique slug, resolved from the
-  `X-Organization-Slug` header (from `NEXT_PUBLIC_ORGANIZATION_SLUG`, a host
-  storefront path, or the default `DEFAULT_ORGANIZATION_SLUG`).
+  `X-Organization-Slug` header (from the `/hosts/[slug]` route). MovieTelle is
+  a single hosted deployment — tenants never deploy this project — so there
+  is no tenant-slug env var. Requests without the header are platform-level:
+  the public catalog aggregates all hosts, and booking/guest routes derive
+  the organization from the record being accessed.
 - Admin requests must hold an `organization_members` row with role `owner`,
   `admin`, or `staff` (ranked in that order). Invites are claimed on first
   authorized request and require a verified email. Platform admins

@@ -97,7 +97,7 @@ curl http://localhost:3001/api/neon/smoke
 - **Client:** Next **16.4.6**, Turbopack dev, `cacheComponents` + `partialPrefetching` in `next.config.ts`.
 - **Server:** TypeScript compile to `server/dist/`; run `node dist/src/index.js`. Env loaded from **`server/.env.local`** only (`load-env.ts`).
 - **Neon CLI:** **Only** under `server/` (`neon.ts`, `.neon`). Never commit `.env.local`.
-- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification). Tenant selection uses `X-Organization-Slug` (`NEXT_PUBLIC_ORGANIZATION_SLUG` / `DEFAULT_ORGANIZATION_SLUG`).
+- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification). Tenant selection uses `X-Organization-Slug` from the `/hosts/[slug]` route only — one hosted multi-tenant deployment, no tenant-slug env vars; headerless requests are platform-level (catalog aggregates all hosts, booking/guest derive org from the record).
 
 ## Testing & QA
 

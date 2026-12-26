@@ -82,6 +82,50 @@ async function loadAttemptForOrganization(
   return result.rows[0]?.payload ?? null;
 }
 
+/**
+ * Platform booking routes (`/book/:roomTypeId`) carry no host slug, so the
+ * organization is derived from the record being booked/paid/released. When
+ * a host storefront slug is sent it must match the derived organization.
+ */
+export async function organizationIdForRoomType(
+  roomTypeId: string,
+): Promise<string | null> {
+  const result = await pool.query<{ organization_id: string }>(
+    `SELECT p.organization_id
+     FROM room_types rt
+     JOIN properties p ON p.id = rt.property_id
+     WHERE rt.id = $1`,
+    [roomTypeId],
+  );
+  return result.rows[0]?.organization_id ?? null;
+}
+
+export async function organizationIdForAttempt(
+  attemptId: string,
+): Promise<string | null> {
+  const result = await pool.query<{ organization_id: string }>(
+    `SELECT p.organization_id
+     FROM booking_attempts ba
+     JOIN properties p ON p.id = ba.payload->>'propertyId'
+     WHERE ba.id = $1`,
+    [attemptId],
+  );
+  return result.rows[0]?.organization_id ?? null;
+}
+
+export async function organizationIdForHold(
+  holdId: string,
+): Promise<string | null> {
+  const result = await pool.query<{ organization_id: string }>(
+    `SELECT p.organization_id
+     FROM booking_holds bh
+     JOIN properties p ON p.id = bh.payload->>'propertyId'
+     WHERE bh.id = $1`,
+    [holdId],
+  );
+  return result.rows[0]?.organization_id ?? null;
+}
+
 /** Returns the already-committed booking for an attempt, if there is one. */
 async function loadConfirmedAttemptResult(
   attempt: JsonRecord,

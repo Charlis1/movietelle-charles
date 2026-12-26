@@ -137,7 +137,11 @@ export function SubmissionConfirmation({
           guestName={guestName}
           compact
         />
-        <AccessStatus data={data} reservation={reservation} />
+        <AccessStatus
+          data={data}
+          reservation={reservation}
+          property={property}
+        />
       </div>
 
       <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted">

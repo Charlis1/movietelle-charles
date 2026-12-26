@@ -14,22 +14,30 @@ declare global {
   }
 }
 
-const DEFAULT_SLUG =
-  process.env.DEFAULT_ORGANIZATION_SLUG?.trim().toLowerCase() || "default";
-
 const ORGANIZATION_HEADER = "x-organization-slug";
 
+/**
+ * MovieTelle is one hosted, multi-tenant deployment: tenants (hosts) never
+ * deploy this project, so there is no per-deployment tenant slug. The
+ * explicit slug comes from the request — the `/hosts/[slug]` route on
+ * public/storefront and admin paths — or is absent on platform-level pages
+ * (landing, marketplace, guest token flows), which operate across hosts or
+ * derive the organization from the record being accessed.
+ */
 export function organizationSlugFromRequest(req: Request): string {
   const header = req.headers[ORGANIZATION_HEADER];
   if (typeof header === "string" && header.trim()) {
     return header.trim().toLowerCase();
   }
-  return DEFAULT_SLUG;
+  return "";
 }
 
 export async function resolveOrganizationBySlug(
   slug: string,
 ): Promise<Organization | null> {
+  if (!slug) {
+    return null;
+  }
   const result = await pool.query<{ id: string; slug: string }>(
     `SELECT id, slug FROM organizations WHERE slug = $1`,
     [slug],

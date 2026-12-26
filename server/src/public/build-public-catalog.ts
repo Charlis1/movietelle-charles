@@ -181,3 +181,47 @@ export async function buildPublicCatalog(
 
   return next;
 }
+
+/**
+ * Platform-level catalog for pages with no host in the route (landing,
+ * root search/booking): every organization's approved listings merged into
+ * one AppData-shaped payload. Per-host settings are meaningless across
+ * tenants, so settings fall back to workspace defaults; booking pricing is
+ * always computed server-side from the owning host's settings.
+ */
+export async function buildMarketplaceCatalog(): Promise<AppData> {
+  const orgs = await pool.query<{ id: string }>(
+    `SELECT id FROM organizations ORDER BY slug`,
+  );
+  const merged = emptyCatalog();
+  merged.settings = mergeWorkspaceSettings(undefined) as unknown as Record<
+    string,
+    unknown
+  >;
+  const seen = new Set<string>();
+  for (const row of orgs.rows) {
+    const catalog = await buildPublicCatalog(row.id);
+    const collections: Array<keyof AppData> = [
+      "properties",
+      "roomTypes",
+      "rooms",
+      "roomBlocks",
+      "reservations",
+      "bookingHolds",
+    ];
+    for (const key of collections) {
+      const target = merged[key] as unknown as Array<Record<string, unknown>>;
+      for (const entry of catalog[key] as unknown as Array<
+        Record<string, unknown>
+      >) {
+        const dedupeKey = `${key}:${String(entry.id ?? "")}`;
+        if (seen.has(dedupeKey)) {
+          continue;
+        }
+        seen.add(dedupeKey);
+        target.push(entry);
+      }
+    }
+  }
+  return merged;
+}

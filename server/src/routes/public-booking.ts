@@ -4,11 +4,20 @@ import { parseBeginBookingInput } from "../booking/begin-input.js";
 import {
   beginPublicBooking,
   getPublicBookingConfirmation,
+  organizationIdForAttempt,
+  organizationIdForHold,
+  organizationIdForRoomType,
   processPublicBookingPayment,
   releasePublicHold,
 } from "../booking/checkout-service.js";
-import { buildPublicCatalog } from "../public/build-public-catalog.js";
-import { requireOrganization } from "../tenancy/organization.js";
+import {
+  buildMarketplaceCatalog,
+  buildPublicCatalog,
+} from "../public/build-public-catalog.js";
+import {
+  organizationSlugFromRequest,
+  requireOrganization,
+} from "../tenancy/organization.js";
 
 export const publicBookingRouter = Router();
 
@@ -18,11 +27,19 @@ function badRequest(message: string) {
 
 publicBookingRouter.get(
   "/catalog",
-  requireOrganization(),
+  requireOrganization({ required: false }),
   asyncRoute(async (req, res) => {
     try {
-      const data = await buildPublicCatalog(req.organization!.id);
-      return res.json(data);
+      // No host slug header = platform-level page (landing, root search):
+      // aggregate every host's approved listings. An explicit slug scopes
+      // the catalog to that host's storefront; an unknown slug is a 404.
+      if (req.organization) {
+        return res.json(await buildPublicCatalog(req.organization.id));
+      }
+      if (organizationSlugFromRequest(req)) {
+        return res.status(404).json(badRequest("Organization not found."));
+      }
+      return res.json(await buildMarketplaceCatalog());
     } catch (error) {
       console.error("public catalog failed", error);
       return res
@@ -61,17 +78,27 @@ publicBookingRouter.get(
 
 publicBookingRouter.post(
   "/booking/begin",
-  requireOrganization(),
+  requireOrganization({ required: false }),
   asyncRoute(async (req, res) => {
     const parsed = parseBeginBookingInput(req.body);
     if (!parsed.ok) {
       return res.status(400).json(badRequest(parsed.message));
     }
     try {
-      const result = await beginPublicBooking(
-        parsed.value,
-        req.organization!.id,
+      const organizationId = await organizationIdForRoomType(
+        parsed.value.roomTypeId,
       );
+      if (!organizationId) {
+        return res
+          .status(409)
+          .json(badRequest("This room type is no longer available."));
+      }
+      if (req.organization && req.organization.id !== organizationId) {
+        return res
+          .status(404)
+          .json(badRequest("This room type is not part of this host."));
+      }
+      const result = await beginPublicBooking(parsed.value, organizationId);
       if (!result.ok) {
         return res.status(409).json(badRequest(result.message));
       }
@@ -90,7 +117,7 @@ publicBookingRouter.post(
 
 publicBookingRouter.post(
   "/booking/attempts/:attemptId/payment",
-  requireOrganization(),
+  requireOrganization({ required: false }),
   asyncRoute(async (req, res) => {
     const attemptId = String(req.params.attemptId ?? "");
     const outcome = req.body?.outcome;
@@ -102,10 +129,19 @@ publicBookingRouter.post(
       return res.status(400).json(badRequest("Invalid payment outcome."));
     }
     try {
+      const organizationId = await organizationIdForAttempt(attemptId);
+      if (
+        !organizationId ||
+        (req.organization && req.organization.id !== organizationId)
+      ) {
+        return res
+          .status(404)
+          .json(badRequest("This payment session was not found."));
+      }
       const result = await processPublicBookingPayment(
         attemptId,
         outcome,
-        req.organization!.id,
+        organizationId,
       );
       if (!result.ok) {
         return res.status(409).json({
@@ -127,11 +163,18 @@ publicBookingRouter.post(
 
 publicBookingRouter.post(
   "/booking/holds/:holdId/release",
-  requireOrganization(),
+  requireOrganization({ required: false }),
   asyncRoute(async (req, res) => {
     const holdId = String(req.params.holdId ?? "");
     try {
-      const result = await releasePublicHold(holdId, req.organization!.id);
+      const organizationId = await organizationIdForHold(holdId);
+      if (
+        !organizationId ||
+        (req.organization && req.organization.id !== organizationId)
+      ) {
+        return res.status(404).json(badRequest("Hold not found."));
+      }
+      const result = await releasePublicHold(holdId, organizationId);
       if (!result.ok) {
         return res.status(404).json(badRequest(result.message));
       }

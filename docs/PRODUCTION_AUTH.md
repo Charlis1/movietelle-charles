@@ -29,10 +29,11 @@ This policy protects sign-ins that pass through the Movietelle Next.js auth prox
 Every admin request resolves an organization (tenant) and then checks the
 caller's membership in it.
 
-- **Tenant resolution:** the client sends `X-Organization-Slug` (from
-  `NEXT_PUBLIC_ORGANIZATION_SLUG` or the host storefront path). When the header
-  is absent the API falls back to `DEFAULT_ORGANIZATION_SLUG` (the organization
-  created by migration `007`).
+- **Tenant resolution:** the client sends `X-Organization-Slug` from the
+  `/hosts/[slug]` route. There is no tenant-slug env var (single hosted
+  multi-tenant deployment). When the header is absent the request is
+  platform-level: the public catalog aggregates all hosts, and
+  booking/guest routes derive the organization from the record accessed.
 - **Membership roles:** `organization_members.role` is `owner`, `admin`, or
   `staff` (ranked in that order). Routes require a minimum role;
   `/api/admin/*`, `/api/snapshot`, and `/api/staff/*` require membership, and
@@ -86,9 +87,7 @@ team invites.
 2. Copy `NEON_AUTH_BASE_URL` to `client/.env.local`; set `NEON_AUTH_COOKIE_SECRET` (32+ chars).
 3. Generate one `AUTH_RATE_LIMIT_SECRET` and set the exact same value in the client and API service environments.
 4. Set `CORS_ORIGIN` to the live client URL and `NODE_ENV=production` on the API host.
-5. Set `DEFAULT_ORGANIZATION_SLUG` (and the matching
-   `NEXT_PUBLIC_ORGANIZATION_SLUG` on the client) for the default tenant, and
-   `PLATFORM_ADMIN_USER_IDS` only if platform operators need cross-tenant access.
+5. Set `PLATFORM_ADMIN_USER_IDS` only if platform operators need cross-tenant access.
 6. Register trusted domains for the client origin(s).
 7. Configure custom SMTP before relying on email verification or magic links.
 8. Smoke test: three failed sign-ins for one email should trigger 429 and a 5-minute countdown; the shared API status should survive Next.js restarts.

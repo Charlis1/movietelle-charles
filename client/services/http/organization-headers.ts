@@ -20,13 +20,17 @@ export function setOrganizationSlugOverride(slug: string | null): void {
   notifyListeners();
 }
 
+/**
+ * The active host slug, or "" on platform-level pages. MovieTelle is a
+ * single hosted multi-tenant deployment — tenants never deploy this
+ * project — so there is no configured tenant slug: the slug comes only
+ * from the `/hosts/[slug]` route (see HostSlugScope). "" means "no host
+ * context": API calls omit the header and the server treats the request
+ * as platform-wide (marketplace catalog) or derives the organization
+ * from the record being accessed (booking, guest token).
+ */
 export function organizationSlug(): string {
-  if (slugOverride) {
-    return slugOverride;
-  }
-  const fromEnv =
-    process.env.NEXT_PUBLIC_ORGANIZATION_SLUG?.trim().toLowerCase();
-  return fromEnv && fromEnv.length > 0 ? fromEnv : "default";
+  return slugOverride ?? "";
 }
 
 function subscribeOrganizationSlug(listener: () => void): () => void {
@@ -50,9 +54,6 @@ export function useActiveOrganizationSlug(): string {
 }
 
 export function organizationRequestHeaders(slug?: string | null): HeadersInit {
-  const resolved = slug?.trim().toLowerCase();
-  return {
-    [ORGANIZATION_HEADER]:
-      resolved && resolved.length > 0 ? resolved : organizationSlug(),
-  };
+  const resolved = slug?.trim().toLowerCase() || organizationSlug();
+  return resolved ? { [ORGANIZATION_HEADER]: resolved } : {};
 }

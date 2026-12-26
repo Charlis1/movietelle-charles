@@ -41,7 +41,7 @@ const checkoutSchema = z.object({
 type CheckoutValues = z.infer<typeof checkoutSchema>;
 
 export function CheckOutFlow({ token }: { token: string }) {
-  const { ready, submitGuestCheckout } = useAppData();
+  const { submitGuestCheckout } = useAppData();
   const { toast } = useToast();
   const normalizedToken = token.trim().toLowerCase();
   const contextQuery = useQuery({
@@ -112,7 +112,8 @@ export function CheckOutFlow({ token }: { token: string }) {
     }
   }, [done, resetLink]);
 
-  if (contextQuery.isPending || !ready) {
+  // Token-scoped context only: don't gate on the public catalog fetch.
+  if (contextQuery.isPending) {
     return (
       <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
         <Skeleton className="h-96 rounded-card bg-surface" />
