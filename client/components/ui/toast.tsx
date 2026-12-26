@@ -100,7 +100,7 @@ function ToastRow({
         type="button"
         onClick={() => onDismiss(item.id)}
         aria-label="Dismiss notification"
-        className="rounded p-0.5 text-muted transition-colors hover:text-ink"
+        className="-mr-1.5 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
       >
         <X className="size-3.5" aria-hidden />
       </button>
@@ -147,7 +147,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-100 flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-90">
+      <div className="pointer-events-none fixed inset-x-4 bottom-0 z-100 flex flex-col gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-90 sm:pb-0">
         {items.map((item) => (
           <ToastRow key={item.id} item={item} onDismiss={dismiss} />
         ))}

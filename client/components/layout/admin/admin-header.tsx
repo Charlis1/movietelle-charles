@@ -135,7 +135,7 @@ export function AdminHeader({
   const showPropertyFilter = !shouldHidePropertyFilter(pathname);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/92 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 flex h-[var(--m-header-height)] items-center gap-3 border-b border-line bg-surface/92 px-4 backdrop-blur sm:px-6 lg:px-8">
       <Button
         variant="ghost"
         size="icon"
@@ -177,7 +177,7 @@ export function AdminHeader({
             size="sm"
             variant="primary"
             onClick={() => router.push(checkInHref)}
-            className="hidden rounded-[2px]! shadow-none! sm:inline-flex"
+            className="hidden sm:inline-flex"
           >
             <DoorOpen className="size-3.5" aria-hidden />
             Check-in desk

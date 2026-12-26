@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { PanelLeftClose, PanelLeftOpen, Store } from "lucide-react";
-import { Suspense, useState } from "react";
+import { PanelLeftClose, PanelLeftOpen, Store, X } from "lucide-react";
+import { Suspense, useState, type RefObject } from "react";
 import { AdminNavigation } from "./admin-navigation";
 import { AdminUserMenu } from "./admin-user-menu";
 
@@ -14,11 +14,15 @@ export function AdminSidebar({
   className,
   collapsed = false,
   onToggleCollapse,
+  onClose,
+  closeButtonRef,
   onNavigate,
 }: {
   className?: string;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  onClose?: () => void;
+  closeButtonRef?: RefObject<HTMLButtonElement | null>;
   onNavigate?: () => void;
 }) {
   const [navScrolled, setNavScrolled] = useState(false);
@@ -42,7 +46,7 @@ export function AdminSidebar({
               aria-label="Expand sidebar"
               className="group/expand relative flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
             >
-              <span className="flex size-8 items-center justify-center rounded-[2px] bg-ink text-surface transition-opacity duration-150 group-hover/expand:opacity-0 group-focus-visible/expand:opacity-0">
+              <span className="flex size-8 items-center justify-center rounded-control bg-ink text-surface transition-opacity duration-150 group-hover/expand:opacity-0 group-focus-visible/expand:opacity-0">
                 <Store className="size-4" aria-hidden />
               </span>
               <PanelLeftOpen
@@ -58,7 +62,17 @@ export function AdminSidebar({
                 <HostWorkspaceSwitcher />
               </Suspense>
             </div>
-            {onToggleCollapse ? (
+            {onClose ? (
+              <button
+                ref={closeButtonRef}
+                type="button"
+                aria-label="Close navigation"
+                onClick={onClose}
+                className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            ) : onToggleCollapse ? (
               <Tooltip label="Collapse sidebar" side="bottom">
                 <Button
                   variant="ghost"

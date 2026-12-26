@@ -11,6 +11,9 @@ const focusableSelector = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(", ");
 
+const overlayStack: symbol[] = [];
+let savedBodyOverflow: string | null = null;
+
 export function useOverlayFocus(
   open: boolean,
   onClose: () => void,
@@ -29,6 +32,15 @@ export function useOverlayFocus(
       return;
     }
 
+    const overlayId = Symbol("overlay");
+    if (overlayStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    overlayStack.push(overlayId);
+
+    const isTopmost = () => overlayStack[overlayStack.length - 1] === overlayId;
+
     triggerRef.current = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const focusable = () =>
@@ -39,6 +51,9 @@ export function useOverlayFocus(
     (initialFocusRef?.current ?? focusable()[0])?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!isTopmost()) {
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current();
@@ -67,13 +82,20 @@ export function useOverlayFocus(
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      const index = overlayStack.lastIndexOf(overlayId);
+      if (index !== -1) {
+        overlayStack.splice(index, 1);
+      }
+      if (overlayStack.length === 0) {
+        document.body.style.overflow = savedBodyOverflow ?? "";
+        savedBodyOverflow = null;
+      }
       document.removeEventListener("keydown", onKeyDown);
-      triggerRef.current?.focus();
+      if (triggerRef.current?.isConnected) {
+        triggerRef.current.focus();
+      }
     };
   }, [open, panelRef, initialFocusRef]);
 }

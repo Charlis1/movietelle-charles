@@ -15,7 +15,7 @@ export function HostWorkspacePicker({
   errorMessage?: string;
 }) {
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-6 py-16">
+    <div className="mx-auto flex max-w-lg flex-col gap-6 px-4 py-16 sm:px-6">
       <div>
         <p className="text-[11px] font-semibold tracking-[0.16em] text-primary uppercase">
           Host workspace
@@ -40,11 +40,11 @@ export function HostWorkspacePicker({
                 href={hostDeskHref(membership.slug, deskPath)}
                 className={buttonStyles({
                   variant: "secondary",
-                  className: "w-full justify-between",
+                  className: "w-full justify-between gap-3",
                 })}
               >
-                <span>{membership.name}</span>
-                <span className="font-mono text-xs text-muted">
+                <span className="min-w-0 truncate">{membership.name}</span>
+                <span className="shrink-0 font-mono text-xs text-muted">
                   @{membership.slug}
                 </span>
               </Link>

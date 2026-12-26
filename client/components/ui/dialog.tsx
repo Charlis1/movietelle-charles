@@ -56,19 +56,22 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "relative m-0 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-card border border-line bg-surface p-0 shadow-raised",
+          "relative m-0 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-card border border-line bg-surface p-0 shadow-raised",
           widths[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-          <div>
-            <h2 id={titleId} className="text-base font-semibold text-ink">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div className="min-w-0 flex-1">
+            <h2
+              id={titleId}
+              className="break-words text-base font-semibold text-ink"
+            >
               {title}
             </h2>
             {description ? (
               <p
                 id={descriptionId}
-                className="mt-1 text-xs leading-5 text-muted"
+                className="mt-1 break-words text-xs leading-5 text-muted"
               >
                 {description}
               </p>
@@ -79,16 +82,16 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-md p-1.5 text-muted transition-colors hover:bg-canvas hover:text-ink"
+            className="-mr-1.5 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
           >
             <X className="size-4" aria-hidden />
           </button>
         </div>
-        <div className="overflow-y-auto px-5 py-5 scrollbar-thin">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 scrollbar-thin">
           {children}
         </div>
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-line bg-canvas/40 px-5 py-3.5">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-canvas/40 px-5 py-3.5">
             {footer}
           </div>
         ) : null}

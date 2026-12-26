@@ -34,11 +34,11 @@ export function DetailRow({
         className,
       )}
     >
-      <dt className="flex items-center gap-1.5 text-xs text-muted">
+      <dt className="flex shrink-0 items-center gap-1.5 text-xs text-muted">
         {icon ? <span className="shrink-0">{icon}</span> : null}
         {label}
       </dt>
-      <dd className="max-w-[68%] text-right text-xs font-medium text-ink">
+      <dd className="min-w-0 max-w-[68%] break-words text-right text-xs font-medium text-ink">
         {value}
       </dd>
     </div>

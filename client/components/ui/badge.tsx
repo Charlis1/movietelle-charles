@@ -17,19 +17,24 @@ const tones: Record<BadgeTone, string> = {
   info: "border-info/20 bg-info/10 text-info",
 };
 
+export type BadgeVariant = "pill" | "flat";
+
 export function Badge({
   tone = "neutral",
+  variant = "pill",
   className,
   children,
 }: {
   tone?: BadgeTone;
+  variant?: BadgeVariant;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        variant === "flat" ? "rounded-control" : "rounded-full",
         tones[tone],
         className,
       )}
@@ -111,17 +116,25 @@ const statusLabels: Record<string, string> = {
 
 export function StatusBadge({
   status,
+  variant = "pill",
   className,
 }: {
   status: string;
+  variant?: BadgeVariant;
   className?: string;
 }) {
   return (
-    <Badge tone={statusTones[status] ?? "neutral"} className={className}>
-      <span
-        className="size-1.5 rounded-full bg-current opacity-80"
-        aria-hidden
-      />
+    <Badge
+      tone={statusTones[status] ?? "neutral"}
+      variant={variant}
+      className={className}
+    >
+      {variant === "pill" ? (
+        <span
+          className="size-1.5 rounded-full bg-current opacity-80"
+          aria-hidden
+        />
+      ) : null}
       {statusLabels[status] ?? status}
     </Badge>
   );

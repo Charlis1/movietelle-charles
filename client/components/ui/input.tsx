@@ -1,24 +1,46 @@
+"use client";
+
+import { useFieldContext } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { ChevronDown, Search } from "lucide-react";
 
 const controlBase =
-  "w-full rounded-control border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted";
+  "w-full rounded-control border border-line bg-surface px-3 text-base sm:text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted";
+
+function mergeDescribedBy(
+  explicit?: string,
+  fromField?: string,
+): string | undefined {
+  if (explicit && fromField) {
+    return `${explicit} ${fromField}`;
+  }
+  return explicit ?? fromField;
+}
 
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
   invalid?: boolean;
 }
 
-export function Input({ invalid, className, ...props }: InputProps) {
+export function Input({
+  invalid,
+  className,
+  "aria-describedby": ariaDescribedBy,
+  ...props
+}: InputProps) {
+  const field = useFieldContext();
+  const isInvalid = invalid ?? field.invalid;
+
   return (
     <input
       className={cn(
         controlBase,
         "h-9",
-        invalid && "border-danger focus:border-danger focus:ring-danger/15",
+        isInvalid && "border-danger focus:border-danger focus:ring-danger/15",
         className,
       )}
-      aria-invalid={invalid || undefined}
+      aria-invalid={isInvalid || undefined}
+      aria-describedby={mergeDescribedBy(ariaDescribedBy, field.describedBy)}
       {...props}
     />
   );
@@ -29,16 +51,25 @@ export interface TextareaProps
   invalid?: boolean;
 }
 
-export function Textarea({ invalid, className, ...props }: TextareaProps) {
+export function Textarea({
+  invalid,
+  className,
+  "aria-describedby": ariaDescribedBy,
+  ...props
+}: TextareaProps) {
+  const field = useFieldContext();
+  const isInvalid = invalid ?? field.invalid;
+
   return (
     <textarea
       className={cn(
         controlBase,
         "min-h-24 resize-y py-2 leading-6",
-        invalid && "border-danger focus:border-danger focus:ring-danger/15",
+        isInvalid && "border-danger focus:border-danger focus:ring-danger/15",
         className,
       )}
-      aria-invalid={invalid || undefined}
+      aria-invalid={isInvalid || undefined}
+      aria-describedby={mergeDescribedBy(ariaDescribedBy, field.describedBy)}
       {...props}
     />
   );
@@ -55,18 +86,23 @@ export function Select({
   className,
   children,
   placeholder,
+  "aria-describedby": ariaDescribedBy,
   ...props
 }: SelectProps) {
+  const field = useFieldContext();
+  const isInvalid = invalid ?? field.invalid;
+
   return (
     <div className="relative">
       <select
         className={cn(
           controlBase,
           "h-9 appearance-none pr-9",
-          invalid && "border-danger focus:border-danger focus:ring-danger/15",
+          isInvalid && "border-danger focus:border-danger focus:ring-danger/15",
           className,
         )}
-        aria-invalid={invalid || undefined}
+        aria-invalid={isInvalid || undefined}
+        aria-describedby={mergeDescribedBy(ariaDescribedBy, field.describedBy)}
         {...props}
       >
         {placeholder ? (
@@ -86,15 +122,23 @@ export function Select({
 
 export function SearchInput({
   className,
+  inputClassName,
   ...props
-}: React.InputHTMLAttributes<HTMLInputElement>) {
+}: React.InputHTMLAttributes<HTMLInputElement> & {
+  inputClassName?: string;
+}) {
   return (
     <div className={cn("relative", className)}>
       <Search
         className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted"
         aria-hidden
       />
-      <Input type="search" className="pl-9" aria-label="Search" {...props} />
+      <Input
+        type="search"
+        className={cn("pl-9", inputClassName)}
+        aria-label="Search"
+        {...props}
+      />
     </div>
   );
 }

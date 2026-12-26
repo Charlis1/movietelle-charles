@@ -49,7 +49,7 @@ export function HostWorkspaceSwitcher() {
         <span className="flex min-w-0 items-center gap-2.5 text-left">
           <span
             aria-hidden
-            className="flex size-8 shrink-0 select-none items-center justify-center rounded-[2px] bg-ink font-heading text-sm font-medium leading-none text-surface"
+            className="flex size-8 shrink-0 select-none items-center justify-center rounded-control bg-ink font-heading text-sm font-medium leading-none text-surface"
           >
             {(current?.name?.match(/[a-z0-9]/i)?.[0] ?? "H").toUpperCase()}
           </span>
@@ -67,8 +67,9 @@ export function HostWorkspaceSwitcher() {
       size="sm"
       align="left"
       side="bottom"
+      matchTriggerWidth
       triggerClassName="h-auto w-full justify-between px-1.5 py-1.5 hover:bg-canvas"
-      menuClassName="w-full min-w-0"
+      menuClassName="min-w-0"
       items={[
         ...memberships.map((membership) => ({
           label: membership.name,

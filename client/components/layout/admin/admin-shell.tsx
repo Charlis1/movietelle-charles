@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminLiveSync } from "@/components/providers/admin-live-sync";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { OrganizationScopeProvider } from "@/components/providers/organization-provider";
@@ -21,13 +21,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   // host scope from the pathname itself or sidebar links fall back to the
   // legacy /dashboard, /admin/check-in routes.
   const hostSlug = parseHostSlugFromPathname(pathname);
-  const isOverviewRoute =
-    pathname === "/dashboard" ||
-    /^\/hosts\/[^/]+\/dashboard\/?$/.test(pathname ?? "");
+
+  useEffect(() => {
+    document.documentElement.dataset.workspace = "host";
+    return () => {
+      delete document.documentElement.dataset.workspace;
+    };
+  }, []);
 
   return (
     <OrganizationScopeProvider hostSlug={hostSlug}>
-      <div className="min-h-screen">
+      <div data-workspace="host" className="min-h-screen">
         <AdminLiveSync />
         <a
           href="#main-content"
@@ -62,14 +66,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <main
             id="main-content"
             tabIndex={-1}
-            className={
-              isOverviewRoute
-                ? "min-h-[calc(100vh-4rem)] w-full"
-                : "mx-auto w-full max-w-375 px-4 py-6 sm:px-6 lg:px-8"
-            }
+            className="flex min-h-[calc(100vh-var(--m-header-height))] w-full flex-col"
           >
             {error ? (
-              <div className={isOverviewRoute ? "p-4 sm:px-6 lg:px-8" : "mb-6"}>
+              <div className="p-4 sm:px-6 lg:px-8">
                 <Alert
                   tone="danger"
                   title="Could not sync workspace data"

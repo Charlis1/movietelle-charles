@@ -54,7 +54,7 @@ export function HeaderSearch() {
           id: reservation.id,
           icon: <CalendarDays className="size-4 text-muted" aria-hidden />,
           title: `${reservation.code} · ${guestName(reservation.guestId)}`,
-          subtitle: `${formatCurrency(reservation.totalAmount)} · ${reservation.operationalStatus.replaceAll("_", " ")}`,
+          subtitle: `${formatCurrency(reservation.totalAmount)} · ${reservation.operationalStatus.replaceAll("_", "")}`,
           href: deskHref(`/reservations?reservation=${reservation.id}`),
         })),
       ...data.guests
@@ -95,13 +95,13 @@ export function HeaderSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-9 w-64 items-center gap-2 rounded-[2px] border border-line bg-canvas/60 px-3 text-left text-xs whitespace-nowrap text-muted transition-colors hover:bg-surface md:flex lg:w-72"
+        className="hidden h-9 w-64 items-center gap-2 rounded-control border border-line bg-canvas/60 px-3 text-left text-xs whitespace-nowrap text-muted transition-colors hover:bg-surface md:flex lg:w-72"
       >
         <Search className="size-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">
           Search reservations, guests…
         </span>
-        <kbd className="shrink-0 rounded-[2px] border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
+        <kbd className="shrink-0 rounded-control border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
           ⌘K
         </kbd>
       </button>

@@ -157,7 +157,7 @@ export function AdminNavigation({
                   <span className="flex-1 truncate">{item.label}</span>
                   {showCount ? (
                     <span
-                      className="rounded-[2px] bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-warning"
+                      className="rounded-control bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-warning"
                       aria-label={`${pendingCount} arrivals need attention`}
                     >
                       {pendingCount}

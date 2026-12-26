@@ -8,10 +8,9 @@ import { hostDeskHref } from "@/lib/host-desk-path";
 import { useMounted } from "@/lib/use-mounted";
 import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
 import { httpGetStaffProfile } from "@/services/http/staff-profile-api";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, LogOut, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 
 export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const router = useRouter();
@@ -22,40 +21,18 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const mounted = useMounted();
   const userId = session?.user?.id;
   const email = session?.user?.email;
-  const [loadedForUserId, setLoadedForUserId] = useState<string | null>(null);
-  const [profileName, setProfileName] = useState<string | null>(null);
+  const profileQuery = useQuery({
+    queryKey: ["staff-profile", userId],
+    queryFn: httpGetStaffProfile,
+    enabled: Boolean(userId),
+  });
 
-  useEffect(() => {
-    if (!userId) {
-      return;
-    }
-    let cancelled = false;
-    void httpGetStaffProfile()
-      .then((profile) => {
-        if (cancelled) {
-          return;
-        }
-        setLoadedForUserId(userId);
-        setProfileName(
-          profile
-            ? `${profile.firstName} ${profile.lastName}`
-            : (email ?? null),
-        );
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoadedForUserId(userId);
-          setProfileName(email ?? null);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, email]);
-
+  const profileName = profileQuery.data
+    ? `${profileQuery.data.firstName} ${profileQuery.data.lastName}`
+    : null;
   const workspaceName = data.settings.propertyName;
   const primaryLabel =
-    mounted && loadedForUserId === userId && profileName
+    mounted && profileName
       ? profileName
       : mounted && email
         ? email
@@ -69,12 +46,13 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
       size={collapsed ? "icon" : "sm"}
       side="top"
       align="left"
+      matchTriggerWidth={!collapsed}
       triggerClassName={
         collapsed
           ? "size-9 p-0"
           : "h-auto w-full justify-between px-1.5 py-1.5 text-left"
       }
-      menuClassName={collapsed ? "min-w-48" : "w-full min-w-0"}
+      menuClassName={collapsed ? "min-w-48" : "min-w-0"}
       icon={
         collapsed ? (
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-medium text-surface">
