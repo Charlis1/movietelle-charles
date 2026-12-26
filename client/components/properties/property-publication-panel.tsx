@@ -3,9 +3,8 @@
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListErrorState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
@@ -91,16 +90,27 @@ export function PropertyPublicationPanel({
   });
 
   if (query.isPending) {
-    return <PageSkeleton contentClassName="h-40" />;
+    return (
+      <section
+        aria-busy="true"
+        aria-label="Loading publication status"
+        className="border-b border-line bg-surface px-6 py-5 sm:px-7"
+      >
+        <Skeleton className="h-4 w-44 rounded-control" />
+        <Skeleton className="mt-2 h-3 w-80 max-w-full rounded-control" />
+      </section>
+    );
   }
 
   if (query.isError) {
     return (
-      <ListErrorState
-        title="Publication status unavailable"
-        error={query.error}
-        onRetry={() => void query.refetch()}
-      />
+      <section className="border-b border-line bg-surface px-6 py-5 sm:px-7">
+        <ListErrorState
+          title="Publication status unavailable"
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      </section>
     );
   }
 
@@ -109,20 +119,54 @@ export function PropertyPublicationPanel({
   const pendingAction = submitMutation.isPending || resubmitMutation.isPending;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>Marketplace publication</CardTitle>
-          <Badge tone={statusTone(data.listingStatus)}>
-            {statusLabel(data.listingStatus)}
-          </Badge>
+    <section
+      aria-label="Marketplace publication"
+      className="border-b border-line bg-surface px-6 py-5 sm:px-7"
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-sans text-sm font-semibold tracking-[-0.01em] text-ink">
+                Marketplace publication
+              </h2>
+              <Badge variant="flat" tone={statusTone(data.listingStatus)}>
+                {statusLabel(data.listingStatus)}
+              </Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Approved properties appear on Explore, marketplace search, your
+              storefront, and public booking.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {data.listingStatus === "draft" && data.hostMarketplaceListed ? (
+              <Button
+                type="button"
+                size="sm"
+                loading={pendingAction}
+                disabled={!data.readiness.ready}
+                onClick={() => submitMutation.mutate()}
+              >
+                Submit for review
+              </Button>
+            ) : null}
+            {data.listingStatus === "rejected" ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                loading={pendingAction}
+                disabled={!data.readiness.ready}
+                onClick={() => resubmitMutation.mutate()}
+              >
+                Resubmit for review
+              </Button>
+            ) : null}
+          </div>
         </div>
-        <p className="mt-1 text-xs text-muted">
-          Approved properties appear on Explore, marketplace search, your
-          storefront, and public booking.
-        </p>
-      </CardHeader>
-      <CardBody className="space-y-4">
+
         {!data.hostMarketplaceListed ? (
           <Alert tone="info">
             Your host workspace must be approved on the marketplace before you
@@ -170,33 +214,7 @@ export function PropertyPublicationPanel({
             types, {data.inventory.roomCount} rooms).
           </p>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          {data.listingStatus === "draft" && data.hostMarketplaceListed ? (
-            <Button
-              type="button"
-              size="sm"
-              loading={pendingAction}
-              disabled={!data.readiness.ready}
-              onClick={() => submitMutation.mutate()}
-            >
-              Submit for review
-            </Button>
-          ) : null}
-          {data.listingStatus === "rejected" ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              loading={pendingAction}
-              disabled={!data.readiness.ready}
-              onClick={() => resubmitMutation.mutate()}
-            >
-              Resubmit for review
-            </Button>
-          ) : null}
-        </div>
-      </CardBody>
-    </Card>
+      </div>
+    </section>
   );
 }

@@ -5,28 +5,26 @@ import { PropertyCreateDialog } from "@/components/properties/property-create-di
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { DataEmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { usePagination } from "@/hooks/use-pagination";
 import { formatCurrency } from "@/lib/format";
+import type { PropertyListingStatus } from "@/types/domain";
 import {
-  BedDouble,
   Building2,
+  ChevronRight,
   KeyRound,
-  MapPin,
   Plus,
   Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { DataEmptyState } from "@/components/ui/empty-state";
-import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { PropertyListingStatus } from "@/types/domain";
 
 function publicationBadgeTone(
   status: PropertyListingStatus,
@@ -54,6 +52,35 @@ function publicationBadgeLabel(status: PropertyListingStatus): string {
     return "Rejected";
   }
   return "Draft";
+}
+
+function PropertiesSkeleton() {
+  return (
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy="true"
+      aria-label="Loading properties"
+    >
+      <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
+        <Skeleton className="h-3 w-20 rounded-control" />
+        <Skeleton className="mt-2 h-7 w-36 rounded-control" />
+      </div>
+      <div className="flex items-center justify-between gap-4 border-b border-line bg-surface px-6 py-3 sm:px-7">
+        <Skeleton className="h-4 w-40 rounded-control" />
+        <Skeleton className="h-8 w-64 rounded-control" />
+      </div>
+      <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-2">
+        {[0, 1].map((item) => (
+          <div key={item} className="bg-surface p-6 sm:p-7">
+            <Skeleton className="h-6 w-52 rounded-control" />
+            <Skeleton className="mt-2 h-3 w-40 rounded-control" />
+            <Skeleton className="mt-5 h-16 w-full rounded-control" />
+            <Skeleton className="mt-5 h-4 w-64 rounded-control" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function PropertiesView() {
@@ -86,185 +113,231 @@ export function PropertiesView() {
     [data.properties, selectedPropertyId, query],
   );
 
+  const totalRoomsInView = useMemo(() => {
+    const ids = new Set(properties.map((property) => property.id));
+    return data.rooms.filter((room) => ids.has(room.propertyId)).length;
+  }, [data.rooms, properties]);
+
   const pagination = usePagination(properties, {
+    pageSize: 6,
     resetKey: `${query}|${selectedPropertyId}`,
   });
 
   if (!ready) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2">
-        {[0, 1, 2, 3].map((item) => (
-          <Skeleton key={item} className="h-72 rounded-card bg-surface" />
-        ))}
-      </div>
-    );
+    return <PropertiesSkeleton />;
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col bg-canvas">
       <PageHeader
+        variant="full-bleed"
         eyebrow="Portfolio"
         title="Properties"
-        description="Manage property settings, access instructions, and release conditions across your portfolio."
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setCreateOpen(true)}
-            >
-              <Plus className="size-3.5" aria-hidden />
-              Add property
-            </Button>
-            <Button
-              variant={selectedPropertyId === "all" ? "primary" : "secondary"}
-              size="sm"
-              onClick={() => setSelectedPropertyId("all")}
-            >
-              All properties
-            </Button>
-            <Link
-              href={deskHref("/rooms")}
-              className={buttonStyles({ size: "sm" })}
-            >
-              <BedDouble className="size-3.5" aria-hidden />
-              Rooms
-            </Link>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setCreateOpen(true)}
+            className="text-xs"
+          >
+            <Plus className="size-3.5" aria-hidden />
+            Add property
+          </Button>
         }
       />
 
-      <SearchInput
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search properties…"
-        aria-label="Search properties"
-        className="w-full max-w-sm"
-      />
+      <section
+        aria-label="Portfolio summary and search"
+        className="flex flex-col justify-between gap-2 border-b border-line bg-surface px-6 py-2.5 sm:flex-row sm:items-center sm:px-7"
+      >
+        <p className="text-xs whitespace-nowrap text-muted tabular-nums">
+          {properties.length.toLocaleString()} properties ·{""}
+          {totalRoomsInView.toLocaleString()} rooms total
+        </p>
+        <SearchInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search properties…"
+          aria-label="Search properties"
+          className="w-full sm:w-72"
+          inputClassName="h-8 pl-8 text-base sm:text-xs"
+        />
+      </section>
 
       {properties.length ? (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            {pagination.items.map((property) => {
-              const rooms = data.rooms.filter(
-                (room) => room.propertyId === property.id,
-              );
-              const reservations = data.reservations.filter(
-                (reservation) =>
-                  reservation.propertyId === property.id &&
-                  !["cancelled", "expired"].includes(
-                    reservation.operationalStatus,
-                  ),
-              );
-              const readyRooms = rooms.filter(
-                (room) => room.status === "ready",
-              );
-              const avgRate = rooms.length
-                ? Math.round(
-                    rooms.reduce((sum, room) => sum + room.ratePerNight, 0) /
-                      rooms.length,
-                  )
-                : 0;
-              return (
-                <Card key={property.id} className="overflow-hidden">
-                  <div
-                    className="h-1.5"
-                    style={{ backgroundColor: property.accent }}
-                    aria-hidden
-                  />
-                  <div className="p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">
-                          {property.name}
-                        </h2>
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                          <MapPin className="size-3.5" aria-hidden />
-                          {property.city}, {property.province}
-                        </p>
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
+          <section
+            aria-label="Properties list"
+            className="border-b border-line bg-line"
+          >
+            <div className="grid grid-cols-1 gap-px md:grid-cols-2">
+              {pagination.items.map((property) => {
+                const rooms = data.rooms.filter(
+                  (room) => room.propertyId === property.id,
+                );
+                const reservations = data.reservations.filter(
+                  (reservation) =>
+                    reservation.propertyId === property.id &&
+                    !["cancelled", "expired"].includes(
+                      reservation.operationalStatus,
+                    ),
+                );
+                const readyRooms = rooms.filter(
+                  (room) => room.status === "ready",
+                );
+                const avgRate = rooms.length
+                  ? Math.round(
+                      rooms.reduce((sum, room) => sum + room.ratePerNight, 0) /
+                        rooms.length,
+                    )
+                  : 0;
+
+                const propertyName = property.name?.trim() ?? "";
+                const location = [property.city, property.province]
+                  .map((value) => value?.trim())
+                  .filter(Boolean)
+                  .join(",");
+                const locationAndRooms = [
+                  location,
+                  `${rooms.length.toLocaleString()} rooms`,
+                ]
+                  .filter(Boolean)
+                  .join(" ·");
+                const description = property.description?.trim() ?? "";
+                const amenitiesLine = (property.amenities ?? [])
+                  .slice(0, 4)
+                  .map((item) => item.trim())
+                  .filter(Boolean)
+                  .join(" ·");
+                const managerName = property.managerName?.trim() ?? "";
+                const hoursWindow =
+                  property.releaseConditions?.hoursBeforeArrival;
+
+                return (
+                  <article
+                    key={property.id}
+                    className="flex flex-col justify-between gap-5 bg-surface p-6 sm:p-7"
+                  >
+                    <div className="flex flex-col gap-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1">
+                          <h2
+                            title={propertyName || undefined}
+                            className="truncate font-heading text-xl leading-snug font-normal text-ink"
+                          >
+                            {propertyName || "—"}
+                          </h2>
+                          <p
+                            title={locationAndRooms || undefined}
+                            className="mt-1 truncate text-xs text-muted tabular-nums"
+                          >
+                            {locationAndRooms || "—"}
+                          </p>
+                        </div>
                         <Badge
+                          variant="flat"
                           tone={publicationBadgeTone(
                             property.listingStatus ?? "draft",
                           )}
+                          className="shrink-0"
                         >
                           {publicationBadgeLabel(
                             property.listingStatus ?? "draft",
                           )}
                         </Badge>
-                        <Badge tone="primary">{rooms.length} rooms</Badge>
                       </div>
+
+                      <p
+                        title={description || undefined}
+                        className="line-clamp-2 text-[13px] leading-6 text-muted"
+                      >
+                        {description || "—"}
+                      </p>
+
+                      <div className="grid grid-cols-3 gap-4 border-y border-line py-4">
+                        <div>
+                          <p className="text-xl font-medium text-ink tabular-nums">
+                            {reservations.length.toLocaleString()}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted">
+                            Active bookings
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xl font-medium text-ink tabular-nums">
+                            {readyRooms.length.toLocaleString()}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted">
+                            Rooms ready
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="break-words text-lg font-medium text-ink tabular-nums sm:text-xl">
+                            {formatCurrency(avgRate)}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted">
+                            Avg. nightly
+                          </p>
+                        </div>
+                      </div>
+
+                      <p
+                        title={amenitiesLine || undefined}
+                        className="truncate text-xs text-muted"
+                      >
+                        {amenitiesLine || "—"}
+                      </p>
                     </div>
 
-                    <p className="mt-4 text-xs leading-6 text-muted">
-                      {property.description}
-                    </p>
-
-                    <div className="mt-5 grid grid-cols-3 gap-3 border-y border-line py-4">
-                      <div>
-                        <p className="text-lg font-semibold text-ink">
-                          {reservations.length}
-                        </p>
-                        <p className="text-[11px] text-muted">
-                          Active bookings
-                        </p>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums">
+                        {managerName ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="size-3.5 shrink-0" aria-hidden />
+                            <span
+                              title={managerName}
+                              className="max-w-[160px] truncate"
+                            >
+                              {managerName}
+                            </span>
+                          </span>
+                        ) : null}
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <KeyRound className="size-3.5 shrink-0" aria-hidden />
+                          {property.accessInstructions.length} access steps
+                        </span>
+                        {typeof hoursWindow === "number" &&
+                        Number.isFinite(hoursWindow) ? (
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <ShieldCheck
+                              className="size-3.5 shrink-0"
+                              aria-hidden
+                            />
+                            {hoursWindow}h window
+                          </span>
+                        ) : null}
                       </div>
-                      <div>
-                        <p className="text-lg font-semibold text-ink">
-                          {readyRooms.length}
-                        </p>
-                        <p className="text-[11px] text-muted">Rooms ready</p>
-                      </div>
-                      <div>
-                        <p className="text-lg font-semibold text-ink">
-                          {formatCurrency(avgRate)}
-                        </p>
-                        <p className="text-[11px] text-muted">Avg. nightly</p>
-                      </div>
-                    </div>
 
-                    <div className="mt-4 flex flex-wrap gap-1.5">
-                      {property.amenities.slice(0, 4).map((amenity) => (
-                        <Badge key={amenity} tone="neutral">
-                          {amenity}
-                        </Badge>
-                      ))}
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-muted">
-                      <span className="flex items-center gap-1.5">
-                        <Users className="size-3.5" aria-hidden />
-                        {property.managerName}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <KeyRound className="size-3.5" aria-hidden />
-                        {property.accessInstructions.length} access steps
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <ShieldCheck className="size-3.5" aria-hidden />
-                        {property.releaseConditions.hoursBeforeArrival}h window
-                      </span>
-                    </div>
-
-                    <div className="mt-5 flex flex-wrap gap-2">
                       <Link
                         href={deskHref(`/admin/properties/${property.id}`)}
-                        className={buttonStyles({
-                          variant: "primary",
-                          size: "sm",
-                        })}
+                        className="inline-flex items-center gap-0.5 text-xs font-medium whitespace-nowrap text-ink transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
                       >
-                        <Building2 className="size-3.5" aria-hidden />
                         Manage
+                        <ChevronRight className="size-3.5" aria-hidden />
                       </Link>
                     </div>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+
+              {pagination.items.length % 2 === 1 ? (
+                <div aria-hidden className="hidden bg-canvas md:block" />
+              ) : null}
+            </div>
+          </section>
+
           <Pagination
+            variant="full-bleed"
             page={pagination.page}
             totalPages={pagination.totalPages}
             totalItems={pagination.totalItems}
@@ -276,7 +349,7 @@ export function PropertiesView() {
           />
         </>
       ) : (
-        <Card>
+        <div className="border-b border-line bg-surface px-6 py-10 sm:px-7">
           <DataEmptyState
             hasFilters={Boolean(query.trim()) || selectedPropertyId !== "all"}
             onResetFilters={() => {
@@ -287,7 +360,11 @@ export function PropertiesView() {
             emptyTitle="No properties yet"
             emptyDescription="Create your first property to start managing rooms and bookings."
             emptyAction={
-              <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCreateOpen(true)}
+              >
                 <Plus className="size-3.5" aria-hidden />
                 Add property
               </Button>
@@ -296,7 +373,7 @@ export function PropertiesView() {
             filteredTitle="No properties found"
             filteredDescription="Try another search term or switch the property scope in the header."
           />
-        </Card>
+        </div>
       )}
 
       <PropertyCreateDialog

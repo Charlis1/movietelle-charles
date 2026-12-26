@@ -1,13 +1,23 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { ListErrorState } from "@/components/ui/empty-state";
+import { FilterToolbar } from "@/components/admin/filter-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { DetailList, DetailRow } from "@/components/ui/detail-list";
+import { Drawer } from "@/components/ui/drawer";
+import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { Input, SearchInput } from "@/components/ui/input";
+import { Pagination } from "@/components/ui/pagination";
+import { Skeleton, WorkspaceTableSkeleton } from "@/components/ui/skeleton";
+import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
+import { usePagination } from "@/hooks/use-pagination";
 import { userFacingError } from "@/lib/api-error";
+import { cn } from "@/lib/cn";
+import { formatDate, manilaDateOf } from "@/lib/dates";
 import {
   httpGetPlatformSession,
   httpListMarketplaceListingReviews,
@@ -18,20 +28,38 @@ import {
   type MarketplacePropertyListingReview,
 } from "@/services/http/platform-marketplace-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { ChevronRight, Search, ShieldCheck } from "lucide-react";
+import { useMemo, useState } from "react";
 
 type ListingTab = "pending" | "approved" | "rejected";
 type ReviewScope = "hosts" | "properties";
+
+const statusTabs = [
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+];
+
+function formatSubmittedAt(value: string | null | undefined): string {
+  if (!value) {
+    return "—";
+  }
+  const isoDate = manilaDateOf(value);
+  return isoDate ? formatDate(isoDate) : "—";
+}
 
 export function PlatformListingsView() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ListingTab>("pending");
   const [scope, setScope] = useState<ReviewScope>("properties");
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeReview, setActiveReview] = useState<{
     id: string;
     listingStatus: "approved" | "rejected";
   } | null>(null);
+
   const sessionQuery = useQuery({
     queryKey: ["platform-session"],
     queryFn: httpGetPlatformSession,
@@ -85,6 +113,7 @@ export function PlatformListingsView() {
         delete next[variables.id];
         return next;
       });
+      setSelectedId(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["platform-listings"] }),
         queryClient.invalidateQueries({ queryKey: ["property-publication"] }),
@@ -111,167 +140,461 @@ export function PlatformListingsView() {
     },
   });
 
+  const filteredProperties = useMemo(() => {
+    const rows = propertyListingsQuery.data ?? [];
+    const term = query.trim().toLowerCase();
+    if (!term) {
+      return rows;
+    }
+    return rows.filter((listing) =>
+      [
+        listing.propertyName,
+        listing.hostName,
+        listing.hostSlug,
+        listing.city,
+        listing.listingReviewNote ?? "",
+      ].some((value) => value.toLowerCase().includes(term)),
+    );
+  }, [propertyListingsQuery.data, query]);
+
+  const filteredHosts = useMemo(() => {
+    const rows = hostListingsQuery.data ?? [];
+    const term = query.trim().toLowerCase();
+    if (!term) {
+      return rows;
+    }
+    return rows.filter((listing) =>
+      [listing.name, listing.slug, listing.tagline ?? ""].some((value) =>
+        value.toLowerCase().includes(term),
+      ),
+    );
+  }, [hostListingsQuery.data, query]);
+
+  const propertyPagination = usePagination(filteredProperties, {
+    resetKey: `properties|${tab}|${query}`,
+  });
+  const hostPagination = usePagination(filteredHosts, {
+    resetKey: `hosts|${tab}|${query}`,
+  });
+
+  const selectedProperty = useMemo(
+    () =>
+      scope === "properties" && selectedId
+        ? (propertyListingsQuery.data ?? []).find(
+            (item) => item.propertyId === selectedId,
+          )
+        : undefined,
+    [propertyListingsQuery.data, scope, selectedId],
+  );
+  const selectedHost = useMemo(
+    () =>
+      scope === "hosts" && selectedId
+        ? (hostListingsQuery.data ?? []).find(
+            (item) => item.organizationId === selectedId,
+          )
+        : undefined,
+    [hostListingsQuery.data, scope, selectedId],
+  );
+
   if (sessionQuery.isPending) {
-    return <PageSkeleton />;
+    return (
+      <WorkspaceTableSkeleton label="Loading marketplace listing reviews" />
+    );
   }
 
   if (!sessionQuery.data?.platformAdmin) {
     return (
-      <div className="rounded-card border border-line bg-surface p-6 text-sm text-muted">
-        Platform administrator access is required. Set{" "}
-        <code className="text-xs">PLATFORM_ADMIN_USER_IDS</code> on the API for
-        your Neon Auth user id.
+      <div className="flex flex-1 flex-col bg-canvas">
+        <PageHeader
+          variant="full-bleed"
+          eyebrow="Platform"
+          title="Marketplace listing reviews"
+        />
+        <div className="border-b border-line bg-surface px-6 py-8 text-sm text-muted sm:px-7">
+          Platform administrator access is required. Set{""}
+          <code className="font-mono text-xs text-ink">
+            PLATFORM_ADMIN_USER_IDS
+          </code>
+          {""}
+          on the API for your Neon Auth user id.
+        </div>
       </div>
     );
   }
 
+  const activeRowsCount =
+    scope === "properties" ? filteredProperties.length : filteredHosts.length;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col bg-canvas">
       <PageHeader
+        variant="full-bleed"
         eyebrow="Platform"
         title="Marketplace listing reviews"
-        description="Approve hosts and individual properties before they appear on Explore, search, and booking."
       />
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["properties", "Properties"],
-            ["hosts", "Host workspaces"],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            type="button"
-            size="sm"
-            variant={scope === value ? "primary" : "secondary"}
-            onClick={() => setScope(value)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <section
+        aria-label="Review queue switcher and search"
+        className="flex flex-col justify-between gap-2 border-b border-line bg-surface px-6 py-2.5 sm:px-7 lg:flex-row lg:items-center"
+      >
+        <fieldset
+          aria-label="Review queue type"
+          className="inline-flex self-start divide-x divide-line overflow-hidden rounded-control border border-line"
+        >
+          {(
+            [
+              ["properties", "Properties"],
+              ["hosts", "Host workspaces"],
+            ] as const
+          ).map(([value, label]) => {
+            const active = scope === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setScope(value);
+                  setSelectedId(null);
+                }}
+                className={cn(
+                  "inline-flex h-8 cursor-pointer items-center px-3.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45",
+                  active
+                    ? "bg-canvas font-medium text-ink"
+                    : "bg-surface text-muted hover:text-ink",
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </fieldset>
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["pending", "Pending"],
-            ["approved", "Approved"],
-            ["rejected", "Rejected"],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            type="button"
-            size="sm"
-            variant={tab === value ? "primary" : "secondary"}
-            onClick={() => setTab(value)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+        <SearchInput
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search properties, hosts…"
+          aria-label="Search properties or hosts"
+          className="w-full lg:w-72"
+          inputClassName="h-8 pl-8 text-base sm:text-xs"
+        />
+      </section>
+
+      <FilterToolbar
+        tabListLabel="Moderation status"
+        value={tab}
+        onChange={(next) => {
+          setTab(next as ListingTab);
+          setSelectedId(null);
+        }}
+        tabs={statusTabs}
+      />
 
       {listingsQuery.isPending ? (
-        <PageSkeleton contentClassName="h-64" />
-      ) : null}
+        <div className="divide-y divide-line border-b border-line bg-surface">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between gap-4 px-6 py-4 sm:px-7"
+            >
+              <Skeleton className="h-4 w-48 rounded-control" />
+              <Skeleton className="h-4 w-32 rounded-control" />
+              <Skeleton className="h-4 w-16 rounded-control" />
+            </div>
+          ))}
+        </div>
+      ) : listingsQuery.isError ? (
+        <div className="border-b border-line bg-surface px-6 py-8 sm:px-7">
+          <ListErrorState
+            title="Unable to load listings"
+            error={listingsQuery.error}
+            onRetry={() => void listingsQuery.refetch()}
+          />
+        </div>
+      ) : activeRowsCount > 0 ? (
+        scope === "properties" ? (
+          <>
+            <Table variant="full-bleed" className="min-w-[820px]">
+              <Thead>
+                <tr>
+                  <Th>Property</Th>
+                  <Th>Host workspace</Th>
+                  <Th>Submitted</Th>
+                  <Th>Moderation note</Th>
+                  <Th className="text-right">Action</Th>
+                </tr>
+              </Thead>
+              <Tbody>
+                {propertyPagination.items.map((listing) => {
+                  const propertyName = listing.propertyName?.trim() ?? "";
+                  const propertyMeta = [
+                    listing.city?.trim(),
+                    `${listing.inventory.roomTypeCount} room types`,
+                    `${listing.inventory.roomCount} rooms`,
+                  ]
+                    .filter(Boolean)
+                    .join(" ·");
+                  const hostName = listing.hostName?.trim() ?? "";
+                  const hostSlug = listing.hostSlug?.trim() ?? "";
+                  const noteText = listing.listingReviewNote?.trim() ?? "";
+                  const hasIssues = !listing.readiness.ready;
 
-      {listingsQuery.isError ? (
-        <ListErrorState
-          title="Unable to load listings"
-          error={listingsQuery.error}
-          onRetry={() => void listingsQuery.refetch()}
+                  return (
+                    <Tr key={listing.propertyId}>
+                      <Td>
+                        <p
+                          title={propertyName || undefined}
+                          className="max-w-[260px] truncate text-[13px] font-medium text-ink"
+                        >
+                          {propertyName || "—"}
+                        </p>
+                        <p
+                          title={propertyMeta || undefined}
+                          className="mt-0.5 max-w-[260px] truncate text-[11px] text-muted tabular-nums"
+                        >
+                          {propertyMeta || "—"}
+                        </p>
+                      </Td>
+                      <Td>
+                        <p
+                          title={hostName || undefined}
+                          className="max-w-[240px] truncate text-[13px] text-ink"
+                        >
+                          {hostName || "—"}
+                        </p>
+                        <p
+                          title={hostSlug ? `@${hostSlug}` : undefined}
+                          className="mt-0.5 max-w-[240px] truncate font-mono text-[11px] text-muted"
+                        >
+                          {hostSlug ? `@${hostSlug}` : "—"}
+                        </p>
+                      </Td>
+                      <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">
+                        {formatSubmittedAt(listing.submittedAt)}
+                      </Td>
+                      <Td>
+                        {noteText ? (
+                          <p
+                            title={noteText}
+                            className="max-w-[260px] truncate text-[13px] text-ink"
+                          >
+                            {noteText}
+                          </p>
+                        ) : hasIssues ? (
+                          <p
+                            title={listing.readiness.issues.join(" ·")}
+                            className="max-w-[260px] truncate text-[13px] text-warning tabular-nums"
+                          >
+                            {listing.readiness.issues.length} readiness{""}
+                            {listing.readiness.issues.length === 1
+                              ? "issue"
+                              : "issues"}
+                          </p>
+                        ) : (
+                          <span className="text-[13px] text-muted">—</span>
+                        )}
+                      </Td>
+                      <Td className="text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(listing.propertyId)}
+                          className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+                        >
+                          Inspect
+                          <ChevronRight className="size-3.5" aria-hidden />
+                        </button>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </Tbody>
+            </Table>
+            <Pagination
+              variant="full-bleed"
+              page={propertyPagination.page}
+              totalPages={propertyPagination.totalPages}
+              totalItems={propertyPagination.totalItems}
+              pageSize={propertyPagination.pageSize}
+              rangeStart={propertyPagination.rangeStart}
+              rangeEnd={propertyPagination.rangeEnd}
+              onPageChange={propertyPagination.setPage}
+              onPageSizeChange={propertyPagination.setPageSize}
+              label="Property listing reviews pagination"
+            />
+          </>
+        ) : (
+          <>
+            <Table variant="full-bleed" className="min-w-[820px]">
+              <Thead>
+                <tr>
+                  <Th>Host workspace</Th>
+                  <Th>Tagline</Th>
+                  <Th>Submitted</Th>
+                  <Th>Status</Th>
+                  <Th className="text-right">Action</Th>
+                </tr>
+              </Thead>
+              <Tbody>
+                {hostPagination.items.map((listing) => {
+                  const hostName = listing.name?.trim() ?? "";
+                  const hostSlug = listing.slug?.trim() ?? "";
+                  const tagline = listing.tagline?.trim() ?? "";
+
+                  return (
+                    <Tr key={listing.organizationId}>
+                      <Td>
+                        <p
+                          title={hostName || undefined}
+                          className="max-w-[260px] truncate text-[13px] font-medium text-ink"
+                        >
+                          {hostName || "—"}
+                        </p>
+                        <p
+                          title={hostSlug ? `@${hostSlug}` : undefined}
+                          className="mt-0.5 max-w-[260px] truncate font-mono text-[11px] text-muted"
+                        >
+                          {hostSlug ? `@${hostSlug}` : "—"}
+                        </p>
+                      </Td>
+                      <Td>
+                        <p
+                          title={tagline || undefined}
+                          className="max-w-[280px] truncate text-[13px] text-muted"
+                        >
+                          {tagline || "—"}
+                        </p>
+                      </Td>
+                      <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">
+                        {formatSubmittedAt(listing.submittedAt)}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        <StatusBadge
+                          status={listing.listingStatus}
+                          variant="flat"
+                        />
+                      </Td>
+                      <Td className="text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(listing.organizationId)}
+                          className="inline-flex cursor-pointer items-center gap-0.5 text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+                        >
+                          Inspect
+                          <ChevronRight className="size-3.5" aria-hidden />
+                        </button>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </Tbody>
+            </Table>
+            <Pagination
+              variant="full-bleed"
+              page={hostPagination.page}
+              totalPages={hostPagination.totalPages}
+              totalItems={hostPagination.totalItems}
+              pageSize={hostPagination.pageSize}
+              rangeStart={hostPagination.rangeStart}
+              rangeEnd={hostPagination.rangeEnd}
+              onPageChange={hostPagination.setPage}
+              onPageSizeChange={hostPagination.setPageSize}
+              label="Host listing reviews pagination"
+            />
+          </>
+        )
+      ) : (
+        <div className="border-b border-line bg-surface px-6 py-10 sm:px-7">
+          <DataEmptyState
+            hasFilters={Boolean(query.trim())}
+            onResetFilters={() => setQuery("")}
+            emptyIcon={<ShieldCheck className="size-4" aria-hidden />}
+            emptyTitle={`No ${tab} ${scope === "hosts" ? "host" : "property"} listings`}
+            emptyDescription="Submitted listings awaiting moderation or completed reviews will appear here."
+            filteredIcon={<Search className="size-4" aria-hidden />}
+            filteredTitle="No matching listings"
+            filteredDescription="Try a different property, host name, or slug."
+          />
+        </div>
+      )}
+
+      {selectedProperty ? (
+        <PropertyReviewDrawer
+          listing={selectedProperty}
+          note={notes[selectedProperty.propertyId] ?? ""}
+          onNoteChange={(value) =>
+            setNotes((current) => ({
+              ...current,
+              [selectedProperty.propertyId]: value,
+            }))
+          }
+          pending={reviewMutation.isPending}
+          activeAction={
+            activeReview?.id === selectedProperty.propertyId
+              ? activeReview.listingStatus
+              : null
+          }
+          showReviewActions={tab === "pending"}
+          onApprove={() =>
+            reviewMutation.mutate({
+              id: selectedProperty.propertyId,
+              scope: "properties",
+              listingStatus: "approved",
+              label: selectedProperty.propertyName,
+            })
+          }
+          onReject={() =>
+            reviewMutation.mutate({
+              id: selectedProperty.propertyId,
+              scope: "properties",
+              listingStatus: "rejected",
+              label: selectedProperty.propertyName,
+            })
+          }
+          onClose={() => setSelectedId(null)}
         />
       ) : null}
 
-      {listingsQuery.isSuccess && listingsQuery.data.length === 0 ? (
-        <p className="text-sm text-muted">
-          No {tab} {scope === "hosts" ? "host" : "property"} listings.
-        </p>
-      ) : null}
-
-      {listingsQuery.isSuccess && listingsQuery.data.length > 0 ? (
-        <ul className="flex flex-col gap-4">
-          {scope === "hosts"
-            ? (hostListingsQuery.data ?? []).map((listing) => (
-                <HostListingReviewCard
-                  key={listing.organizationId}
-                  listing={listing}
-                  note={notes[listing.organizationId] ?? ""}
-                  onNoteChange={(value) =>
-                    setNotes((current) => ({
-                      ...current,
-                      [listing.organizationId]: value,
-                    }))
-                  }
-                  pending={reviewMutation.isPending}
-                  activeAction={
-                    activeReview?.id === listing.organizationId
-                      ? activeReview.listingStatus
-                      : null
-                  }
-                  showReviewActions={tab === "pending"}
-                  onApprove={() =>
-                    reviewMutation.mutate({
-                      id: listing.organizationId,
-                      scope: "hosts",
-                      listingStatus: "approved",
-                      label: listing.name,
-                    })
-                  }
-                  onReject={() =>
-                    reviewMutation.mutate({
-                      id: listing.organizationId,
-                      scope: "hosts",
-                      listingStatus: "rejected",
-                      label: listing.name,
-                    })
-                  }
-                />
-              ))
-            : (propertyListingsQuery.data ?? []).map((listing) => (
-                <PropertyListingReviewCard
-                  key={listing.propertyId}
-                  listing={listing}
-                  note={notes[listing.propertyId] ?? ""}
-                  onNoteChange={(value) =>
-                    setNotes((current) => ({
-                      ...current,
-                      [listing.propertyId]: value,
-                    }))
-                  }
-                  pending={reviewMutation.isPending}
-                  activeAction={
-                    activeReview?.id === listing.propertyId
-                      ? activeReview.listingStatus
-                      : null
-                  }
-                  showReviewActions={tab === "pending"}
-                  onApprove={() =>
-                    reviewMutation.mutate({
-                      id: listing.propertyId,
-                      scope: "properties",
-                      listingStatus: "approved",
-                      label: listing.propertyName,
-                    })
-                  }
-                  onReject={() =>
-                    reviewMutation.mutate({
-                      id: listing.propertyId,
-                      scope: "properties",
-                      listingStatus: "rejected",
-                      label: listing.propertyName,
-                    })
-                  }
-                />
-              ))}
-        </ul>
+      {selectedHost ? (
+        <HostReviewDrawer
+          listing={selectedHost}
+          note={notes[selectedHost.organizationId] ?? ""}
+          onNoteChange={(value) =>
+            setNotes((current) => ({
+              ...current,
+              [selectedHost.organizationId]: value,
+            }))
+          }
+          pending={reviewMutation.isPending}
+          activeAction={
+            activeReview?.id === selectedHost.organizationId
+              ? activeReview.listingStatus
+              : null
+          }
+          showReviewActions={tab === "pending"}
+          onApprove={() =>
+            reviewMutation.mutate({
+              id: selectedHost.organizationId,
+              scope: "hosts",
+              listingStatus: "approved",
+              label: selectedHost.name,
+            })
+          }
+          onReject={() =>
+            reviewMutation.mutate({
+              id: selectedHost.organizationId,
+              scope: "hosts",
+              listingStatus: "rejected",
+              label: selectedHost.name,
+            })
+          }
+          onClose={() => setSelectedId(null)}
+        />
       ) : null}
     </div>
   );
 }
 
-function HostListingReviewCard({
+function PropertyReviewDrawer({
   listing,
   note,
   onNoteChange,
@@ -280,82 +603,7 @@ function HostListingReviewCard({
   showReviewActions,
   onApprove,
   onReject,
-}: {
-  listing: MarketplaceListingReview;
-  note: string;
-  onNoteChange: (value: string) => void;
-  pending: boolean;
-  activeAction: "approved" | "rejected" | null;
-  showReviewActions: boolean;
-  onApprove: () => void;
-  onReject: () => void;
-}) {
-  return (
-    <li className="rounded-card border border-line bg-surface p-5 shadow-subtle">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">{listing.name}</h2>
-          <p className="font-mono text-xs text-muted">@{listing.slug}</p>
-          {listing.tagline ? (
-            <p className="mt-2 text-sm text-muted">{listing.tagline}</p>
-          ) : null}
-        </div>
-      </div>
-      {showReviewActions ? (
-        <>
-          <Field
-            label="Review note (shown on reject)"
-            htmlFor={`note-${listing.organizationId}`}
-            className="mt-4"
-          >
-            <Input
-              id={`note-${listing.organizationId}`}
-              value={note}
-              onChange={(event) => onNoteChange(event.target.value)}
-              placeholder="Optional feedback for the host"
-            />
-          </Field>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button
-              type="button"
-              loading={activeAction === "approved"}
-              disabled={pending}
-              onClick={onApprove}
-            >
-              Approve listing
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              loading={activeAction === "rejected"}
-              disabled={pending}
-              onClick={onReject}
-            >
-              Reject
-            </Button>
-          </div>
-        </>
-      ) : (
-        <p className="mt-4 text-xs text-muted">
-          Status: {listing.listingStatus}
-          {listing.submittedAt
-            ? ` · submitted ${new Date(listing.submittedAt).toLocaleDateString()}`
-            : null}
-        </p>
-      )}
-    </li>
-  );
-}
-
-function PropertyListingReviewCard({
-  listing,
-  note,
-  onNoteChange,
-  pending,
-  activeAction,
-  showReviewActions,
-  onApprove,
-  onReject,
+  onClose,
 }: {
   listing: MarketplacePropertyListingReview;
   note: string;
@@ -365,76 +613,219 @@ function PropertyListingReviewCard({
   showReviewActions: boolean;
   onApprove: () => void;
   onReject: () => void;
+  onClose: () => void;
 }) {
+  const [confirmReject, setConfirmReject] = useState(false);
+
   return (
-    <li className="rounded-card border border-line bg-surface p-5 shadow-subtle">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">
-            {listing.propertyName}
-          </h2>
-          <p className="mt-1 text-xs text-muted">
-            {listing.hostName} · @{listing.hostSlug}
-            {listing.city ? ` · ${listing.city}` : ""}
-          </p>
-          <p className="mt-2 text-sm text-muted">
-            {listing.inventory.roomTypeCount} room types ·{" "}
-            {listing.inventory.roomCount} rooms
-          </p>
+    <>
+      <Drawer
+        open
+        onClose={onClose}
+        title={listing.propertyName}
+        description={`${listing.hostName} · @${listing.hostSlug}`}
+        footer={
+          showReviewActions ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={activeAction === "rejected"}
+                disabled={pending}
+                onClick={() => setConfirmReject(true)}
+              >
+                Reject
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={activeAction === "approved"}
+                disabled={pending}
+                onClick={onApprove}
+              >
+                Approve property
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        <div className="space-y-5">
+          <div className="flex items-center gap-2">
+            <StatusBadge status={listing.listingStatus} variant="flat" />
+          </div>
+
+          <section className="rounded-control border border-line bg-canvas/40 p-4">
+            <DetailList>
+              <DetailRow label="Property" value={listing.propertyName} />
+              <DetailRow
+                label="Host workspace"
+                value={`${listing.hostName} (@${listing.hostSlug})`}
+              />
+              <DetailRow label="City" value={listing.city || "—"} />
+              <DetailRow
+                label="Inventory"
+                value={`${listing.inventory.roomTypeCount} room types · ${listing.inventory.roomCount} rooms`}
+              />
+              <DetailRow
+                label="Submitted"
+                value={formatSubmittedAt(listing.submittedAt)}
+              />
+            </DetailList>
+          </section>
+
           {!listing.readiness.ready ? (
-            <ul className="mt-2 list-inside list-disc text-xs text-muted">
-              {listing.readiness.issues.slice(0, 4).map((issue) => (
-                <li key={issue}>{issue}</li>
-              ))}
-            </ul>
+            <section className="rounded-control border border-line bg-canvas/40 p-4">
+              <p className="mb-2 text-xs font-semibold text-ink">
+                Readiness issues
+              </p>
+              <ul className="list-inside list-disc space-y-1 text-xs text-muted">
+                {listing.readiness.issues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {showReviewActions ? (
+            <Field
+              label="Review note (shown on reject)"
+              htmlFor={`property-note-${listing.propertyId}`}
+            >
+              <Input
+                id={`property-note-${listing.propertyId}`}
+                value={note}
+                onChange={(event) => onNoteChange(event.target.value)}
+                placeholder="Optional feedback for the host"
+              />
+            </Field>
           ) : null}
         </div>
-      </div>
-      {showReviewActions ? (
-        <>
-          <Field
-            label="Review note (shown on reject)"
-            htmlFor={`property-note-${listing.propertyId}`}
-            className="mt-4"
-          >
-            <Input
-              id={`property-note-${listing.propertyId}`}
-              value={note}
-              onChange={(event) => onNoteChange(event.target.value)}
-              placeholder="Optional feedback for the host"
-            />
-          </Field>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button
-              type="button"
-              loading={activeAction === "approved"}
-              disabled={pending}
-              onClick={onApprove}
-            >
-              Approve property
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              loading={activeAction === "rejected"}
-              disabled={pending}
-              onClick={onReject}
-            >
-              Reject
-            </Button>
+      </Drawer>
+      <ConfirmationDialog
+        open={confirmReject}
+        onClose={() => {
+          if (!pending) setConfirmReject(false);
+        }}
+        onConfirm={() => {
+          setConfirmReject(false);
+          onReject();
+        }}
+        title="Reject property listing?"
+        description={`Reject"${listing.propertyName}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
+        confirmLabel="Reject property"
+        tone="danger"
+        loading={pending && activeAction === "rejected"}
+      />
+    </>
+  );
+}
+
+function HostReviewDrawer({
+  listing,
+  note,
+  onNoteChange,
+  pending,
+  activeAction,
+  showReviewActions,
+  onApprove,
+  onReject,
+  onClose,
+}: {
+  listing: MarketplaceListingReview;
+  note: string;
+  onNoteChange: (value: string) => void;
+  pending: boolean;
+  activeAction: "approved" | "rejected" | null;
+  showReviewActions: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+  onClose: () => void;
+}) {
+  const [confirmReject, setConfirmReject] = useState(false);
+
+  return (
+    <>
+      <Drawer
+        open
+        onClose={onClose}
+        title={listing.name}
+        description={`@${listing.slug}`}
+        footer={
+          showReviewActions ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={activeAction === "rejected"}
+                disabled={pending}
+                onClick={() => setConfirmReject(true)}
+              >
+                Reject
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={activeAction === "approved"}
+                disabled={pending}
+                onClick={onApprove}
+              >
+                Approve listing
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        <div className="space-y-5">
+          <div className="flex items-center gap-2">
+            <StatusBadge status={listing.listingStatus} variant="flat" />
           </div>
-        </>
-      ) : (
-        <p className="mt-4 text-xs text-muted">
-          Status: {listing.listingStatus}
-          {listing.submittedAt
-            ? ` · submitted ${new Date(listing.submittedAt).toLocaleDateString()}`
-            : null}
-          {listing.listingReviewNote
-            ? ` · note: ${listing.listingReviewNote}`
-            : null}
-        </p>
-      )}
-    </li>
+
+          <section className="rounded-control border border-line bg-canvas/40 p-4">
+            <DetailList>
+              <DetailRow label="Host workspace" value={listing.name} />
+              <DetailRow label="Slug" value={`@${listing.slug}`} />
+              <DetailRow label="Tagline" value={listing.tagline || "—"} />
+              <DetailRow
+                label="Submitted"
+                value={formatSubmittedAt(listing.submittedAt)}
+              />
+            </DetailList>
+          </section>
+
+          {showReviewActions ? (
+            <Field
+              label="Review note (shown on reject)"
+              htmlFor={`note-${listing.organizationId}`}
+            >
+              <Input
+                id={`note-${listing.organizationId}`}
+                value={note}
+                onChange={(event) => onNoteChange(event.target.value)}
+                placeholder="Optional feedback for the host"
+              />
+            </Field>
+          ) : null}
+        </div>
+      </Drawer>
+      <ConfirmationDialog
+        open={confirmReject}
+        onClose={() => {
+          if (!pending) setConfirmReject(false);
+        }}
+        onConfirm={() => {
+          setConfirmReject(false);
+          onReject();
+        }}
+        title="Reject host listing?"
+        description={`Reject"${listing.name}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
+        confirmLabel="Reject listing"
+        tone="danger"
+        loading={pending && activeAction === "rejected"}
+      />
+    </>
   );
 }
