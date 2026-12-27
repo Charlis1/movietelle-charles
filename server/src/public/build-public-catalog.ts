@@ -174,10 +174,7 @@ export async function buildPublicCatalog(
   });
 
   const settingsPayload = settingsRows.rows[0]?.payload;
-  next.settings = mergeWorkspaceSettings(settingsPayload) as unknown as Record<
-    string,
-    unknown
-  >;
+  next.settings = mergeWorkspaceSettings(settingsPayload);
 
   return next;
 }
@@ -194,33 +191,35 @@ export async function buildMarketplaceCatalog(): Promise<AppData> {
     `SELECT id FROM organizations ORDER BY slug`,
   );
   const merged = emptyCatalog();
-  merged.settings = mergeWorkspaceSettings(undefined) as unknown as Record<
-    string,
-    unknown
-  >;
+  merged.settings = mergeWorkspaceSettings(undefined);
   const seen = new Set<string>();
+  const collections = [
+    "properties",
+    "roomTypes",
+    "rooms",
+    "roomBlocks",
+    "reservations",
+    "bookingHolds",
+  ] as const;
+  type CollectionKey = (typeof collections)[number];
+  const mergeCollection = <K extends CollectionKey>(
+    key: K,
+    catalog: AppData,
+  ) => {
+    const target = merged[key];
+    for (const entry of catalog[key]) {
+      const dedupeKey = `${key}:${entry.id}`;
+      if (seen.has(dedupeKey)) {
+        continue;
+      }
+      seen.add(dedupeKey);
+      target.push(entry);
+    }
+  };
   for (const row of orgs.rows) {
     const catalog = await buildPublicCatalog(row.id);
-    const collections: Array<keyof AppData> = [
-      "properties",
-      "roomTypes",
-      "rooms",
-      "roomBlocks",
-      "reservations",
-      "bookingHolds",
-    ];
     for (const key of collections) {
-      const target = merged[key] as unknown as Array<Record<string, unknown>>;
-      for (const entry of catalog[key] as unknown as Array<
-        Record<string, unknown>
-      >) {
-        const dedupeKey = `${key}:${String(entry.id ?? "")}`;
-        if (seen.has(dedupeKey)) {
-          continue;
-        }
-        seen.add(dedupeKey);
-        target.push(entry);
-      }
+      mergeCollection(key, catalog);
     }
   }
   return merged;

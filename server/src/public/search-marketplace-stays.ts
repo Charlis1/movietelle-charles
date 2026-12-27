@@ -107,11 +107,7 @@ export async function searchMarketplaceStays(input: {
   for (const host of hosts) {
     const snapshot = await buildAppSnapshot(host.id);
     const properties = snapshot.properties
-      .filter((row) =>
-        isPropertyVisibleOnMarketplace(
-          row as unknown as Record<string, unknown>,
-        ),
-      )
+      .filter((row) => isPropertyVisibleOnMarketplace(row))
       .map(asProperty)
       .filter((entry): entry is CatalogProperty => entry !== null);
     if (!properties.length) {

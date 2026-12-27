@@ -2,8 +2,15 @@ export type ListingStatus = "pending" | "approved" | "rejected";
 
 export type PropertyListingStatus = ListingStatus | "draft";
 
+/** Minimal shape the listing-status readers need from a payload/object. */
+export interface ListingPayloadLike {
+  readonly listingStatus?: unknown;
+  readonly listed?: unknown;
+  readonly [key: string]: unknown;
+}
+
 export function listingStatusFromPayload(
-  payload: Record<string, unknown>,
+  payload: ListingPayloadLike,
 ): ListingStatus {
   const raw = payload.listingStatus;
   if (raw === "pending" || raw === "approved" || raw === "rejected") {
@@ -15,9 +22,7 @@ export function listingStatusFromPayload(
   return "approved";
 }
 
-export function isVisibleOnMarketplace(
-  payload: Record<string, unknown>,
-): boolean {
+export function isVisibleOnMarketplace(payload: ListingPayloadLike): boolean {
   return listingStatusFromPayload(payload) === "approved";
 }
 
@@ -34,7 +39,7 @@ export function marketplaceListingSqlClause(alias = "o"): string {
 
 /** Properties never inherit org legacy auto-approve; missing status is draft. */
 export function propertyListingStatusFromPayload(
-  payload: Record<string, unknown>,
+  payload: ListingPayloadLike,
 ): PropertyListingStatus {
   const raw = payload.listingStatus;
   if (raw === "pending" || raw === "approved" || raw === "rejected") {
@@ -44,7 +49,7 @@ export function propertyListingStatusFromPayload(
 }
 
 export function isPropertyVisibleOnMarketplace(
-  payload: Record<string, unknown>,
+  payload: ListingPayloadLike,
 ): boolean {
   return propertyListingStatusFromPayload(payload) === "approved";
 }

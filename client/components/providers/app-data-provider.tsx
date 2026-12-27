@@ -122,11 +122,15 @@ function readCheckoutSession(): CheckoutSession | null {
     if (!raw) {
       return null;
     }
-    const parsed = JSON.parse(raw) as Partial<CheckoutSession> | null;
-    if (!parsed?.attempt?.id || !parsed?.hold?.id) {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") {
       return null;
     }
-    return { attempt: parsed.attempt, hold: parsed.hold };
+    const session = parsed as Partial<CheckoutSession>;
+    if (!session.attempt?.id || !session.hold?.id) {
+      return null;
+    }
+    return { attempt: session.attempt, hold: session.hold };
   } catch {
     return null;
   }

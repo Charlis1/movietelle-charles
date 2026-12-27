@@ -181,7 +181,11 @@ export function RegistrationWizard({ token }: { token: string }) {
       try {
         const raw = window.localStorage.getItem(draftKey(normalizedToken));
         if (raw) {
-          const parsed = JSON.parse(raw) as Partial<RegistrationFormValues> & {
+          const parsedJson: unknown = JSON.parse(raw);
+          if (!parsedJson || typeof parsedJson !== "object") {
+            throw new Error("Draft is not an object");
+          }
+          const parsed = parsedJson as Partial<RegistrationFormValues> & {
             step?: number;
             values?: Partial<RegistrationFormValues>;
           };

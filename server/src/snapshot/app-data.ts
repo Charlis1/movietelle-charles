@@ -1,6 +1,6 @@
-export interface Identified {
+export type Identified = {
   id: string;
-}
+};
 
 export interface AppData {
   properties: Identified[];
