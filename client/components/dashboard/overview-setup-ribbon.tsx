@@ -85,14 +85,12 @@ export function OverviewSetupRibbon() {
   const isRejected = listingStatus === "rejected";
   const orgListingPending = listingStatus === "pending";
 
-  // Derive step completion flags once so X / 4 and every row stay in sync.
   const step1Done = hasProperty;
   const step2Done = step1Done && hasRooms;
   const step3Approved =
     step2Done &&
     listingStatus === "approved" &&
     (approvedProperties > 0 || marketplaceListed);
-  // Require rooms.length > 0 before Step 03 can be marked submitted / in review.
   const step3InReview =
     step2Done && !step3Approved && (pendingProperties > 0 || orgListingPending);
   const step4Done = step3Approved;

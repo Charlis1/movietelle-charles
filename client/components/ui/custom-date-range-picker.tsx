@@ -161,7 +161,6 @@ export function CustomDateRangePicker({
     return list;
   }, [viewMonth, viewYear]);
 
-  // Compute effective preview range (starts with no tiles selected on open)
   let previewStart = draftStart ?? "";
   let previewEnd = draftEnd ?? "";
   if (dragAnchor && hoverDate && hoverDate !== dragAnchor) {

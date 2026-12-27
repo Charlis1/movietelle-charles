@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 const FAQS = [
   {
     q: "When do I get my door PIN?",
-    a: "Automatically on check-in day once your self-registration is verified and housekeeping clears the suite.",
+    a: "Once your self-registration is verified and the host releases access for your stay, the entry instructions appear on your booking page.",
   },
   {
     q: "Can I book with a deposit?",
@@ -14,15 +14,15 @@ const FAQS = [
   },
   {
     q: "Is late-night check-in supported?",
-    a: "Yes—all residences support 24/7 contactless smart-lock entry with no front-desk curfew.",
+    a: "Yes—after access is released, entry instructions are on your booking page, so arrival isn't tied to a front desk's hours.",
   },
   {
     q: "What is included in Cinema Suites?",
-    a: 'Calibrated 65" 4K display, surround soundbar, blackout drapery, and 150–300 Mbps fiber Wi-Fi.',
+    a: "A large cinema screen, blackout curtains, and self check-in access. Each suite's listing shows its capacity and amenities.",
   },
   {
     q: "Are hosts verified?",
-    a: "Every property is reviewed for real photography, smart-lock readiness, and an active local desk contact.",
+    a: "Every host listing is reviewed by Movietelle before it can take bookings.",
   },
 ] as const;
 

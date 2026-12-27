@@ -101,11 +101,11 @@ client/
 
 ```text
 server/
-├── neon.ts                      # Neon IaC (postgres, auth, functions, storage, …)
+├── neon.ts                      # Neon IaC (postgres, auth, storage, realtime)
 ├── migrations/                  # SQL migrations (guest core schema, registrations)
 ├── src/routes/                  # Guest, snapshot, staff, admin lists, admin CRUD
 ├── src/admin/                   # Paginated list queries, stay patch merge
-├── src/middleware/admin-auth.ts # Optional Bearer JWT verification (Neon Auth JWKS)
+├── src/middleware/admin-auth.ts # Bearer JWT verification (Neon Auth JWKS)
 └── src/neon-services.ts         # Service smoke helpers used by GET /api/neon/smoke
 ```
 
@@ -114,11 +114,11 @@ Components. The public booking website uses one `PublicShell`, the guest portal
 uses `GuestShell`, and staff routes use `AdminShell`. `PageHeader` is the shared
 heading for staff views.
 
-All reusable UI components (buttons, inputs, dialogs, drawers, tables, tabs,
+Reusable UI primitives (buttons, inputs, dialogs, drawers, tables, tabs,
 badges, toasts, tooltips, form controls, `StatCard`/`StatCardGroup`,
-`DataEmptyState`, `ListErrorState`, and `Skeleton`/`PageSkeleton`) are built from
-scratch. Use `buttonStyles` from `components/ui/button.tsx` for link buttons. No
-shadcn/ui, Material UI, Ant Design, Chakra, Mantine, or DaisyUI is used.
+`DataEmptyState`, `ListErrorState`, and `Skeleton`/`PageSkeleton`) live in
+`components/ui/`. Use `buttonStyles` from `components/ui/button.tsx` for link
+buttons.
 
 ## Design system
 

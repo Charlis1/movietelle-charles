@@ -106,7 +106,7 @@ export function SpacesCarouselSection() {
         slideRateLabel: `₱${rt.baseRate.toLocaleString()} / night`,
         description:
           rt.description ||
-          "Thoughtfully prepared suite with contactless smart-lock check-in and transparent direct booking.",
+          "Thoughtfully prepared suite with self check-in and direct booking.",
         specs: [
           `Up to ${rt.capacity} Guests`,
           rt.bedConfiguration || "Queen Bed",

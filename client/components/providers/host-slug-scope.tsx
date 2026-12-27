@@ -14,7 +14,7 @@ export function HostSlugScope({
   try {
     normalized = decodeURIComponent(normalized).trim().toLowerCase();
   } catch {
-    // keep trimmed slug
+    // Malformed escape sequence: fall back to the trimmed slug.
   }
   return (
     <OrganizationScopeProvider hostSlug={normalized}>

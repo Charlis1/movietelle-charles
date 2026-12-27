@@ -5206,7 +5206,6 @@ body.mt-sheet-open .mt-sheet-panel {
 }
 
 @media (max-width: 640px) {
-
   .site-header {
     padding: 12px 12px 0 !important;
   }
@@ -5674,7 +5673,6 @@ body.mt-menu-open .mt-acc-wrap {
 }
 
 @media (max-width: 900px) {
-
   .site-header {
     padding: 8px 12px 0 !important;
     z-index: 95 !important;
@@ -5796,7 +5794,6 @@ body.mt-menu-open {
 }
 
 @media (max-width: 900px) {
-
   #heroBookingDock {
     display: none !important;
   }

@@ -43,10 +43,11 @@ export function GuestHostSplit() {
                     <strong>30% deposit</strong> — lock dates early
                   </li>
                   <li>
-                    <strong>Smart-lock PIN</strong> — 24/7 contactless entry
+                    <strong>Door code</strong> — released after check-in
+                    approval
                   </li>
                   <li>
-                    <strong>Local desk</strong> — direct WhatsApp support
+                    <strong>Host contact</strong> — shown on every listing
                   </li>
                 </ul>
               </div>
@@ -96,7 +97,8 @@ export function GuestHostSplit() {
                     <strong>Unified desk</strong> — IDs, rooms &amp; PINs synced
                   </li>
                   <li>
-                    <strong>Better margins</strong> — grow direct repeat stays
+                    <strong>Direct bookings</strong> — guests book on your
+                    storefront
                   </li>
                 </ul>
               </div>

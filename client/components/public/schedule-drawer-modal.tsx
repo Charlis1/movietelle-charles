@@ -36,10 +36,8 @@ export interface HeroLocation {
   }[];
 }
 
-// Open 24/7 — every hour of the selected day is listed.
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const AUTOPLAY_MS = 4000;
-/** Shared section-label style so the Location and Room type pickers match. */
 const PICKER_LABEL_CLASS =
   "text-[10px] font-medium tracking-[0.14em] text-mt-bg/45 uppercase";
 
@@ -74,8 +72,6 @@ export function ScheduleDrawerModal({
   const [selectedRoomId, setSelectedRoomId] = useState(
     location.rooms[0]?.id ?? "",
   );
-  // Multi-select: committed hour set, plus a drag preview computed from a
-  // snapshot (base) so tap toggles and drag-paint both work across ranges.
   const [selectedSlots, setSelectedSlots] = useState<ReadonlySet<number>>(
     new Set(),
   );
@@ -126,9 +122,6 @@ export function ScheduleDrawerModal({
     setImageIndex(nextIndex % images.length);
   };
 
-  // Autoplay the photo carousel while the drawer is open: advance every
-  // AUTOPLAY_MS since the last manual navigation, pausing on hover/focus
-  // or when the user prefers reduced motion.
   useEffect(() => {
     if (!open || carouselPaused || reduceMotion || images.length <= 1) return;
     lastInteractionRef.current = Date.now();
@@ -141,8 +134,6 @@ export function ScheduleDrawerModal({
     return () => window.clearInterval(id);
   }, [open, carouselPaused, reduceMotion, images.length]);
 
-  // Effective selection: committed slots with the active drag range applied
-  // (add paints in, remove paints out, always skipping booked/past hours).
   const selectedHours = useMemo(() => {
     const base = dragBase ?? selectedSlots;
     if (dragStart === null || dragEnd === null) {
@@ -207,7 +198,6 @@ export function ScheduleDrawerModal({
     setIsDragging(false);
   };
 
-  // Contiguous ranges for the estimate summary, e.g. ["10:00 AM – 12:00 PM", ...]
   const slotRanges = useMemo(() => {
     const ranges: [number, number][] = [];
     for (const hour of selectedHours) {
@@ -473,9 +463,7 @@ export function ScheduleDrawerModal({
                             setDragEnd(hour);
                           }}
                           onClick={(event: MouseEvent<HTMLButtonElement>) => {
-                            // Coarse pointers (mobile/touch) always tap-to-toggle so
-                            // sheet scrolling is unobstructed; fine pointers use drag
-                            // above, with detail === 0 for keyboard activation.
+                            // detail === 0 is keyboard activation.
                             if (
                               (coarsePointer || event.detail === 0) &&
                               !isUnavailable

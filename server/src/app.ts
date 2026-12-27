@@ -20,11 +20,7 @@ import { publicMarketplaceRouter } from "./routes/public-marketplace.js";
 import { snapshotRouter } from "./routes/snapshot.js";
 import { staffProfileRouter } from "./routes/staff-profile.js";
 import { staffReservationsRouter } from "./routes/staff-reservations.js";
-import {
-  authConfig,
-  helloFunctionUrl,
-  runNeonSmokeTests,
-} from "./neon-services.js";
+import { authConfig, runNeonSmokeTests } from "./neon-services.js";
 
 const app = express();
 
@@ -64,17 +60,11 @@ app.get("/health", (_req, res) => {
 });
 
 app.get("/api/neon/config", requireAdminAuth, (_req, res) => {
-  try {
-    res.json({
-      auth: authConfig(),
-      helloFunctionUrl: helloFunctionUrl(),
-      uploadsBucket: "uploads",
-      realtimeUrl: process.env.NEON_REALTIME_URL,
-      aiGatewayBaseUrl: process.env.NEON_AI_GATEWAY_BASE_URL,
-    });
-  } catch (error) {
-    res.status(500).json({ error: String(error) });
-  }
+  res.json({
+    auth: authConfig(),
+    uploadsBucket: "uploads",
+    realtimeUrl: process.env.NEON_REALTIME_URL,
+  });
 });
 
 app.get(

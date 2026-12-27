@@ -26,7 +26,7 @@ const RITUAL_STEPS = [
   },
   {
     num: "03",
-    title: "Smart-lock PIN released",
+    title: "Door code released",
     description:
       "Your door code is released once housekeeping has cleared your suite.",
     badge: "Access Released · Unit 4B",
@@ -334,7 +334,7 @@ export function ArrivalRitualSection() {
                                   color: "var(--mt-rose-ink)",
                                 }}
                               >
-                                Smart-lock door code
+                                Door code
                               </div>
                               <div className="phone-pin-box">
                                 <span className="phone-pin-digits">4829#</span>

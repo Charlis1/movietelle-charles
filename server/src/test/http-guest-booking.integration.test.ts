@@ -261,8 +261,7 @@ if (!databaseUrl) {
         reviewNote: "Set by the browser",
       };
 
-      // Bug 34: a name sent as a number used to be stored and crash staff
-      // pages. It must be rejected before anything is saved.
+      // A name sent as a number must be rejected before anything is saved.
       const badName = await httpJson(
         baseUrl,
         `/api/guest/check-in/${portalToken}/registration`,

@@ -4,20 +4,6 @@ import { smokeObjectStorage } from "./storage.js";
 
 const UPLOADS_BUCKET = "uploads";
 
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is not set`);
-  }
-  return value;
-}
-
-export function helloFunctionUrl(): string {
-  const branchId = env.branch?.id ?? required("NEON_BRANCH_ID");
-  const suffix = required("NEON_FUNCTION_HOST_SUFFIX");
-  return `https://${branchId}-hello.${suffix}`;
-}
-
 export function authConfig() {
   return {
     baseUrl: env.auth.baseUrl,
@@ -33,40 +19,6 @@ export async function pingAuthJwks(): Promise<{ keys: number }> {
   }
   const data = (await response.json()) as { keys?: unknown[] };
   return { keys: data.keys?.length ?? 0 };
-}
-
-export async function invokeHelloFunction(): Promise<string> {
-  const response = await fetch(helloFunctionUrl());
-  if (!response.ok) {
-    throw new Error(`hello function failed: ${response.status}`);
-  }
-  return response.text();
-}
-
-export async function listAiGatewayModels(): Promise<{
-  ok: boolean;
-  enabledCount: number;
-  status: number;
-  detail?: string;
-}> {
-  const baseUrl = env.aiGateway.baseUrl.replace(/\/$/, "");
-  const token = env.aiGateway.apiKey;
-  const response = await fetch(`${baseUrl}/v1/models`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!response.ok) {
-    const detail = await response.text();
-    return {
-      ok: false,
-      enabledCount: 0,
-      status: response.status,
-      detail: detail.slice(0, 200),
-    };
-  }
-  const data = (await response.json()) as { data?: { enabled?: boolean }[] };
-  const enabledCount =
-    data.data?.filter((model) => model.enabled === true).length ?? 0;
-  return { ok: true, enabledCount, status: response.status };
 }
 
 export async function smokeRealtime(): Promise<{ rows: number }> {
@@ -96,8 +48,6 @@ export type NeonSmokeResult = {
   postgres: { ok: boolean; detail?: string };
   auth: { ok: boolean; detail?: string };
   objectStorage: { ok: boolean; detail?: string };
-  functions: { ok: boolean; detail?: string };
-  aiGateway: { ok: boolean; detail?: string };
   realtime: { ok: boolean; detail?: string };
 };
 
@@ -106,8 +56,6 @@ export async function runNeonSmokeTests(): Promise<NeonSmokeResult> {
     postgres: { ok: false },
     auth: { ok: false },
     objectStorage: { ok: false },
-    functions: { ok: false },
-    aiGateway: { ok: false },
     realtime: { ok: false },
   };
 
@@ -133,28 +81,6 @@ export async function runNeonSmokeTests(): Promise<NeonSmokeResult> {
     };
   } catch (error) {
     result.objectStorage = { ok: false, detail: String(error) };
-  }
-
-  try {
-    const text = await invokeHelloFunction();
-    result.functions = {
-      ok: text.includes("Hello"),
-      detail: text.trim().slice(0, 80),
-    };
-  } catch (error) {
-    result.functions = { ok: false, detail: String(error) };
-  }
-
-  try {
-    const models = await listAiGatewayModels();
-    result.aiGateway = {
-      ok: models.ok && models.status === 200,
-      detail: models.ok
-        ? `catalog ok; enabled models: ${models.enabledCount} (buy AI credits to enable inference)`
-        : `HTTP ${models.status}: ${models.detail ?? "unknown"}`,
-    };
-  } catch (error) {
-    result.aiGateway = { ok: false, detail: String(error) };
   }
 
   try {
