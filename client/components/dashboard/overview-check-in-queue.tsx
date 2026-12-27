@@ -154,7 +154,6 @@ export function OverviewCheckInQueue() {
         ) : null}
       </div>
 
-      {/* Inline status filter tabs */}
       <div
         role="tablist"
         aria-label="Filter check-in queue"
@@ -186,7 +185,6 @@ export function OverviewCheckInQueue() {
         })}
       </div>
 
-      {/* Flat resting rows */}
       {visibleRows.length > 0 ? (
         <ul className="divide-y divide-line bg-surface">
           {visibleRows.map(({ reservation, guest, property, room }) => {

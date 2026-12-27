@@ -1,11 +1,7 @@
 @import "tailwindcss";
 
-/* =========================================================
-   MOVIETELLE — V26 Blush Atelier · Modern Boutique Hospitality
-   ========================================================= */
 :root {
   color-scheme: light;
-  /* V26 Brand & Surface Tokens */
   --mt-bg: #faf7f2;
   --mt-bg-alt: #f3ede7;
   --mt-surface: #ffffff;
@@ -24,7 +20,6 @@
   --mt-line: #e8e0dc;
   --mt-success: #2f6f4e;
 
-  /* V26 Radii & Controls */
   --r-sm: 10px;
   --r-md: 16px;
   --r-lg: 20px;
@@ -32,7 +27,6 @@
   --mt-btn-h: 42px;
   --mt-nav-scrolled-w: 680px;
 
-  /* App Design System Tokens (preserved for admin & shared UI) */
   --m-primary: var(--mt-burgundy);
   --m-primary-hover: var(--mt-burgundy-hover);
   --m-secondary: var(--mt-rose-deep);
@@ -52,7 +46,6 @@
   --m-radius-control: 10px;
   --m-header-height: 4rem;
 
-  /* Typography */
   --mt-font-brand:
     var(--font-montserrat), "Montserrat", ui-sans-serif, sans-serif;
   --mt-font-heading:
@@ -338,7 +331,7 @@
   background-color: var(--mt-rose-deep);
 }
 
-/* Warm Linen Sand Surface (shared with guest pass cards) */
+/* Shared with guest pass cards. */
 .mt-sand-surface {
   background: linear-gradient(180deg, #ece2da 0%, #e4d7cd 100%);
   color: var(--mt-ink);
@@ -351,7 +344,7 @@
   content: none !important;
 }
 
-/* Symmetrical, uniform mobile curtain layout below the 60px solid header */
+/* Mobile menu layout below the 60px solid header. */
 @media (max-width: 900px) {
   .mt-full-menu .mt-fm-body {
     display: flex;

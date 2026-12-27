@@ -108,7 +108,6 @@ export function DashboardView() {
     return <OverviewSkeleton />;
   }
 
-  // State 1: Empty workspace (0 properties)
   if (data.properties.length === 0) {
     return <OverviewEmptyState />;
   }
@@ -149,15 +148,12 @@ export function DashboardView() {
 
   const monthLabel = formatShortMonthYear(today);
 
-  // States 2 & 3: In-progress (1–3/4 with slim ribbon) or Steady live (4/4)
   return (
     <div className="flex flex-1 flex-col border-b border-line bg-surface">
       <OverviewSetupRibbon />
 
       <div className="grid flex-1 grid-cols-1 xl:grid-cols-[1.38fr_1fr]">
-        {/* Left Column (58%): Live shift operations */}
         <div className="min-w-0 border-b border-line xl:border-r xl:border-b-0">
-          {/* Live Shift Header */}
           <section className="relative border-b border-line bg-canvas px-6 py-6 sm:px-7">
             <div
               className="absolute top-0 left-0 h-0.5 w-14 bg-primary"
@@ -215,23 +211,18 @@ export function DashboardView() {
             </div>
           </section>
 
-          {/* Check-in Operations Queue */}
           <div className="border-b border-line">
             <OverviewCheckInQueue />
           </div>
 
-          {/* Arrivals & Departures */}
           <div className="border-b border-line">
             <ArrivalDeparturePanel />
           </div>
 
-          {/* Room & Staff Readiness */}
           <StaffOperations />
         </div>
 
-        {/* Right Column (42%): Business Pulse */}
         <aside className="min-w-0 bg-surface">
-          {/* Business Pulse Header (quieter, no top accent edge) */}
           <section className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
             <p className="font-brand text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
               Portfolio summary
@@ -246,7 +237,6 @@ export function DashboardView() {
             </div>
           </section>
 
-          {/* 2-Column KPI Strip (wider revenue cell for 7-figure values) */}
           <dl className="grid grid-cols-1 border-b border-line bg-surface sm:grid-cols-[0.82fr_1.18fr]">
             <div className="min-w-0 border-b border-line px-6 py-5 sm:border-r sm:border-b-0 sm:px-7">
               <dt className="text-xs text-muted">Occupancy</dt>
@@ -269,12 +259,10 @@ export function DashboardView() {
             </div>
           </dl>
 
-          {/* 14-day Operational Trend */}
           <div className="border-b border-line">
             <OccupancyChart />
           </div>
 
-          {/* Recent Activity */}
           <ActivityFeed activities={scoped.activities} />
         </aside>
       </div>

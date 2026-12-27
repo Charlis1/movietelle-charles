@@ -40,7 +40,6 @@ export function OverviewEmptyState() {
 
   return (
     <div className="flex flex-1 flex-col border-b border-line bg-surface">
-      {/* Header Band */}
       <section className="relative border-b border-line bg-canvas px-6 py-7 sm:px-8">
         <div
           className="absolute top-0 left-0 h-0.5 w-16 bg-primary"
@@ -74,9 +73,7 @@ export function OverviewEmptyState() {
         </div>
       </section>
 
-      {/* 58 / 42 Split */}
       <div className="grid flex-1 grid-cols-1 xl:grid-cols-[1.38fr_1fr]">
-        {/* Left: 4-step catalog setup */}
         <section
           className="border-b border-line xl:border-r xl:border-b-0"
           aria-labelledby="empty-setup-heading"
@@ -183,7 +180,6 @@ export function OverviewEmptyState() {
           </ol>
         </section>
 
-        {/* Right: what's available after setup */}
         <aside
           className="flex flex-col bg-surface"
           aria-labelledby="setup-features-heading"

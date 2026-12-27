@@ -592,7 +592,6 @@ export function SettingsView() {
           aria-label="Settings sections"
           className="w-full shrink-0 border-b border-line bg-canvas lg:w-[216px] lg:border-r lg:border-b-0"
         >
-          {/* Compact horizontal anchor strip below 1024px */}
           <nav
             aria-label="Settings section links"
             className="flex items-center gap-5 overflow-x-auto overflow-y-hidden px-6 sm:px-7 lg:hidden scrollbar-thin"
@@ -619,7 +618,6 @@ export function SettingsView() {
             })}
           </nav>
 
-          {/* Sticky inner left rail on >=1024px */}
           <nav
             aria-label="Settings section directory"
             className="hidden flex-col gap-7 px-5 py-6 lg:sticky lg:top-[var(--m-header-height)] lg:flex"

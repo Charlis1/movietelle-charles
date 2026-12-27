@@ -241,7 +241,6 @@ export function ScheduleDrawerModal({
           className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-end gap-3 p-0 lg:flex-row lg:items-stretch lg:justify-between lg:p-5 lg:pt-20"
           aria-label={`Room schedule for ${location.name}, open 24/7`}
         >
-          {/* Subtle click-outside backdrop inside the hero */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -251,7 +250,6 @@ export function ScheduleDrawerModal({
             className="pointer-events-auto absolute inset-0 bg-mt-ink/25 backdrop-blur-[2px]"
           />
 
-          {/* LEFT SLIDE-IN PANEL (Mobile: bottom sheet 3/4 height, no liquid glass; Desktop: Left Schedule Panel) */}
           <motion.aside
             initial={isMobile ? { y: "100%" } : { x: "-108%", opacity: 0 }}
             animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
@@ -265,7 +263,6 @@ export function ScheduleDrawerModal({
           >
             <div className="scrollbar-dark flex flex-1 flex-col justify-between overflow-y-auto rounded-t-[24px] rounded-b-none border-0 bg-mt-ink p-4 text-left text-mt-bg shadow-inner sm:p-5 lg:rounded-[18px] lg:border lg:border-white/12 lg:bg-mt-ink/95">
               <div>
-                {/* Mobile drag handle */}
                 <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 lg:hidden" />
 
                 <div className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center justify-between gap-3 rounded-t-[24px] bg-mt-ink px-4 pt-4 pb-2 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5 lg:static lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0">
@@ -286,7 +283,6 @@ export function ScheduleDrawerModal({
                   Select hours to estimate your stay
                 </h2>
 
-                {/* Mobile-only Tab Switcher: Schedule | Photos */}
                 <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/8 p-1 lg:hidden">
                   <button
                     type="button"
@@ -312,8 +308,6 @@ export function ScheduleDrawerModal({
                   </button>
                 </div>
 
-                {/* Room type picker — equal-width cells, uniform with the
-                    date picker below (same label, height, radius, tokens). */}
                 <div className="mt-3.5">
                   <p className={PICKER_LABEL_CLASS}>Room type</p>
                   <div
@@ -354,7 +348,6 @@ export function ScheduleDrawerModal({
                   </div>
                 </div>
 
-                {/* Mobile Photos View (when Photos tab active on < lg) */}
                 {mobileTab === "photos" ? (
                   <div
                     className="mt-4 lg:hidden"
@@ -429,7 +422,6 @@ export function ScheduleDrawerModal({
                   </div>
                 ) : null}
 
-                {/* Drag-to-Select Multi-Box Hourly Grid (always visible on lg+, toggled on mobile) */}
                 <div
                   className={`mt-4 ${mobileTab === "photos" ? "hidden lg:block" : "block"}`}
                 >
@@ -515,7 +507,6 @@ export function ScheduleDrawerModal({
                 </div>
               </div>
 
-              {/* Auto-Estimation Footer */}
               <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-3.5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -570,7 +561,6 @@ export function ScheduleDrawerModal({
             </div>
           </motion.aside>
 
-          {/* RIGHT SLIDE-IN PANEL: Frosted-Glass Paired Image Carousel (matches search room container) */}
           <motion.aside
             initial={{ x: "108%", opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
@@ -656,7 +646,6 @@ export function ScheduleDrawerModal({
               ) : null}
             </div>
 
-            {/* Frosted-Glass Thumbnail Strip */}
             {images.length > 1 ? (
               <div className="mt-2.5 grid grid-cols-3 gap-2">
                 {images.map((img, idx) => (

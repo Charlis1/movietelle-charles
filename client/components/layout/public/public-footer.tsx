@@ -40,12 +40,10 @@ export function PublicFooter() {
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        {/* Recessed warm stone rear pavilion roofline */}
         <path
           d="M-4,132 L-4,104 L210,104 L325,56 L455,104 L640,104 L740,60 L860,104 L1045,104 L1165,52 L1295,104 L1444,104 L1444,132 Z"
           fill="#d9cabe"
         />
-        {/* Sleek low-profile chimney */}
         <rect x="460" y="34" width="22" height="40" fill="#cbb9ac" />
         <rect
           x="456"
@@ -56,12 +54,10 @@ export function PublicFooter() {
           fill="#b38885"
           opacity="0.72"
         />
-        {/* Foreground roofline; fill matches the footer background (#ece2da) */}
         <path
           d="M-4,132 L-4,112 L270,112 L418,38 L566,112 L845,112 L975,46 L1105,112 L1444,112 L1444,132 Z"
           fill="#ece2da"
         />
-        {/* Delicate warm stone accent along pitched roof ridges */}
         <path
           d="M270,112 L418,38 L566,112 M845,112 L975,46 L1105,112"
           fill="none"
@@ -72,7 +68,6 @@ export function PublicFooter() {
           strokeLinecap="round"
           opacity="0.88"
         />
-        {/* Subtle warm gable glass mullions */}
         <rect
           x="407"
           y="72"
@@ -113,7 +108,6 @@ export function PublicFooter() {
 
       <footer className="unified-footer">
         <div className="pub-container">
-          {/* Layer 1: Direct Reservations */}
           <div className="footer-top-band">
             <div className="footer-top-left">
               <p className="section-kicker">Direct reservations</p>
@@ -132,7 +126,6 @@ export function PublicFooter() {
             </div>
           </div>
 
-          {/* Layer 2: 4-Column Directory + Active Residences Quick-Jump */}
           <div className="footer-directory">
             <div className="fcol-brand">
               <div className="footer-brand-row">
@@ -266,7 +259,6 @@ export function PublicFooter() {
           </div>
         </div>
 
-        {/* Layer 3: True Full-Bleed Edge-to-Edge MOVIETELLE Wordmark */}
         <div className="footer-wordmark-fullbleed" aria-hidden="true">
           <svg
             className="footer-wordmark-svg"

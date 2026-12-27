@@ -117,7 +117,6 @@ export function OverviewSetupRibbon() {
       ? `${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(firstProperty.id)}`
       : deskHref("/rooms");
 
-  // 1. Rejected listing: non-dismissible single ribbon with review note & resubmit
   if (isRejected) {
     return (
       <div
@@ -159,7 +158,6 @@ export function OverviewSetupRibbon() {
     );
   }
 
-  // 2. Steady live state (4/4): optional 1-line dismissible live notice
   if (completedSteps === 4) {
     if (!marketplaceListed || listingStatus !== "approved") {
       return null;
@@ -210,7 +208,6 @@ export function OverviewSetupRibbon() {
     );
   }
 
-  // 3. In-progress setup (1–3 of 4): slim dismissible ribbon + expandable steps
   const isDismissed =
     setupDismissed ||
     (typeof window !== "undefined" &&

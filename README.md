@@ -284,6 +284,4 @@ curl -H "Authorization: Bearer $STAFF_JWT" \
 Run Neon CLI commands from `server/` only (see `server/neon.ts` and `server/.neon`).
 
 See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for setup checks, conventions, and
-pull request expectations. See [`DEVELOPMENT_STATUS.md`](./DEVELOPMENT_STATUS.md)
-for milestone-level progress and
-[`DEVELOPMENT_REPORT.md`](./DEVELOPMENT_REPORT.md) for the final handoff report.
+pull request expectations.

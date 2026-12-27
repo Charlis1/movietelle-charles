@@ -118,5 +118,3 @@ rows only, so create properties/rooms/reservations via the admin API first.
 
 - `README.md` — onboarding and limitations
 - `CONTRIBUTING.md` — contributor setup, `npm run check`, commits, and PR expectations
-- `DEVELOPMENT_STATUS.md` — milestones
-- `DEVELOPMENT_REPORT.md` — handoff and API section R

@@ -368,7 +368,6 @@ export function MovietelleHero() {
           </p>
         </div>
 
-        {/* 4 clickable tracked suite thumbnails + anchored live location caption */}
         <div className="hero-thumbs-block">
           <div
             id="heroLocationCaption"
@@ -429,7 +428,6 @@ export function MovietelleHero() {
           </div>
         </div>
 
-        {/* Mobile Compact 1-Row Smoked-Glass Search Pill */}
         <button
           id="mobileSearchPill"
           type="button"
@@ -464,7 +462,6 @@ export function MovietelleHero() {
           </span>
         </button>
 
-        {/* Desktop Smoked-Glass Drop-Up Booking Dock */}
         <form
           ref={dockRef}
           id="heroBookingDock"
@@ -472,7 +469,6 @@ export function MovietelleHero() {
           onSubmit={handleSearchSubmit}
         >
           <div className="dock-grid">
-            {/* Custom Where / Host Dropdown */}
             <div
               id="dockFieldWhere"
               className={cn("dock-field", openField === "where" && "is-open")}
@@ -566,7 +562,6 @@ export function MovietelleHero() {
               </div>
             </div>
 
-            {/* Unified Check-in → Check-out Stay Dates Trigger */}
             <div
               id="dockFieldCheckin"
               className={cn("dock-field", openField === "checkin" && "is-open")}
@@ -718,7 +713,6 @@ export function MovietelleHero() {
               </div>
             </div>
 
-            {/* Custom Guests Stepper Dropdown */}
             <div
               id="dockFieldGuests"
               className={cn("dock-field", openField === "guests" && "is-open")}

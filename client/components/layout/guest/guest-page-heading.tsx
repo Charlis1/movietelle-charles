@@ -1,10 +1,6 @@
 import { type BreadcrumbItem, Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { cn } from "@/lib/cn";
 
-/**
- * Uniform V26 editorial page heading shared by all guest portal screens,
- * aligned with PublicPageHeading for site-wide consistency.
- */
 export function GuestPageHeading({
   breadcrumbs,
   eyebrow,

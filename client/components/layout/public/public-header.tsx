@@ -156,7 +156,7 @@ function PublicHeaderInner({
     mobileOpenRef.current = mobileOpen;
   }, [mobileOpen]);
 
-  // Sync body[data-nav-tone] for exact V26 CSS rules
+  // public.css keys the header tone off body[data-nav-tone].
   useEffect(() => {
     document.body.setAttribute("data-nav-tone", isHome ? "dark" : "light");
     return () => {
@@ -164,7 +164,6 @@ function PublicHeaderInner({
     };
   }, [isHome]);
 
-  // Scroll listener (frozen while mobile menu is open)
   useEffect(() => {
     const updateScroll = () => {
       if (mobileOpenRef.current) return;
@@ -186,7 +185,6 @@ function PublicHeaderInner({
     return () => narrow.removeEventListener("change", closeWhenWide);
   }, []);
 
-  // Hard scroll lock for mobile menu curtain
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;

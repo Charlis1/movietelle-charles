@@ -130,8 +130,3 @@ policy requires them.
 [`.vscode/settings.json`](./.vscode/settings.json) and
 [`extensions.json`](./.vscode/extensions.json) recommend Biome and the Oxc
 extension for format-on-save and lint integration.
-
-## Questions
-
-- Product scope and milestones: [`DEVELOPMENT_STATUS.md`](./DEVELOPMENT_STATUS.md)
-- Handoff and API reference notes: [`DEVELOPMENT_REPORT.md`](./DEVELOPMENT_REPORT.md)

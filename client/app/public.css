@@ -70,7 +70,6 @@
     backdrop-filter 320ms ease-in-out;
 }
 
-/* Resting Light-on-Dark (Home photography hero, Rooms, Check-in, Staff) */
 .site-header[data-nav-tone="dark"]:not(.is-scrolled) .nav-shell {
   color: var(--mt-bg);
 }
@@ -117,7 +116,6 @@
   color: rgba(250, 247, 242, 0.74);
 }
 
-/* Resting Dark-on-Light (All inner pages) */
 .site-header[data-nav-tone="light"]:not(.is-scrolled) .nav-shell.has-preview,
 .site-header[data-nav-tone="light"]:not(.is-scrolled) .nav-shell.mobile-open {
   background: rgba(250, 247, 242, 0.78);
@@ -129,7 +127,6 @@
   -webkit-backdrop-filter: blur(26px) saturate(185%);
 }
 
-/* Scrolled state: morphs into fixed-width centered LIQUID GLASS capsule (formal, airy, never black) */
 .site-header.is-scrolled .nav-anchor {
   max-width: var(--mt-nav-scrolled-w, 780px);
 }
@@ -318,7 +315,6 @@
   background: #ffffff;
 }
 
-/* Downward-only hover preview panel (never changes navbar width) */
 .nav-preview-wrap {
   display: grid;
   grid-template-rows: 0fr;
@@ -680,7 +676,6 @@
   color: rgba(250, 247, 242, 0.84);
 }
 
-/* 4 clickable suite thumbnails (replaces the 01/02/03 counter) */
 .hero-thumbs {
   display: flex;
   align-items: center;
@@ -718,7 +713,6 @@
   display: block;
 }
 
-/* Clean Alabaster Booking Card */
 .hero-dock-card {
   background: rgba(250, 247, 242, 0.96);
   color: var(--mt-ink);
@@ -1384,7 +1378,6 @@
   padding: 36px 0 88px;
 }
 
-/* Fluid responsive grids (zero cramped cards at Canvas split widths) */
 .grid-fluid-3 {
   margin-top: 28px;
   display: grid;
@@ -1635,7 +1628,6 @@
   color: var(--mt-burgundy);
 }
 
-/* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1660,7 +1652,6 @@
   box-shadow: 0 24px 64px rgba(28, 23, 23, 0.24);
 }
 
-/* Active nav underline enabled via .nav-item.is-current::after */
 .nav-item:hover,
 .nav-item.is-hovered {
   background: transparent !important;
@@ -1675,7 +1666,6 @@
   color: #ffffff;
 }
 
-/* Smooth animated underline strictly on body, hero utility, FAQ, and footer text links */
 .hover-uline,
 .hero-sub-link,
 .link-arrow,
@@ -1997,7 +1987,6 @@
   color: var(--mt-burgundy);
 }
 
-/* Strict Typography Consistency: Montserrat micro-labels, Playfair Display titles, Inter UI */
 .section-kicker,
 .card-kicker,
 .dock-label,
@@ -2007,7 +1996,6 @@
   text-transform: uppercase;
 }
 
-/* Hero clip wrapper so custom dock dropdowns overflow cleanly without clipping */
 .hero-cinema {
   overflow: visible !important;
 }
@@ -2028,7 +2016,6 @@
   transform: scale(1.025);
 }
 
-/* Hero Thumbnail Auto-Transition Timer Bar */
 .hero-thumb-progress {
   position: absolute;
   left: 0;
@@ -2063,7 +2050,6 @@
   }
 }
 
-/* Formal Search Stays Dock + Custom Dropdown Popovers */
 .hero-dock-card {
   position: relative;
   z-index: 25;
@@ -2171,7 +2157,6 @@
   color: var(--mt-muted);
 }
 
-/* Custom Calendar Popover */
 .cal-popover {
   min-width: 304px;
   padding: 16px;
@@ -2261,7 +2246,6 @@
   justify-content: space-between;
 }
 
-/* Custom Guests Stepper Popover */
 .guest-row {
   display: flex;
   align-items: center;
@@ -2307,7 +2291,6 @@
   color: var(--mt-ink);
 }
 
-/* Choreographed Arrival Ritual Animations */
 .ritual-step-btn {
   position: relative;
   overflow: hidden;
@@ -2347,7 +2330,6 @@
   }
 }
 
-/* Dedicated For Guests & For Hosts Split Showcase */
 .audience-split-section {
   padding: 84px 0;
   background: var(--mt-bg);
@@ -2407,7 +2389,6 @@
   font-weight: 600;
 }
 
-/* Upgraded Formal "Why Book Direct" Editorial Ledger */
 .direct-faq-section {
   background: var(--mt-bg-alt) !important;
 }
@@ -2455,7 +2436,6 @@
   white-space: nowrap;
 }
 
-/* Silky FAQ Accordion Opening Animation */
 .faq-panel {
   display: grid;
   grid-template-rows: 0fr;
@@ -2476,7 +2456,6 @@
   transform: translateY(0);
 }
 
-/* Seamless House + Boutique Apartment Building Silhouette Cap */
 .editorial-footer-wrap {
   background: var(--mt-bg-alt) !important;
   padding-top: 20px;
@@ -2542,7 +2521,6 @@
   color: var(--mt-ink) !important;
 }
 
-/* Resting light-page glass dropdown (no white border halo) */
 .site-header[data-nav-tone="light"]:not(.is-scrolled) .nav-shell.has-preview,
 .site-header[data-nav-tone="light"]:not(.is-scrolled) .nav-shell.mobile-open {
   background: rgba(250, 247, 242, 0.92) !important;
@@ -2679,7 +2657,6 @@
   color: rgba(250, 247, 242, 0.8);
 }
 
-/* First-version rooftop house silhouette height */
 .rooftop-container-cap {
   height: clamp(78px, 9.5vw, 142px) !important;
   filter: none !important;
@@ -2778,7 +2755,6 @@
   max-width: 460px;
 }
 
-/* Subtle calm phone fade (no dramatic bounce) */
 .phone-media img {
   transition: opacity 260ms ease !important;
   transform: none !important;
@@ -2799,7 +2775,6 @@
   }
 }
 
-/* Fix clipped "E" on MOVIETELLE footer wordmark across all screen widths */
 .footer-wordmark-band {
   padding: 18px 0 20px;
   border-top: 1px solid rgba(28, 23, 23, 0.09);
@@ -2821,7 +2796,6 @@
   white-space: nowrap;
 }
 
-/* Crisp Architectural House Silhouette Cap */
 .rooftop-container-cap {
   display: block;
   width: 100%;
@@ -2954,7 +2928,6 @@
   flex: 1;
 }
 
-/* Quiet scroll-reveal orchestration */
 .orchestrate-reveal {
   opacity: 0;
   transform: translateY(12px);
@@ -2983,7 +2956,6 @@ body {
   min-width: min(304px, calc(100vw - 48px)) !important;
 }
 
-/* Independent 50/50 Guest / Host Split — hovering one NEVER affects the other */
 .dual-platform-split {
   width: 100%;
   display: grid !important;
@@ -3019,7 +2991,6 @@ body {
   }
 }
 
-/* Intrinsic Responsive Arrival Ritual Phone */
 .ritual-grid > * {
   min-width: 0;
 }
@@ -3034,7 +3005,6 @@ body {
   min-height: calc(100% - 8px) !important;
 }
 
-/* Touch target ergonomics on mobile */
 @media (max-width: 680px) {
   .cal-day-btn {
     height: 40px;
@@ -3071,7 +3041,6 @@ body {
   opacity: 0.25;
 }
 
-/* Page-scroll-driven Arrival Ritual chapter spacing on desktop */
 @media (min-width: 901px) {
   .ritual-step-btn {
     min-height: 176px;
@@ -3079,7 +3048,6 @@ body {
   }
 }
 
-/* True Horizontal Slide-In Drawers inside 50/50 Guest/Host Split (Sibling untouched!) */
 .platform-pane-guests:hover .platform-pane-top,
 .platform-pane-guests:hover .platform-pane-body,
 .platform-pane-hosts:hover .platform-pane-top,
@@ -3197,7 +3165,6 @@ body {
   color: #e9c9c6;
 }
 
-/* Seamless Adaptive Footer Sky (Matches #f3ede7 on Home, #faf7f2 on ALL inner pages — ZERO seam!) */
 :root {
   --footer-sky-bg: var(--mt-bg-alt);
 }
@@ -3284,8 +3251,6 @@ body {
   gap: 10px;
 }
 
-/* Guest & Host 50/50 Split: Whole Inner Content Slides Cleanly (No Column Crushing)
-   + Circular Arrow Morphs into Full Text Pill Button */
 .platform-pane {
   position: relative;
   overflow: hidden;
@@ -3306,7 +3271,6 @@ body {
   }
 }
 
-/* Morphing Arrow Circle -> Text Pill Button */
 .platform-morph-btn {
   display: inline-flex;
   align-items: center;
@@ -3416,7 +3380,6 @@ body {
   color: rgba(250, 247, 242, 0.78);
 }
 
-/* Zero-Cut Full-Width House Silhouette Cap */
 .rooftop-container-cap {
   display: block;
   width: 100%;
@@ -3453,8 +3416,6 @@ body {
   right: 0;
 }
 
-/* When hovering one pane on desktop, IT expands to 76% width above the sibling;
-   sibling stays full 50% width underneath (zero text reflow!) and gently slides off-edge */
 @media (hover: hover) and (min-width: 821px) {
   .dual-platform-split:has(.platform-pane-guests:hover) .platform-pane-guests,
   .dual-platform-split:has(.platform-pane-guests:focus-within)
@@ -3578,14 +3539,12 @@ body {
   --footer-sky-bg: var(--mt-bg);
 }
 
-/* Unified vertical section rhythm */
 .vertical-spaces-section,
 .ritual-section,
 .standalone-faq-section {
   padding: var(--section-py) 0 !important;
 }
 
-/* 4 Strict Radius Tokens + Uniform 42px Buttons + Uniform 24px Cards */
 .btn-primary,
 .btn-secondary,
 .btn-light,
@@ -3629,7 +3588,6 @@ body {
   }
 }
 
-/* Subtle Inner-Page Tonal Top Tints (dissolving cleanly into #faf7f2 Alabaster) */
 .band-explore,
 .band-host {
   background: linear-gradient(180deg, #f5eceb 0%, var(--mt-bg) 100%) !important;
@@ -3643,7 +3601,6 @@ body {
   background: linear-gradient(180deg, #efeae6 0%, var(--mt-bg) 100%) !important;
 }
 
-/* Symmetrical Guest / Host Wrapper + Hanging "Why Book Direct" Hover Tray */
 .dual-with-tray {
   position: relative;
   background: var(--mt-bg);
@@ -3742,7 +3699,6 @@ body {
   margin-top: 2px;
 }
 
-/* Dedicated Centered Standalone FAQs Section (on crisp #faf7f2 Alabaster) */
 .standalone-faq-section {
   background: var(--mt-bg) !important;
 }
@@ -3758,7 +3714,6 @@ body {
   margin: 10px auto 0;
 }
 
-/* Warm Smoked Umber (#2f2726) House Silhouette Footer + Shared 12-Column Grid */
 .editorial-footer-wrap {
   background: var(--mt-bg) !important;
   padding-top: 16px;
@@ -3798,7 +3753,6 @@ body {
   color: rgba(250, 247, 242, 0.72) !important;
 }
 
-/* Floating Alabaster Cebu Guest Desk Card inside Smoked Umber Footer */
 .footer-concierge-card {
   background: var(--mt-bg) !important;
   color: var(--mt-ink) !important;
@@ -3895,13 +3849,11 @@ body {
   color: var(--mt-rose) !important;
 }
 
-/* 1. Exact offsetTop math on scrollable reels + clean sticky ancestor */
 .vertical-reel,
 .phone-reel {
   position: relative;
 }
 
-/* 2. Calm Smoked Dark-Glass Hero Booking Dock (lets photography & headline lead) */
 .hero-dock-card {
   background: rgba(22, 18, 18, 0.56) !important;
   color: #faf7f2 !important;
@@ -3941,7 +3893,6 @@ body {
   background: #732130 !important;
 }
 
-/* 3. True Sticky Scroll Runway for Arrival Ritual Phone */
 @media (min-width: 901px) {
   .ritual-grid {
     align-items: start !important;
@@ -3967,7 +3918,6 @@ body {
   }
 }
 
-/* 4. Single-Plane Smooth Horizontal Split (Zero Overlay, Zero Drop Shadow) */
 .dual-platform-split {
   position: relative !important;
   display: flex !important;
@@ -4044,7 +3994,6 @@ body {
   }
 }
 
-/* 5. Dual-Context Hanging Bottom Tray (Why Book Direct + Why Host With Us) */
 .why-direct-tray-wrap {
   display: grid !important;
   grid-template-rows: 0fr;
@@ -4098,7 +4047,6 @@ body {
   }
 }
 
-/* 6. Warm Linen Sand Footer (#ece2da -> #e4d7cd) & Light Check-In Pass */
 .editorial-footer-wrap {
   background: var(--mt-bg) !important;
 }
@@ -4179,7 +4127,6 @@ body {
   color: #5c1a26 !important;
 }
 
-/* 7. Eliminate stray black slab on phone PIN box */
 .phone-pin-box {
   background: #ece2da !important;
   color: #1c1717 !important;
@@ -4190,7 +4137,6 @@ body {
   color: #5c1a26 !important;
 }
 
-/* 1. Tighten Arrival Ritual spacing (removes giant empty vertical gaps) */
 @media (min-width: 901px) {
   .ritual-step-btn {
     min-height: 210px !important;
@@ -4203,8 +4149,6 @@ body {
   }
 }
 
-/* 2. Dedicated visible "Why Book Direct / Why Host With Us" strip
-      with smooth slide-down OVERLAY drawers (zero layout shift!) */
 .dual-with-tray {
   position: relative !important;
 }
@@ -4261,7 +4205,6 @@ body {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Overlay drawer slides DOWN from the anchor band — never pushes FAQs or footer */
 .why-direct-tray-wrap,
 .why-host-tray-wrap {
   display: block !important;
@@ -4292,7 +4235,6 @@ body {
   padding: 26px 0 !important;
 }
 
-/* Open Guest overlay when hovering Guest pane, Guest anchor, or overlay itself */
 .dual-with-tray:has(.platform-pane-guests:hover) .why-direct-tray-wrap,
 .dual-with-tray:has(.why-anchor-col-guests:hover) .why-direct-tray-wrap,
 .dual-with-tray:has(.why-direct-tray-wrap:hover) .why-direct-tray-wrap,
@@ -4313,7 +4255,6 @@ body {
   transform: rotate(180deg);
 }
 
-/* Open Host overlay when hovering Host pane, Host anchor, or overlay itself */
 .dual-with-tray:has(.platform-pane-hosts:hover) .why-host-tray-wrap,
 .dual-with-tray:has(.why-anchor-col-hosts:hover) .why-host-tray-wrap,
 .dual-with-tray:has(.why-host-tray-wrap:hover) .why-host-tray-wrap,
@@ -4352,7 +4293,6 @@ body {
   }
 }
 
-/* 1. Hero Booking Dock Popovers -> Drop-UP (since dock anchors to hero bottom) */
 .hero-dock-card .dock-popover {
   top: auto !important;
   bottom: calc(100% + 12px) !important;
@@ -4363,7 +4303,6 @@ body {
   transform: translateY(0) !important;
 }
 
-/* 2. Slower, silkier Guest / Host horizontal split (820ms) */
 .dual-platform-split .platform-pane {
   transition: flex 820ms cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
@@ -4374,7 +4313,6 @@ body {
     transform 700ms cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-/* 3. Arrival Ritual literal animated cross-out on completed steps */
 .ritual-step-title {
   position: relative;
   display: inline-block;
@@ -4411,7 +4349,6 @@ body {
   line-height: 1;
 }
 
-/* 4. Header Nav Hover Preview Quick-Jump Links */
 .preview-quick-links {
   margin-top: 14px;
   padding-top: 12px;
@@ -4453,7 +4390,6 @@ body {
   }
 }
 
-/* 5. Unified Custom Auto-Flipping Dropdowns (replaces all native <select>) */
 select.field-select.is-enhanced {
   position: absolute !important;
   width: 1px !important;
@@ -4567,7 +4503,6 @@ select.field-select.is-enhanced {
   font-weight: 600;
 }
 
-/* 6. Footer High-Contrast Readability & Refined Concierge Card on Linen Sand */
 .unified-footer .footer-invite-h2 {
   color: #1c1717 !important;
 }
@@ -4617,7 +4552,6 @@ select.field-select.is-enhanced {
   color: #1c1717 !important;
 }
 
-/* 1. Universal Button System (42px height, --r-sm radius, consistent weight & focus) */
 .btn-primary,
 .btn-secondary,
 .btn-light {
@@ -4663,7 +4597,6 @@ select.field-select.is-enhanced {
   transform: translateY(-1px);
 }
 
-/* 2. Boutique Editorial Hospitality Cards (replaces generic SaaS white/grey boxes) */
 .room-card,
 .host-card,
 .prop-card {
@@ -4708,7 +4641,6 @@ select.field-select.is-enhanced {
   }
 }
 
-/* 3. Unboxed Editorial Footer Contact Block (replaces boxed .footer-concierge-card) */
 .footer-contact-inline {
   display: flex;
   flex-direction: column;
@@ -4768,7 +4700,6 @@ select.field-select.is-enhanced {
   }
 }
 
-/* 1. Allow Step 03 to cross out cleanly once completed */
 .ritual-step-btn.is-completed .ritual-step-title {
   color: var(--mt-muted);
 }
@@ -4794,7 +4725,6 @@ select.field-select.is-enhanced {
   line-height: 1;
 }
 
-/* 2. Pure uncluttered footer top band (no floating right-hand contact box) */
 .footer-top-band {
   display: block !important;
   padding-bottom: 40px !important;
@@ -4803,7 +4733,6 @@ select.field-select.is-enhanced {
   max-width: 640px;
 }
 
-/* 3. Quiet contact block tucked naturally inside fcol-brand */
 .footer-brand-contact {
   margin-top: 18px;
   padding-top: 14px;
@@ -4845,7 +4774,6 @@ select.field-select.is-enhanced {
   background-size: 100% 1.5px;
 }
 
-/* 4. True full-bleed edge-to-edge MOVIETELLE wordmark */
 .footer-wordmark-fullbleed {
   width: 100%;
   padding: 28px clamp(10px, 1.8vw, 24px) 10px;
@@ -4868,14 +4796,12 @@ select.field-select.is-enhanced {
   padding: 18px 0 26px !important;
 }
 
-/* 1. Full-viewport adaptive Hero (always frames cleanly inside 100dvh) */
 .hero-cinema {
   min-height: 100svh !important;
   min-height: 100dvh !important;
   padding: clamp(86px, 11dvh, 126px) 0 clamp(20px, 3.5dvh, 40px) !important;
 }
 
-/* 2. Inside the Spaces — viewport-height centered band & proportional reel */
 .vertical-spaces-section {
   min-height: 100dvh;
   display: flex;
@@ -4892,7 +4818,6 @@ select.field-select.is-enhanced {
   flex: 0 0 clamp(280px, 50dvh, 500px) !important;
 }
 
-/* 3. The Arrival Ritual — viewport-height adaptive sticky phone & tutorial track */
 .ritual-section {
   min-height: 100dvh;
   display: flex;
@@ -4923,7 +4848,6 @@ select.field-select.is-enhanced {
   }
 }
 
-/* 4. Guest / Host Dual Split — adaptive viewport-height proportion */
 .dual-platform-split {
   min-height: clamp(340px, 56dvh, 560px) !important;
 }
@@ -4940,7 +4864,6 @@ select.field-select.is-enhanced {
   }
 }
 
-/* 5. Standalone Centered FAQs — balanced viewport-height breathing room */
 .standalone-faq-section {
   min-height: clamp(460px, 74dvh, 820px);
   display: flex;
@@ -4951,7 +4874,6 @@ select.field-select.is-enhanced {
   width: 100%;
 }
 
-/* 6. Inner Pages — adaptive viewport-height rhythm */
 .inner-page-main {
   min-height: clamp(580px, 82dvh, 1020px) !important;
 }
@@ -4962,7 +4884,6 @@ select.field-select.is-enhanced {
   padding: clamp(24px, 4dvh, 48px) 0 clamp(52px, 7.5dvh, 92px) !important;
 }
 
-/* 7. Footer — adaptive vertical cadence */
 .unified-footer {
   padding-top: clamp(36px, 5.5dvh, 68px) !important;
 }
@@ -4977,7 +4898,6 @@ select.field-select.is-enhanced {
   padding-top: clamp(20px, 3dvh, 34px) !important;
 }
 
-/* 1. Booking Modal: always viewport-safe with internal scroll on short/landscape/keyboard mobile */
 .modal-backdrop {
   padding: 16px !important;
 }
@@ -4987,7 +4907,6 @@ select.field-select.is-enhanced {
   -webkit-overflow-scrolling: touch;
 }
 
-/* 2. Mobile Nav Drawer: scrollable on short landscape + 44px touch targets */
 .mobile-drawer {
   max-height: calc(100dvh - 84px);
   overflow-y: auto;
@@ -4999,12 +4918,10 @@ select.field-select.is-enhanced {
   align-items: center;
 }
 
-/* 3. Custom Dropdown Menus: viewport-capped height on small/landscape screens */
 .mt-cselect-menu {
   max-height: min(240px, 42dvh) !important;
 }
 
-/* 4. Symmetric Hero Dock Popovers on <= 640px (no 304px min-width asymmetry) */
 @media (max-width: 640px) {
   .hero-dock-card .dock-popover {
     left: 0 !important;
@@ -5068,12 +4985,10 @@ body.mt-menu-open .mt-burger span:nth-child(3) {
   transform: rotate(-45deg);
 }
 
-/* Hide legacy compact mobile dropdown when full-screen overlay is active */
 .mobile-drawer {
   display: none !important;
 }
 
-/* Full-screen 100dvh Alabaster mobile overlay */
 .mt-full-menu {
   position: fixed;
   inset: 0;
@@ -5229,12 +5144,10 @@ body.mt-menu-open .mt-fm-link:nth-child(6) {
   font-weight: 500;
 }
 
-/* Mobile Search Pill (hidden on desktop, shown on <= 640px) */
 .mobile-search-pill {
   display: none;
 }
 
-/* Mobile Search Bottom Sheet */
 .mt-sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -5293,7 +5206,7 @@ body.mt-sheet-open .mt-sheet-panel {
 }
 
 @media (max-width: 640px) {
-  /* 1. Generous mobile header spacing: logo left, hamburger right, no squeezed CTA */
+
   .site-header {
     padding: 12px 12px 0 !important;
   }
@@ -5329,7 +5242,6 @@ body.mt-sheet-open .mt-sheet-panel {
     flex-shrink: 0 !important;
   }
 
-  /* 2. Collapse tall 4-row hero dock into sleek 1-row smoked-glass search pill */
   #heroBookingDock {
     display: none !important;
   }
@@ -5383,7 +5295,6 @@ body.mt-sheet-open .mt-sheet-panel {
     flex-shrink: 0;
   }
 
-  /* 3. Trim mobile footer nearly in half: 2-col Stay / Host & Desk, hide duplicate Active Residences */
   .footer-top-band {
     padding-bottom: 20px !important;
   }
@@ -5434,7 +5345,6 @@ body.mt-sheet-open .mt-sheet-panel {
   }
 }
 
-/* 1. Radial morph from top-right hamburger button instead of a sudden fade-pop */
 .mt-full-menu {
   transform: none !important;
   clip-path: circle(0% at calc(100% - 38px) 36px);
@@ -5454,7 +5364,6 @@ body.mt-menu-open .mt-full-menu {
   pointer-events: auto;
 }
 
-/* 2. Crisp directional arrow indicator on every mobile menu link */
 .mt-fm-right {
   display: inline-flex;
   align-items: center;
@@ -5486,7 +5395,6 @@ body.mt-menu-open .mt-full-menu {
   transform: translateX(3px);
 }
 
-/* 1. Flush edge-to-edge sticky/fixed bar on <= 900px (hamburger breakpoint) */
 @media (max-width: 900px) {
   .site-header {
     padding: 0 !important;
@@ -5527,7 +5435,6 @@ body.mt-menu-open .mt-full-menu {
   }
 }
 
-/* 2. Editorial leading arrow BEFORE the word (only shown on active/current or tap) */
 .mt-fm-arrow {
   display: none !important;
 }
@@ -5567,7 +5474,6 @@ body.mt-menu-open .mt-full-menu {
   }
 }
 
-/* 1. Restore cleaner floating rounded pill header on mobile (<= 900px) */
 @media (max-width: 900px) {
   .site-header {
     padding: 12px 14px 0 !important;
@@ -5590,7 +5496,6 @@ body.mt-menu-open .mt-full-menu {
   }
 }
 
-/* 2. Minimal, calm mobile menu animation (clean 220ms fade + 10px slide, no big radial circle) */
 .mt-full-menu {
   clip-path: none !important;
   -webkit-clip-path: none !important;
@@ -5625,7 +5530,6 @@ body.mt-menu-open .mt-full-menu {
   transition-delay: 0ms !important;
 }
 
-/* 3. Guarantee Mobile Search Pill & Centered Search Tray always appear cleanly on top */
 .mobile-search-pill {
   position: relative !important;
   z-index: 26 !important;
@@ -5650,7 +5554,6 @@ body.mt-sheet-open .mt-sheet-panel {
   display: none !important;
 }
 
-/* Retire separate full-screen overlay so header + S-mark logo stay visible at all times */
 .mt-full-menu {
   display: none !important;
 }
@@ -5658,7 +5561,6 @@ body.mt-menu-open {
   overflow: auto !important;
 }
 
-/* Turn .nav-shell frosted Alabaster when mobile accordion is open */
 body.mt-menu-open .nav-shell {
   background: rgba(250, 247, 242, 0.96) !important;
   color: #1c1717 !important;
@@ -5675,7 +5577,6 @@ body.mt-menu-open .brand-mark-box {
   color: #ffffff !important;
 }
 
-/* Smooth accordion reveal inside .nav-shell */
 .mt-acc-wrap {
   display: grid;
   grid-template-rows: 0fr;
@@ -5773,7 +5674,7 @@ body.mt-menu-open .mt-acc-wrap {
 }
 
 @media (max-width: 900px) {
-  /* 1. Tuck floating pill closer to upper edge and keep it above the full-page overlay */
+
   .site-header {
     padding: 8px 12px 0 !important;
     z-index: 95 !important;
@@ -5783,19 +5684,17 @@ body.mt-menu-open .mt-acc-wrap {
     border-radius: 20px !important;
     padding: 9px 14px !important;
   }
-  /* When open, header blends cleanly into Alabaster overlay while keeping S-mark & X visible */
+
   body.mt-menu-open .nav-shell {
     background: rgba(250, 247, 242, 0.96) !important;
     border-color: rgba(28, 23, 23, 0.08) !important;
     box-shadow: 0 6px 20px rgba(28, 23, 23, 0.05) !important;
   }
 
-  /* Hide compact inline drawer — use full-page accordion curtain instead */
   .mt-acc-wrap {
     display: none !important;
   }
 
-  /* 2. Full-page 100dvh overlay unfolding smoothly downward like an accordion curtain */
   .mt-full-menu {
     display: flex !important;
     position: fixed !important;
@@ -5823,12 +5722,12 @@ body.mt-menu-open .mt-acc-wrap {
     -webkit-clip-path: inset(0 0 0% 0) !important;
     visibility: visible !important;
     pointer-events: auto !important;
-    /* Visible right away, so focus can move into the menu as it opens */
+
     transition:
       clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s !important;
   }
-  /* Hide duplicate top row inside overlay since real header (S-mark + X) stays on top */
+
   .mt-fm-top {
     display: none !important;
   }
@@ -5897,7 +5796,7 @@ body.mt-menu-open {
 }
 
 @media (max-width: 900px) {
-  /* Show compact 1-row smoked-glass search pill whenever hamburger is active */
+
   #heroBookingDock {
     display: none !important;
   }
@@ -5922,7 +5821,6 @@ body.mt-menu-open {
   }
 }
 
-/* True bottom slide-in search tray (slides up smoothly from bottom edge) */
 .mt-sheet-backdrop {
   z-index: 140 !important;
   align-items: flex-end !important;
@@ -5964,14 +5862,13 @@ body.mt-menu-open .site-header.is-scrolled .nav-shell {
   border-bottom: 1px solid rgba(28, 23, 23, 0.08) !important;
   transition: none !important;
 }
-/* Keep menu links rock-solid inside the curtain (no conflicting second opacity/slide fade on close) */
+
 .mt-full-menu .mt-fm-link {
   opacity: 1 !important;
   transform: none !important;
   transition: color 160ms ease !important;
 }
 
-/* Zero-scroll full-viewport menu layout (fits 100% inside calc(100dvh - 60px) with overflow: hidden) */
 @media (max-width: 900px) {
   .mt-full-menu {
     overflow: hidden !important;
@@ -6010,7 +5907,7 @@ body.mt-menu-open .site-header.is-scrolled .nav-shell {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  /* Drawn inside the link, so the scrolling list doesn't cut it off */
+
   .mt-fm-link:focus-visible {
     outline-offset: -2px;
   }
@@ -6062,7 +5959,7 @@ body.mt-menu-open .mobile-menu-btn {
   height: 16px !important;
   display: inline-block !important;
 }
-/* Closed state: upper beam (22px), bottom-left key-dot (5px), staggered lower beam (14px) */
+
 .mt-burger span:nth-child(1) {
   top: 2px !important;
   left: 1px !important;
@@ -6117,7 +6014,6 @@ body.mt-menu-open .mt-burger span:nth-child(2) {
     width 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-/* Open state: upward architectural house-chevron + centered Burgundy doorway key-dot (no glow) */
 body.mt-menu-open .mt-burger span:nth-child(1),
 .mobile-menu-btn[aria-expanded="true"] .mt-burger span:nth-child(1) {
   top: 5.5px !important;

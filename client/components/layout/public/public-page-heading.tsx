@@ -3,9 +3,6 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { type BreadcrumbItem, Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { cn } from "@/lib/cn";
 
-/**
- * Subtle, familiar underlined back link for inner pages instead of heavy CTAs.
- */
 export function PublicBackLink({
   href,
   label,
@@ -32,9 +29,6 @@ export function PublicBackLink({
   );
 }
 
-/**
- * Subtle, consistent underlined forward link with arrow for top-of-section actions.
- */
 export function PublicActionLink({
   href,
   label,
@@ -61,9 +55,6 @@ export function PublicActionLink({
   );
 }
 
-/**
- * Uniform V26 editorial page heading shared by all public booking pages.
- */
 export function PublicPageHeading({
   breadcrumbs,
   eyebrow,
