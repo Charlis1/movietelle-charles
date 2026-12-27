@@ -1,5 +1,6 @@
 import { pool } from "../db.js";
 import { marketplaceListingSqlClause } from "../tenancy/listing-status.js";
+import { asRecord } from "../lib/unknown.js";
 
 export type MarketplaceHost = {
   id: string;
@@ -12,12 +13,6 @@ export type MarketplaceHost = {
   reviewCount: number;
   averageRating: number | null;
 };
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 export async function listMarketplaceHosts(): Promise<MarketplaceHost[]> {
   const result = await pool.query<{

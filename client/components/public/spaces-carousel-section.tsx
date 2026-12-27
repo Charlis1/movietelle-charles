@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { cn } from "@/lib/cn";
+import { formatCurrency } from "@/lib/format";
 
 interface SpaceItem {
   id: string;
@@ -38,8 +39,8 @@ export function SpacesCarouselSection() {
         heading: `${rt.name} · ${cityShort}`,
         propertyName: prop ? prop.name : "MovieTelle",
         city: prop?.city || "Cebu",
-        rateLabel: `From ₱${rt.baseRate.toLocaleString()} / night`,
-        slideRateLabel: `₱${rt.baseRate.toLocaleString()} / night`,
+        rateLabel: `From ${formatCurrency(rt.baseRate)} / night`,
+        slideRateLabel: `${formatCurrency(rt.baseRate)} / night`,
         description:
           rt.description ||
           "Thoughtfully prepared suite with self check-in and direct booking.",

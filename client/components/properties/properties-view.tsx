@@ -12,7 +12,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { usePagination } from "@/hooks/use-pagination";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatNumber } from "@/lib/format";
 import type { PropertyListingStatus } from "@/types/domain";
 import {
   Building2,
@@ -151,8 +151,8 @@ export function PropertiesView() {
         className="flex flex-col justify-between gap-2 border-b border-line bg-surface px-6 py-2.5 sm:flex-row sm:items-center sm:px-7"
       >
         <p className="text-xs whitespace-nowrap text-muted tabular-nums">
-          {properties.length.toLocaleString()} properties ·{""}
-          {totalRoomsInView.toLocaleString()} rooms total
+          {formatNumber(properties.length)} properties ·{""}
+          {formatNumber(totalRoomsInView)} rooms total
         </p>
         <SearchInput
           value={query}
@@ -199,7 +199,7 @@ export function PropertiesView() {
                   .join(",");
                 const locationAndRooms = [
                   location,
-                  `${rooms.length.toLocaleString()} rooms`,
+                  `${formatNumber(rooms.length)} rooms`,
                 ]
                   .filter(Boolean)
                   .join(" ·");
@@ -257,7 +257,7 @@ export function PropertiesView() {
                       <div className="grid grid-cols-3 gap-4 border-y border-line py-4">
                         <div>
                           <p className="text-xl font-medium text-ink tabular-nums">
-                            {reservations.length.toLocaleString()}
+                            {formatNumber(reservations.length)}
                           </p>
                           <p className="mt-0.5 text-xs text-muted">
                             Active bookings
@@ -265,7 +265,7 @@ export function PropertiesView() {
                         </div>
                         <div>
                           <p className="text-xl font-medium text-ink tabular-nums">
-                            {readyRooms.length.toLocaleString()}
+                            {formatNumber(readyRooms.length)}
                           </p>
                           <p className="mt-0.5 text-xs text-muted">
                             Rooms ready

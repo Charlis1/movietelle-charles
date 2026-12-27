@@ -4,6 +4,7 @@ import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import { assessPropertyPublicationReadiness } from "../tenancy/property-publication-readiness.js";
+import { asRecord } from "../lib/unknown.js";
 import {
   type ListingStatus,
   listingStatusFromPayload,
@@ -14,12 +15,6 @@ import { isPlatformAdminUser } from "../tenancy/platform-admin.js";
 export const adminMarketplaceListingsRouter = Router();
 
 adminMarketplaceListingsRouter.use(requireAdminAuth);
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 adminMarketplaceListingsRouter.get(
   "/session",

@@ -6,6 +6,7 @@ import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { defaultWorkspaceSettings } from "../settings/workspace-defaults.js";
 import type { ListingStatus } from "../tenancy/listing-status.js";
 import { isPlatformAdminUser } from "../tenancy/platform-admin.js";
+import { errorMessage } from "../http-error.js";
 import {
   isValidOrganizationSlug,
   normalizeOrganizationSlug,
@@ -14,10 +15,6 @@ import {
 export const adminOrganizationsRouter = Router();
 
 adminOrganizationsRouter.use(requireAdminAuth);
-
-function errorMessage(message: string) {
-  return { error: { message } };
-}
 
 adminOrganizationsRouter.post(
   "/",

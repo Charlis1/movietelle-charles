@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { formatNumber } from "@/lib/format";
 
 const DEFAULT_PAGE_SIZES = [10, 15, 25, 50];
 
@@ -70,16 +71,14 @@ export function Pagination({
         <p className="text-xs text-muted tabular-nums" aria-live="polite">
           Showing{""}
           <span className="font-medium text-ink">
-            {rangeStart.toLocaleString()}
+            {formatNumber(rangeStart)}
           </span>
           {"–"}
-          <span className="font-medium text-ink">
-            {rangeEnd.toLocaleString()}
-          </span>
+          <span className="font-medium text-ink">{formatNumber(rangeEnd)}</span>
           {""}
           of{""}
           <span className="font-medium text-ink">
-            {totalItems.toLocaleString()}
+            {formatNumber(totalItems)}
           </span>
         </p>
         {onPageSizeChange ? (

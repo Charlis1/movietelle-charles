@@ -1,3 +1,5 @@
+import { asRecord } from "../lib/unknown.js";
+
 export type WorkspaceSettings = {
   propertyName: string;
   supportEmail: string;
@@ -40,12 +42,6 @@ export function defaultWorkspaceSettings(): WorkspaceSettings {
     taxRatePercent: 12,
     cancellationPolicy: "",
   };
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
 }
 
 const NUMBER_RULES: Record<

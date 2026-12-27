@@ -29,7 +29,7 @@ import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDateTime, manilaDateOf } from "@/lib/dates";
-import { formatCurrency, humanize } from "@/lib/format";
+import { formatCurrency, humanize, formatNumber } from "@/lib/format";
 import { fetchPaymentsList } from "@/services/http/admin-lists-api";
 import {
   buildPaymentLedger,
@@ -379,7 +379,7 @@ export function PaymentsView() {
             {
               key: "partial",
               label: "Partial payments",
-              value: summary.partialCount.toLocaleString(),
+              value: formatNumber(summary.partialCount),
               isZero: summary.partialCount === 0,
               filterable: true,
             },
@@ -728,7 +728,7 @@ export function PaymentsView() {
             </p>
           </div>
           <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-            {data.paymentTransactions.length.toLocaleString()} records
+            {formatNumber(data.paymentTransactions.length)} records
           </span>
         </div>
         {data.paymentTransactions.length ? (

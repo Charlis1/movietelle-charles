@@ -23,7 +23,7 @@ import { useServerList } from "@/hooks/use-server-list";
 import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDate, formatShortDate } from "@/lib/dates";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatNumber } from "@/lib/format";
 import { fetchGuestsList } from "@/services/http/admin-lists-api";
 import {
   buildGuestDirectory,
@@ -470,7 +470,7 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
         title="Guests"
         actions={
           <p className="text-xs whitespace-nowrap text-muted tabular-nums">
-            {activeStays.toLocaleString()} active stays
+            {formatNumber(activeStays)} active stays
           </p>
         }
       />
@@ -592,10 +592,10 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
                     </Td>
                     <Td className="whitespace-nowrap">
                       <p className="text-[13px] font-medium text-ink tabular-nums">
-                        {stayCount.toLocaleString()}
+                        {formatNumber(stayCount)}
                       </p>
                       <p className="mt-0.5 text-[11px] text-muted tabular-nums">
-                        {entry.activeCount.toLocaleString()} active
+                        {formatNumber(entry.activeCount)} active
                       </p>
                     </Td>
                     <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">

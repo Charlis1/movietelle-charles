@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { errorMessage } from "../http-error.js";
 import {
   realtimeAdminEnabled,
   sealAdminQueueLiveQuery,
@@ -14,10 +15,6 @@ adminRealtimeRouter.use(requireAdminAuth);
 adminRealtimeRouter.use(requireOrganization());
 adminRealtimeRouter.use(requireOrganizationMembership());
 adminRealtimeRouter.use(requireOrganizationRole("staff"));
-
-function errorMessage(message: string) {
-  return { error: { message } };
-}
 
 adminRealtimeRouter.post(
   "/admin-queues/seal",

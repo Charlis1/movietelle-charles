@@ -11,18 +11,10 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToday } from "@/hooks/use-today";
-import { formatDate, manilaDateOf } from "@/lib/dates";
+import { formatDate, formatMonthYear, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { isOccupiedOn } from "@/services/selectors";
 import { useMemo } from "react";
-
-function formatShortMonthYear(isoDate: string): string {
-  return new Intl.DateTimeFormat("en-PH", {
-    month: "short",
-    year: "numeric",
-    timeZone: "Asia/Manila",
-  }).format(new Date(`${isoDate}T12:00:00Z`));
-}
 
 function OverviewSkeleton() {
   return (
@@ -146,7 +138,7 @@ export function DashboardView() {
     ? selectedProperty.name
     : `${data.properties.length} ${data.properties.length === 1 ? "property" : "properties"}`;
 
-  const monthLabel = formatShortMonthYear(today);
+  const monthLabel = formatMonthYear(today);
 
   return (
     <div className="flex flex-1 flex-col border-b border-line bg-surface">

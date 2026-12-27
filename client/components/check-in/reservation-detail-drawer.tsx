@@ -4,6 +4,7 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { Alert } from "@/components/ui/alert";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DetailRow } from "@/components/ui/detail-list";
 import { Dialog } from "@/components/ui/dialog";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,26 +36,6 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-
-function DetailRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3 py-2.5">
-      <span className="mt-0.5 text-muted">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] text-muted">{label}</p>
-        <div className="mt-0.5 text-[13px] leading-5 text-ink">{value}</div>
-      </div>
-    </div>
-  );
-}
 
 export function ReservationDetailDrawer({
   reservationId,
@@ -388,21 +369,25 @@ export function ReservationDetailDrawer({
       <section className="mt-6 rounded-card border border-line bg-canvas/40 p-4">
         <h3 className="mb-1 text-xs font-semibold text-ink">Stay details</h3>
         <DetailRow
+          variant="stacked"
           icon={<CalendarDays className="size-4" aria-hidden />}
           label="Dates"
           value={`${formatDate(reservation.checkIn)} → ${formatDate(reservation.checkOut)} · ${stayNights(reservation)} nights`}
         />
         <DetailRow
+          variant="stacked"
           icon={<MapPin className="size-4" aria-hidden />}
           label="Assignment"
           value={`${property.name} · ${room.name}`}
         />
         <DetailRow
+          variant="stacked"
           icon={<UserRound className="size-4" aria-hidden />}
           label="Party"
           value={`${reservation.adults} adults · ${reservation.children} children`}
         />
         <DetailRow
+          variant="stacked"
           icon={<Clock className="size-4" aria-hidden />}
           label="Total"
           value={`${formatCurrency(reservation.totalAmount)} · ${reservation.paymentStatus}`}

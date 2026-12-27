@@ -7,6 +7,8 @@ import { pool } from "../db.js";
 import { todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { paymentSummary } from "../admin/payment-summary.js";
+import { asRecord } from "../lib/unknown.js";
+import { errorMessage } from "../http-error.js";
 import {
   mergeReservationStayPatch,
   persistReservationRow,
@@ -34,10 +36,6 @@ export const adminResourcesRouter = Router();
 adminResourcesRouter.use(requireAdminAuth);
 adminResourcesRouter.use(requireOrganization());
 adminResourcesRouter.use(requireOrganizationMembership());
-
-function errorMessage(message: string) {
-  return { error: { message } };
-}
 
 adminResourcesRouter.post(
   "/rooms/:id/blocks",
@@ -136,12 +134,6 @@ adminResourcesRouter.delete(
     return res.status(204).end();
   }),
 );
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 adminResourcesRouter.put(
   "/guests/:id",

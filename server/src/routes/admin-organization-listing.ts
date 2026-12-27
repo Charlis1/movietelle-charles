@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { asRecord } from "../lib/unknown.js";
 import {
   isVisibleOnMarketplace,
   listingStatusFromPayload,
@@ -15,12 +16,6 @@ export const adminOrganizationListingRouter = Router();
 adminOrganizationListingRouter.use(requireAdminAuth);
 adminOrganizationListingRouter.use(requireOrganization());
 adminOrganizationListingRouter.use(requireOrganizationMembership());
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 adminOrganizationListingRouter.get(
   "/listing",

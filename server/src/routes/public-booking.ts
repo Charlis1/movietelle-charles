@@ -10,6 +10,7 @@ import {
   processPublicBookingPayment,
   releasePublicHold,
 } from "../booking/checkout-service.js";
+import { errorMessage } from "../http-error.js";
 import {
   buildMarketplaceCatalog,
   buildPublicCatalog,
@@ -20,10 +21,6 @@ import {
 } from "../tenancy/organization.js";
 
 export const publicBookingRouter = Router();
-
-function badRequest(message: string) {
-  return { error: { message } };
-}
 
 publicBookingRouter.get(
   "/catalog",
@@ -37,14 +34,14 @@ publicBookingRouter.get(
         return res.json(await buildPublicCatalog(req.organization.id));
       }
       if (organizationSlugFromRequest(req)) {
-        return res.status(404).json(badRequest("Organization not found."));
+        return res.status(404).json(errorMessage("Organization not found."));
       }
       return res.json(await buildMarketplaceCatalog());
     } catch (error) {
       console.error("public catalog failed", error);
       return res
         .status(500)
-        .json(badRequest("Unable to load booking catalog right now."));
+        .json(errorMessage("Unable to load booking catalog right now."));
     }
   }),
 );
@@ -57,7 +54,7 @@ publicBookingRouter.get(
     try {
       const result = await getPublicBookingConfirmation(token);
       if (!result.ok) {
-        return res.status(404).json(badRequest(result.message));
+        return res.status(404).json(errorMessage(result.message));
       }
       return res.json({
         reservation: result.reservation,
@@ -71,7 +68,7 @@ publicBookingRouter.get(
       console.error("confirmation lookup failed", error);
       return res
         .status(500)
-        .json(badRequest("Unable to load confirmation right now."));
+        .json(errorMessage("Unable to load confirmation right now."));
     }
   }),
 );
@@ -82,7 +79,7 @@ publicBookingRouter.post(
   asyncRoute(async (req, res) => {
     const parsed = parseBeginBookingInput(req.body);
     if (!parsed.ok) {
-      return res.status(400).json(badRequest(parsed.message));
+      return res.status(400).json(errorMessage(parsed.message));
     }
     try {
       const organizationId = await organizationIdForRoomType(
@@ -91,16 +88,16 @@ publicBookingRouter.post(
       if (!organizationId) {
         return res
           .status(409)
-          .json(badRequest("This room type is no longer available."));
+          .json(errorMessage("This room type is no longer available."));
       }
       if (req.organization && req.organization.id !== organizationId) {
         return res
           .status(404)
-          .json(badRequest("This room type is not part of this host."));
+          .json(errorMessage("This room type is not part of this host."));
       }
       const result = await beginPublicBooking(parsed.value, organizationId);
       if (!result.ok) {
-        return res.status(409).json(badRequest(result.message));
+        return res.status(409).json(errorMessage(result.message));
       }
       return res.status(201).json({
         attempt: result.attempt,
@@ -110,7 +107,7 @@ publicBookingRouter.post(
       console.error("booking begin failed", error);
       return res
         .status(500)
-        .json(badRequest("Unable to start checkout right now."));
+        .json(errorMessage("Unable to start checkout right now."));
     }
   }),
 );
@@ -126,7 +123,7 @@ publicBookingRouter.post(
       outcome !== "failure" &&
       outcome !== "cancelled"
     ) {
-      return res.status(400).json(badRequest("Invalid payment outcome."));
+      return res.status(400).json(errorMessage("Invalid payment outcome."));
     }
     try {
       const organizationId = await organizationIdForAttempt(attemptId);
@@ -136,7 +133,7 @@ publicBookingRouter.post(
       ) {
         return res
           .status(404)
-          .json(badRequest("This payment session was not found."));
+          .json(errorMessage("This payment session was not found."));
       }
       const result = await processPublicBookingPayment(
         attemptId,
@@ -156,7 +153,7 @@ publicBookingRouter.post(
       console.error("booking payment failed", error);
       return res
         .status(500)
-        .json(badRequest("Unable to process payment right now."));
+        .json(errorMessage("Unable to process payment right now."));
     }
   }),
 );
@@ -172,16 +169,16 @@ publicBookingRouter.post(
         !organizationId ||
         (req.organization && req.organization.id !== organizationId)
       ) {
-        return res.status(404).json(badRequest("Hold not found."));
+        return res.status(404).json(errorMessage("Hold not found."));
       }
       const result = await releasePublicHold(holdId, organizationId);
       if (!result.ok) {
-        return res.status(404).json(badRequest(result.message));
+        return res.status(404).json(errorMessage(result.message));
       }
       return res.json({ hold: result.hold });
     } catch (error) {
       console.error("hold release failed", error);
-      return res.status(500).json(badRequest("Unable to release hold."));
+      return res.status(500).json(errorMessage("Unable to release hold."));
     }
   }),
 );

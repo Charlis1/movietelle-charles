@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { formatCurrency } from "@/lib/format";
 import {
   useEffect,
   useMemo,
@@ -502,7 +503,7 @@ export function ScheduleDrawerModal({
                     </p>
                     <div className="mt-0.5 flex items-baseline gap-2">
                       <span className="text-xl font-semibold text-mt-bg">
-                        ₱{estimatedTotal.toLocaleString()}
+                        {formatCurrency(estimatedTotal)}
                       </span>
                       {discount > 0 ? (
                         <span className="text-[11px] font-medium text-mt-rose">

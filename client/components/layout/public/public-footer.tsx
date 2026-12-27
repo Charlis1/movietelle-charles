@@ -3,19 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouteHostSlug } from "@/hooks/use-public-href";
+import { formatTime24 } from "@/lib/dates";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { FooterYear } from "./footer-year";
 
 function formatCebuTime(): string {
   try {
-    return (
-      new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Manila",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).format(new Date()) + " PHT"
-    );
+    return formatTime24(new Date()) + " PHT";
   } catch {
     return "--:-- PHT";
   }

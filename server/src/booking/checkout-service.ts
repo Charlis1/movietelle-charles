@@ -4,6 +4,7 @@ import { todayISO } from "../lib/dates.js";
 import { withoutAccessInstructions } from "../public/property-access.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { isPhysicalRoomAvailable, validateStayDates } from "./availability.js";
+import { asArray, asRecord } from "../lib/unknown.js";
 import {
   convertHoldLockToReservation,
   expireActiveHoldLock,
@@ -24,16 +25,6 @@ import { assertHostAndPropertyBookable } from "../tenancy/property-marketplace-a
 import type { BeginBookingInput, SimulatedPaymentOutcome } from "./types.js";
 
 type JsonRecord = Record<string, unknown>;
-
-function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : {};
-}
-
-function asArray<T>(value: unknown): T[] {
-  return Array.isArray(value) ? (value as T[]) : [];
-}
 
 const PROCESSING_TIMEOUT_MS = 2 * 60_000;
 

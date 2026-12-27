@@ -21,12 +21,26 @@ export function DetailRow({
   value,
   icon,
   className,
+  variant = "row",
 }: {
   label: React.ReactNode;
   value: React.ReactNode;
   icon?: React.ReactNode;
   className?: string;
+  /** "stacked" puts the label above the value, with the icon leading. */
+  variant?: "row" | "stacked";
 }) {
+  if (variant === "stacked") {
+    return (
+      <div className={cn("flex items-start gap-3 py-2.5", className)}>
+        {icon ? <span className="mt-0.5 text-muted">{icon}</span> : null}
+        <div className="min-w-0 flex-1">
+          <dt className="text-[11px] text-muted">{label}</dt>
+          <dd className="mt-0.5 text-[13px] leading-5 text-ink">{value}</dd>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className={cn(

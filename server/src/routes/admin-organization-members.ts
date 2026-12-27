@@ -3,7 +3,11 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
-import { isOrganizationMemberRole } from "../tenancy/member-invites.js";
+import {
+  isOrganizationMemberRole,
+  normalizeInviteEmail,
+} from "../tenancy/member-invites.js";
+import { errorMessage } from "../http-error.js";
 import {
   getOrganizationMemberRole,
   requireOrganizationMembership,
@@ -17,14 +21,6 @@ export const adminOrganizationMembersRouter = Router();
 adminOrganizationMembersRouter.use(requireAdminAuth);
 adminOrganizationMembersRouter.use(requireOrganization());
 adminOrganizationMembersRouter.use(requireOrganizationMembership());
-
-function errorMessage(message: string) {
-  return { error: { message } };
-}
-
-function normalizeInviteEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
 
 function staffProfileLabel(payload: unknown): string | null {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {

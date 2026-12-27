@@ -68,6 +68,24 @@ export function formatDateTime(value: string): string {
   }).format(new Date(value));
 }
 
+export function formatMonthYear(isoDate: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Manila",
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+/** 24-hour HH:MM in Manila. */
+export function formatTime24(value: string | Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Manila",
+  }).format(new Date(value));
+}
+
 export function formatTime(value: string): string {
   return new Intl.DateTimeFormat("en-PH", {
     hour: "numeric",

@@ -4,6 +4,7 @@ import type {
   PaymentMethod,
   PaymentOption,
 } from "./types.js";
+import { asRecord } from "../lib/unknown.js";
 
 const PAYMENT_OPTIONS = new Set<PaymentOption>(["full", "deposit"]);
 const PAYMENT_METHODS = new Set<PaymentMethod>([
@@ -22,12 +23,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export type BeginBookingInputResult =
   | { ok: true; value: BeginBookingInput }
   | { ok: false; message: string };
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 function boundedString(
   value: unknown,

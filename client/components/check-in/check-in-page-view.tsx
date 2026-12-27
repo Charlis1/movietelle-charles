@@ -8,6 +8,7 @@ import { buttonStyles } from "@/components/ui/button";
 import { WorkspaceTableSkeleton } from "@/components/ui/skeleton";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { formatNumber } from "@/lib/format";
 
 export function CheckInPageView() {
   const { data, ready } = useAppData();
@@ -35,8 +36,8 @@ export function CheckInPageView() {
         actions={
           <>
             <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-              {formsReceived.toLocaleString()} of{""}
-              {scoped.length.toLocaleString()} forms received
+              {formatNumber(formsReceived)} of{""}
+              {formatNumber(scoped.length)} forms received
             </span>
             <Link
               href="/check-in"

@@ -2,7 +2,7 @@ import { pool } from "../db.js";
 import { withTransaction } from "../db/with-transaction.js";
 import type { OrganizationMemberRole } from "./membership.js";
 
-function normalizeInviteEmail(email: string): string {
+export function normalizeInviteEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 

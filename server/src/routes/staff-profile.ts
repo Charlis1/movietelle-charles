@@ -2,12 +2,9 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { verifyAdminBearer } from "../middleware/verify-admin-bearer.js";
+import { errorMessage } from "../http-error.js";
 
 export const staffProfileRouter = Router();
-
-function errorMessage(message: string) {
-  return { error: { message } };
-}
 
 type StaffProfilePayload = {
   firstName: string;

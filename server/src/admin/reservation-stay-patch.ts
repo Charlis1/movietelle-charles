@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { asArray, asRecord } from "../lib/unknown.js";
 import {
   isPhysicalRoomAvailable,
   validateStayDates,
@@ -9,16 +10,6 @@ import { pool } from "../db.js";
 import { todayISO } from "../lib/dates.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { netPaid, summarizePaidAmount } from "./payment-summary.js";
-
-function asArray<T>(value: unknown): T[] {
-  return Array.isArray(value) ? (value as T[]) : [];
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 function snapshotForAvailability(
   data: Awaited<ReturnType<typeof buildAppSnapshot>>,

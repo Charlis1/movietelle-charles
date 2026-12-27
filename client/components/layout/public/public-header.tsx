@@ -8,6 +8,7 @@ import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { usePublicHrefFromPath } from "@/hooks/use-public-href";
 import { cn } from "@/lib/cn";
 import { MobileMenuCurtain } from "./mobile-menu-curtain";
+import { formatCurrency } from "@/lib/format";
 
 type PreviewKey = "Rooms" | "Properties" | "Check-in" | "Host";
 
@@ -378,7 +379,7 @@ function PublicHeaderInner({
                             >
                               <span>{rt.name}</span>
                               <span className="opacity-70">
-                                · ₱{rt.baseRate.toLocaleString()}
+                                · {formatCurrency(rt.baseRate)}
                               </span>
                             </Link>
                           ))

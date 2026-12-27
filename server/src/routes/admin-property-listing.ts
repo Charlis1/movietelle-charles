@@ -2,6 +2,8 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { errorMessage } from "../http-error.js";
+import { asRecord } from "../lib/unknown.js";
 import {
   isPropertyVisibleOnMarketplace,
   isVisibleOnMarketplace,
@@ -17,16 +19,6 @@ export const adminPropertyListingRouter = Router();
 adminPropertyListingRouter.use(requireAdminAuth);
 adminPropertyListingRouter.use(requireOrganization());
 adminPropertyListingRouter.use(requireOrganizationMembership());
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
-function errorMessage(message: string) {
-  return { error: { message } };
-}
 
 async function loadPropertyListingContext(
   organizationId: string,

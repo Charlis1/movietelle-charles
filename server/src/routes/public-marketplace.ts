@@ -6,18 +6,13 @@ import { todayISO } from "../lib/dates.js";
 import { getHostReviewSummary } from "../public/host-reviews.js";
 import { listMarketplaceHosts } from "../public/list-marketplace-hosts.js";
 import { searchMarketplaceStays } from "../public/search-marketplace-stays.js";
+import { asRecord } from "../lib/unknown.js";
 import {
   organizationSlugFromRequest,
   resolveOrganizationBySlug,
 } from "../tenancy/organization.js";
 
 export const publicMarketplaceRouter = Router();
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 publicMarketplaceRouter.get(
   "/marketplace/search",

@@ -1,6 +1,7 @@
 import { pool } from "../db.js";
 import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { type AppData, type Identified, upsertById } from "./app-data.js";
+import { asRecord } from "../lib/unknown.js";
 
 function emptySnapshot(): AppData {
   return {
@@ -21,12 +22,6 @@ function emptySnapshot(): AppData {
     paymentTransactions: [],
     settings: {},
   };
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
 }
 
 export async function buildAppSnapshot(

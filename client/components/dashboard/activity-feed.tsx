@@ -2,7 +2,12 @@
 
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useToday } from "@/hooks/use-today";
-import { addDays, formatShortDate, manilaDateOf } from "@/lib/dates";
+import {
+  addDays,
+  formatShortDate,
+  formatTime24,
+  manilaDateOf,
+} from "@/lib/dates";
 import type { Activity } from "@/types/domain";
 import { Clock } from "lucide-react";
 
@@ -13,12 +18,7 @@ function formatActivityStamp(at: string, today: string): string {
   }
   const isoDay = manilaDateOf(at);
   if (today && isoDay === today) {
-    return new Intl.DateTimeFormat("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "Asia/Manila",
-    }).format(date);
+    return formatTime24(date);
   }
   if (today && isoDay === addDays(today, -1)) {
     return "Yesterday";

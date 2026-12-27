@@ -1,14 +1,9 @@
 import { pool } from "../db.js";
+import { asRecord } from "../lib/unknown.js";
 import {
   isPropertyVisibleOnMarketplace,
   isVisibleOnMarketplace,
 } from "./listing-status.js";
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
 
 export async function assertHostAndPropertyBookable(
   organizationId: string,
