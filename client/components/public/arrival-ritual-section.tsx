@@ -13,7 +13,7 @@ const RITUAL_STEPS = [
     title: "Instant confirmation",
     description:
       "Pay in full or 30% deposit. Your booking reference and guest pass issue immediately.",
-    badge: "Confirmed · MT-2026-8412",
+    badge: "Confirmed",
     image: "/images/movietelle/it-park-cinema-suite.jpg",
   },
   {
@@ -29,7 +29,7 @@ const RITUAL_STEPS = [
     title: "Door code released",
     description:
       "Your door code is released once housekeeping has cleared your suite.",
-    badge: "Access Released · Unit 4B",
+    badge: "Access Released",
     image: "/images/movietelle/suite-bedroom.jpg",
   },
 ] as const;
@@ -178,7 +178,7 @@ export function ArrivalRitualSection() {
             >
               <div className="phone-screen">
                 <div className="phone-notch-row">
-                  <span>9:41</span>
+                  <span aria-hidden="true" />
                   <span className="phone-pill-notch" aria-hidden="true" />
                   <span>5G</span>
                 </div>
@@ -264,9 +264,9 @@ export function ArrivalRitualSection() {
                                 }}
                               >
                                 <span style={{ color: "var(--mt-muted)" }}>
-                                  Balance due at check-in
+                                  Balance due
                                 </span>
-                                <strong>₱3,990</strong>
+                                <strong>Before arrival</strong>
                               </div>
                               <p
                                 style={{
@@ -337,7 +337,7 @@ export function ArrivalRitualSection() {
                                 Door code
                               </div>
                               <div className="phone-pin-box">
-                                <span className="phone-pin-digits">4829#</span>
+                                <span className="phone-pin-digits">••••</span>
                                 <span
                                   style={{
                                     fontSize: "10.5px",
@@ -355,8 +355,8 @@ export function ArrivalRitualSection() {
                                   color: "var(--mt-muted)",
                                 }}
                               >
-                                Valid until Dec 25, 12:00 PM. Property manager:
-                                +63 32 410 8821.
+                                Valid until check-out. Entry details are on your
+                                booking page.
                               </p>
                             </>
                           )}

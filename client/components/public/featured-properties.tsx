@@ -18,6 +18,8 @@ export function FeaturedProperties() {
     return rates.length ? Math.min(...rates) : 0;
   };
 
+  if (ready && featured.length === 0) return null;
+
   return (
     <section>
       <PublicContainer padding={false} className="py-16">

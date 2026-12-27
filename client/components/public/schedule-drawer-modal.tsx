@@ -158,10 +158,7 @@ export function ScheduleDrawerModal({
     nowHour,
   ]);
 
-  // Commit the drag preview on pointer-up (fine pointers); a plain click is
-  // a one-hour drag, so it toggles that slot via the add/remove mode.
-  // pointercancel (scroll takeover) commits the same way instead of leaving
-  // a stuck drag state behind.
+  // pointercancel (scroll takeover) commits too, so drag state can't stick.
   useEffect(() => {
     if (!open) return;
     const commitDrag = () => {

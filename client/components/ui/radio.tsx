@@ -8,39 +8,6 @@ export interface RadioProps
   description?: React.ReactNode;
 }
 
-export function Radio({
-  label,
-  description,
-  className,
-  id,
-  ...props
-}: RadioProps) {
-  return (
-    <label
-      htmlFor={id}
-      className={cn(
-        "flex cursor-pointer items-start gap-2.5 text-sm text-ink",
-        className,
-      )}
-    >
-      <input
-        id={id}
-        type="radio"
-        className="mt-0.5 size-4 shrink-0 accent-primary"
-        {...props}
-      />
-      <span className="min-w-0">
-        <span className="block font-medium">{label}</span>
-        {description ? (
-          <span className="mt-0.5 block text-xs leading-5 text-muted">
-            {description}
-          </span>
-        ) : null}
-      </span>
-    </label>
-  );
-}
-
 export function RadioCard({
   selected,
   label,

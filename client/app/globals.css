@@ -331,13 +331,11 @@
   background-color: var(--mt-rose-deep);
 }
 
-/* Shared with guest pass cards. */
 .mt-sand-surface {
   background: linear-gradient(180deg, #ece2da 0%, #e4d7cd 100%);
   color: var(--mt-ink);
 }
 
-/* Keep desktop nav active state clean (color-only, no underline) */
 .site-header .nav-item::after,
 .site-header .nav-item.is-current::after {
   display: none !important;

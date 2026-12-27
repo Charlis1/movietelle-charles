@@ -115,8 +115,8 @@ uses `GuestShell`, and staff routes use `AdminShell`. `PageHeader` is the shared
 heading for staff views.
 
 Reusable UI primitives (buttons, inputs, dialogs, drawers, tables, tabs,
-badges, toasts, tooltips, form controls, `StatCard`/`StatCardGroup`,
-`DataEmptyState`, `ListErrorState`, and `Skeleton`/`PageSkeleton`) live in
+badges, toasts, tooltips, form controls, `DataEmptyState`, `ListErrorState`,
+and `Skeleton`/`PageSkeleton`) live in
 `components/ui/`. Use `buttonStyles` from `components/ui/button.tsx` for link
 buttons.
 

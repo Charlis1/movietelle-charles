@@ -9,12 +9,8 @@ export function useHoldCountdown(expiresAt: string | null | undefined): number {
     if (!expiresAt) {
       return;
     }
-    // Anchor the countdown to the current time whenever a hold/lock begins (or
-    // is updated) so a cooldown always starts at its full duration (e.g. 5:00)
-    // instead of being inflated by however long the page was mounted before it.
-    // Defer the state update so it is not a synchronous setState inside the
-    // effect; `Date.now()` stays out of the render body to satisfy the purity
-    // rule.
+    // Re-anchor when the hold begins/changes so the countdown starts at its
+    // full duration rather than page-mount time. Deferred setState per React rules.
     const reset = window.setTimeout(() => setNow(Date.now()), 0);
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => {

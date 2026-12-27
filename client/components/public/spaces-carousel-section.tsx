@@ -20,83 +20,19 @@ interface SpaceItem {
   href: string;
 }
 
-const FALLBACK_SPACES: SpaceItem[] = [
-  {
-    id: "cinema-suite",
-    title: "Cinema Suite",
-    heading: "Cinema Suite · IT Park",
-    propertyName: "MovieTelle IT Park",
-    city: "Cebu IT Park",
-    rateLabel: "From ₱2,850 / night",
-    slideRateLabel: "₱2,850 / night",
-    description:
-      "A blackout-curtained projection suite built for late arrivals and quiet movie nights, with self check-in access ready on arrival.",
-    specs: ["2–3 Guests", '120" Cinema Screen', "Self Check-in"],
-    image: "/images/movietelle/it-park-cinema-suite.jpg",
-    href: "/search",
-  },
-  {
-    id: "express-studio",
-    title: "Express Studio",
-    heading: "Express Studio · IT Park",
-    propertyName: "MovieTelle IT Park",
-    city: "Cebu IT Park",
-    rateLabel: "From ₱2,150 / night",
-    slideRateLabel: "₱2,150 / night",
-    description:
-      "Calm, acoustic-treated studio with high-speed fiber Wi-Fi, crisp linens, and contactless keypad access.",
-    specs: ["2 Guests", "Fiber Wi-Fi", "Keyless Entry"],
-    image: "/images/movietelle/it-park-express-studio.jpg",
-    href: "/search",
-  },
-  {
-    id: "bunk-loft",
-    title: "Bunk Loft",
-    heading: "Bunk Loft · Lapu-Lapu",
-    propertyName: "MovieTelle Lapu-Lapu",
-    city: "Mactan",
-    rateLabel: "From ₱3,200 / night",
-    slideRateLabel: "₱3,200 / night",
-    description:
-      "Designed for small groups and friends traveling together, minutes from Mactan dining and the airport.",
-    specs: ["4 Guests", "Group Layout", "24/7 Access"],
-    image: "/images/movietelle/lapu-lapu-bunk-loft.jpg",
-    href: "/search",
-  },
-  {
-    id: "cozy-studio",
-    title: "Cozy Studio",
-    heading: "Cozy Studio · Mactan",
-    propertyName: "MovieTelle Lapu-Lapu",
-    city: "Mactan",
-    rateLabel: "From ₱2,450 / night",
-    slideRateLabel: "₱2,450 / night",
-    description:
-      "Warm stone tones, soft evening lighting, and a private soaking bath for restful overnight stays.",
-    specs: ["2 Guests", "Private Bath", "Self Check-in"],
-    image: "/images/movietelle/lapu-lapu-cozy-studio.jpg",
-    href: "/search",
-  },
-];
-
-const TRACKED_IMAGES = [
-  "/images/movietelle/it-park-cinema-suite.jpg",
-  "/images/movietelle/suite-bedroom.jpg",
-  "/images/movietelle/lapu-lapu-bunk-loft.jpg",
-  "/images/movietelle/studio-room.jpg",
-];
-
 export function SpacesCarouselSection() {
   const { data } = useAppData();
   const [activeIndex, setActiveIndex] = useState(0);
   const reelRef = useRef<HTMLDivElement>(null);
 
   const spaces = useMemo<SpaceItem[]>(() => {
-    if (!data.roomTypes.length) return FALLBACK_SPACES;
-    return data.roomTypes.slice(0, 4).map((rt, idx) => {
+    const items: SpaceItem[] = [];
+    for (const rt of data.roomTypes.slice(0, 4)) {
       const prop = data.properties.find((p) => p.id === rt.propertyId);
+      const image = rt.photos[0] ?? prop?.photos[0];
+      if (!image) continue;
       const cityShort = prop?.city?.split("·")[0]?.trim() || "Cebu";
-      return {
+      items.push({
         id: rt.id,
         title: rt.name,
         heading: `${rt.name} · ${cityShort}`,
@@ -112,10 +48,11 @@ export function SpacesCarouselSection() {
           rt.bedConfiguration || "Queen Bed",
           "Self Check-in",
         ],
-        image: TRACKED_IMAGES[idx % TRACKED_IMAGES.length],
+        image,
         href: `/book/${rt.id}`,
-      };
-    });
+      });
+    }
+    return items;
   }, [data.properties, data.roomTypes]);
 
   useEffect(() => {
@@ -162,6 +99,7 @@ export function SpacesCarouselSection() {
   }
 
   const active = spaces[activeIndex] ?? spaces[0];
+  if (!active) return null;
 
   return (
     <section id="spaces" className="vertical-spaces-section">
