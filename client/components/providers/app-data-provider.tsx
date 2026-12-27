@@ -206,8 +206,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       try {
         return await movietelleApi.getSnapshot();
       } catch (err) {
-        // A signed-in user with no workspace (or an unknown tenant slug) is
-        // routed by the desk picker; don't surface a raw tenant error.
         const status = apiErrorStatus(err);
         if (status === 403 || status === 404) {
           return emptyAppData();
@@ -234,16 +232,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
     const init = async () => {
       setReady(false);
-      // Clear the previous tenant's rows immediately so Host A data never
-      // flashes while Host B's snapshot is loading.
       dispatch({ type: "hydrate", data: emptyAppData() });
       try {
         const snapshot = await loadWorkspaceData();
         if (!cancelled) {
           setError(null);
           dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
-          // The public catalog carries live occupancy but not the guest's own
-          // in-flight attempt, so a reload would otherwise strand the hold.
           if (hydrationMode === "public-catalog") {
             const saved = readCheckoutSession();
             if (

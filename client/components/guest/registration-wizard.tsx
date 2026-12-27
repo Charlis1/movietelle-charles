@@ -169,9 +169,6 @@ export function RegistrationWizard({ token }: { token: string }) {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Initialize from the token-scoped context only. Gating on the public
-    // catalog's `ready` flag coupled this page to an unrelated fetch: a
-    // failed or slow catalog load left a valid guest link on a skeleton.
     if (!reservation || !guest) {
       return;
     }
@@ -189,9 +186,6 @@ export function RegistrationWizard({ token }: { token: string }) {
             values?: Partial<RegistrationFormValues>;
           };
           const draft = parsed.values ?? parsed;
-          // The document name is restored only from a saved registration: a
-          // draft file was never uploaded, so claiming it would submit an ID
-          // that staff cannot open.
           initial = {
             primaryGuest: { ...initial.primaryGuest, ...draft.primaryGuest },
             occupants: Array.isArray(draft.occupants)
