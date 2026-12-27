@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,14 +8,14 @@ import { ListErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
-import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
-import {
-  httpGetPropertyPublication,
-  httpResubmitPropertyPublication,
-  httpSubmitPropertyPublication,
-} from "@/services/http/property-publication-api";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Circle } from "lucide-react";
+import {
+  fetchPropertyPublication,
+  resubmitPropertyPublication,
+  submitPropertyPublication,
+} from "@/controllers/property-publication-controller";
 
 function statusTone(
   status: string,
@@ -54,11 +55,11 @@ export function PropertyPublicationPanel({
   const activeHostSlug = useActiveOrganizationSlug();
   const query = useQuery({
     queryKey: ["property-publication", activeHostSlug, propertyId],
-    queryFn: () => httpGetPropertyPublication(propertyId),
+    queryFn: () => fetchPropertyPublication(propertyId),
   });
 
   const submitMutation = useMutation({
-    mutationFn: () => httpSubmitPropertyPublication(propertyId),
+    mutationFn: () => submitPropertyPublication(propertyId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["property-publication", activeHostSlug, propertyId],
@@ -75,7 +76,7 @@ export function PropertyPublicationPanel({
   });
 
   const resubmitMutation = useMutation({
-    mutationFn: () => httpResubmitPropertyPublication(propertyId),
+    mutationFn: () => resubmitPropertyPublication(propertyId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["property-publication", activeHostSlug, propertyId],

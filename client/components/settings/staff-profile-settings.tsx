@@ -9,15 +9,15 @@ import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { useMounted } from "@/lib/use-mounted";
-import {
-  httpGetStaffProfile,
-  httpUpsertStaffProfile,
-} from "@/services/http/staff-profile-api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import {
+  fetchStaffProfile,
+  saveStaffProfile,
+} from "@/controllers/staff-profile-controller";
 
 const staffProfileSchema = z.object({
   firstName: z.string().trim().min(1, "Enter your first name."),
@@ -47,7 +47,7 @@ export function StaffProfileSettings() {
   const mounted = useMounted();
   const profileQuery = useQuery({
     queryKey: ["staff-profile"],
-    queryFn: httpGetStaffProfile,
+    queryFn: fetchStaffProfile,
     enabled: Boolean(session?.user),
   });
 
@@ -112,7 +112,7 @@ export function StaffProfileSettings() {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await httpUpsertStaffProfile(values);
+      await saveStaffProfile(values);
       await queryClient.invalidateQueries({ queryKey: ["staff-profile"] });
       toast.success("Staff profile saved", {
         description: "Your name appears in the admin header and menus.",

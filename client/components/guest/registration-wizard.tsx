@@ -2,6 +2,10 @@
 
 import { AccessStatus } from "@/components/guest/access-status";
 import {
+  fetchCheckInContext,
+  uploadGuestIdDocument,
+} from "@/controllers/guest-controller";
+import {
   buildRegistrationValues,
   emptyRegistrationValues,
   registrationSchema,
@@ -28,8 +32,6 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
-import { movietelleApi } from "@/services/api";
-import { uploadRegistrationIdDocument } from "@/services/http/id-document-upload";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -129,7 +131,7 @@ export function RegistrationWizard({ token }: { token: string }) {
   const normalizedToken = token.trim().toLowerCase();
   const contextQuery = useQuery({
     queryKey: ["check-in-context", normalizedToken],
-    queryFn: () => movietelleApi.getCheckInContext(normalizedToken),
+    queryFn: () => fetchCheckInContext(normalizedToken),
     enabled: Boolean(normalizedToken),
     retry: false,
   });
@@ -275,10 +277,7 @@ export function RegistrationWizard({ token }: { token: string }) {
       let documentKey =
         existingRegistration?.identification.documentKey ?? null;
       if (idFile) {
-        const uploaded = await uploadRegistrationIdDocument(
-          normalizedToken,
-          idFile,
-        );
+        const uploaded = await uploadGuestIdDocument(normalizedToken, idFile);
         identification.documentName = uploaded.documentName;
         documentKey = uploaded.key;
       }

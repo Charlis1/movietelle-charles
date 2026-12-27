@@ -1,10 +1,11 @@
 "use client";
 
+import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { apiErrorStatus, userFacingError } from "@/lib/api-error";
 import { useToday } from "@/hooks/use-today";
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
-import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
+
 import { httpGetPublicCatalog } from "@/services/http/public-catalog-api";
 import {
   emptyAppData,

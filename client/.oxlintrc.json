@@ -11,5 +11,19 @@
     "nextjs",
     "node"
   ],
-  "ignorePatterns": ["**/node_modules/**", ".next/**", "next-env.d.ts"]
+  "ignorePatterns": ["**/node_modules/**", ".next/**", "next-env.d.ts"],
+  "overrides": [
+    {
+      "files": ["components/**/*.tsx"],
+      "excludeFiles": ["components/providers/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": ["@/services/http/*", "@/services/api"]
+          }
+        ]
+      }
+    }
+  ]
 }

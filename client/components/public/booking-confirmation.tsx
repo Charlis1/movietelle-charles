@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
-import { httpGetPublicBookingConfirmation } from "@/services/http/public-booking-api";
+import { fetchPublicBookingConfirmation } from "@/controllers/public-booking-controller";
 import type {
   Guest,
   Payment,
@@ -92,7 +92,7 @@ function HttpBookingConfirmation({ token }: { token: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    void httpGetPublicBookingConfirmation(token)
+    void fetchPublicBookingConfirmation(token)
       .then((result) => {
         if (cancelled) {
           return;

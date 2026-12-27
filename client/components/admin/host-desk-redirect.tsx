@@ -3,16 +3,16 @@
 import { HostWorkspacePicker } from "@/components/admin/host-workspace-picker";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { hostDeskHref } from "@/lib/host-desk-path";
-import { httpListHostMemberships } from "@/services/http/memberships-api";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { listHostMemberships } from "@/controllers/memberships-controller";
 
 export function HostDeskRedirect({ deskPath }: { deskPath: string }) {
   const router = useRouter();
   const query = useQuery({
     queryKey: ["host-memberships"],
-    queryFn: httpListHostMemberships,
+    queryFn: listHostMemberships,
   });
 
   const memberships = query.data;

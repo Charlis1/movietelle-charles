@@ -5,6 +5,8 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PublicContainer } from "@/components/layout/public/public-container";
+import { createHostOrganization } from "@/controllers/host-organization-controller";
+import { listHostMemberships } from "@/controllers/memberships-controller";
 import {
   PublicActionLink,
   PublicPageHeading,
@@ -17,8 +19,6 @@ import {
   suggestOrganizationSlug,
 } from "@/lib/organization-slug";
 import { hostDeskHref } from "@/lib/host-desk-path";
-import { httpCreateHostOrganization } from "@/services/http/organizations-api";
-import { httpListHostMemberships } from "@/services/http/memberships-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -42,7 +42,7 @@ export function BecomeAHostView() {
 
   const membershipsQuery = useQuery({
     queryKey: ["host-memberships"],
-    queryFn: httpListHostMemberships,
+    queryFn: listHostMemberships,
     enabled: Boolean(session?.user),
   });
 
@@ -63,7 +63,7 @@ export function BecomeAHostView() {
   async function redirectIfMemberOfSlug(
     preferredSlug: string,
   ): Promise<boolean> {
-    const memberships = await httpListHostMemberships();
+    const memberships = await listHostMemberships();
     const match = memberships.find((entry) => entry.slug === preferredSlug);
     if (!match && memberships.length === 0) {
       return false;
@@ -98,7 +98,7 @@ export function BecomeAHostView() {
     }
 
     try {
-      const organization = await httpCreateHostOrganization({
+      const organization = await createHostOrganization({
         slug: normalizedSlug,
         name: trimmedName,
         tagline: tagline.trim(),

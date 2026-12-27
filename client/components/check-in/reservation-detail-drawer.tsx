@@ -16,7 +16,7 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import { movietelleApi } from "@/services/api";
+import { fetchStaffIdDocumentDownload } from "@/controllers/guest-controller";
 import {
   accessEligibility,
   enrichReservation,
@@ -158,8 +158,9 @@ export function ReservationDetailDrawer({
     }
     setOpeningId(true);
     try {
-      const { downloadUrl, documentName } =
-        await movietelleApi.getStaffIdDocumentDownload(reservation.id);
+      const { downloadUrl, documentName } = await fetchStaffIdDocumentDownload(
+        reservation.id,
+      );
       window.open(downloadUrl, "_blank", "noopener,noreferrer");
       toast.success("ID document opened", {
         description: documentName,

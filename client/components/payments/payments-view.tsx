@@ -23,14 +23,13 @@ import {
 } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
-import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
-import { useServerList } from "@/hooks/use-server-list";
+import { usePaymentsList } from "@/hooks/use-admin-lists";
+
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDateTime, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, humanize, formatNumber } from "@/lib/format";
-import { fetchPaymentsList } from "@/services/http/admin-lists-api";
 import {
   buildPaymentLedger,
   type PaymentLedgerEntry,
@@ -287,29 +286,12 @@ export function PaymentsView() {
   } | null>(null);
   const [refunding, setRefunding] = useState(false);
 
-  const activeHostSlug = useActiveOrganizationSlug();
-  const listResetKey = `${activeHostSlug}|${query}|${status}|${method}|${selectedPropertyId}`;
-  const list = useServerList({
+  const list = usePaymentsList({
     enabled: ready,
-    resetKey: listResetKey,
-    queryKey: [
-      "admin-list",
-      "payments",
-      activeHostSlug,
-      query,
-      status,
-      method,
-      selectedPropertyId,
-    ],
-    fetchPage: (page, pageSize) =>
-      fetchPaymentsList({
-        page,
-        pageSize,
-        query,
-        status,
-        method,
-        propertyId: selectedPropertyId,
-      }),
+    query,
+    status,
+    method,
+    selectedPropertyId,
   });
 
   const summary = useMemo(() => {

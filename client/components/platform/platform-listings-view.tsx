@@ -18,18 +18,18 @@ import { usePagination } from "@/hooks/use-pagination";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { formatDate, manilaDateOf } from "@/lib/dates";
-import {
-  httpGetPlatformSession,
-  httpListMarketplaceListingReviews,
-  httpListMarketplacePropertyListingReviews,
-  httpReviewMarketplaceListing,
-  httpReviewMarketplacePropertyListing,
-  type MarketplaceListingReview,
-  type MarketplacePropertyListingReview,
-} from "@/services/http/platform-marketplace-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
+import {
+  fetchPlatformSession,
+  listMarketplaceListingReviews,
+  listMarketplacePropertyListingReviews,
+  reviewMarketplaceListing,
+  reviewMarketplacePropertyListing,
+  type MarketplaceListingReview,
+  type MarketplacePropertyListingReview,
+} from "@/controllers/platform-controller";
 
 type ListingTab = "pending" | "approved" | "rejected";
 type ReviewScope = "hosts" | "properties";
@@ -62,16 +62,16 @@ export function PlatformListingsView() {
 
   const sessionQuery = useQuery({
     queryKey: ["platform-session"],
-    queryFn: httpGetPlatformSession,
+    queryFn: fetchPlatformSession,
   });
   const hostListingsQuery = useQuery({
     queryKey: ["platform-listings", "hosts", tab],
-    queryFn: () => httpListMarketplaceListingReviews(tab),
+    queryFn: () => listMarketplaceListingReviews(tab),
     enabled: sessionQuery.data?.platformAdmin === true && scope === "hosts",
   });
   const propertyListingsQuery = useQuery({
     queryKey: ["platform-listings", "properties", tab],
-    queryFn: () => httpListMarketplacePropertyListingReviews(tab),
+    queryFn: () => listMarketplacePropertyListingReviews(tab),
     enabled:
       sessionQuery.data?.platformAdmin === true && scope === "properties",
   });
@@ -87,13 +87,13 @@ export function PlatformListingsView() {
       label: string;
     }) => {
       if (input.scope === "hosts") {
-        await httpReviewMarketplaceListing(input.id, {
+        await reviewMarketplaceListing(input.id, {
           listingStatus: input.listingStatus,
           listingReviewNote: notes[input.id] ?? "",
         });
         return;
       }
-      await httpReviewMarketplacePropertyListing(input.id, {
+      await reviewMarketplacePropertyListing(input.id, {
         listingStatus: input.listingStatus,
         listingReviewNote: notes[input.id] ?? "",
       });

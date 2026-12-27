@@ -1,12 +1,11 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
-import { pool } from "../db.js";
 import { validateStayDates } from "../booking/availability.js";
 import { todayISO } from "../lib/dates.js";
 import { getHostReviewSummary } from "../public/host-reviews.js";
 import { listMarketplaceHosts } from "../public/list-marketplace-hosts.js";
 import { searchMarketplaceStays } from "../public/search-marketplace-stays.js";
-import { asRecord } from "../lib/unknown.js";
+import { loadTenantProfile } from "../public/tenant-profile.js";
 import {
   organizationSlugFromRequest,
   resolveOrganizationBySlug,
@@ -119,24 +118,7 @@ publicMarketplaceRouter.get(
         .status(404)
         .json({ error: { message: "Organization not found." } });
     }
-    const row = await pool.query<{ payload: Record<string, unknown> }>(
-      "SELECT payload FROM organizations WHERE id = $1",
-      [organization.id],
-    );
-    const payload = asRecord(row.rows[0]?.payload);
-    const name =
-      typeof payload.name === "string" && payload.name.trim()
-        ? payload.name.trim()
-        : organization.slug;
-    const tagline =
-      typeof payload.tagline === "string" ? payload.tagline.trim() : "";
-    return res.json({
-      organization: {
-        id: organization.id,
-        slug: organization.slug,
-        name,
-        tagline,
-      },
-    });
+    const tenant = await loadTenantProfile(organization);
+    return res.json({ organization: tenant });
   }),
 );

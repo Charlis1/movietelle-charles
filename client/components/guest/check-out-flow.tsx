@@ -11,10 +11,10 @@ import { Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
-import { movietelleApi } from "@/services/api";
 import { userFacingError } from "@/lib/api-error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
+import { fetchCheckInContext } from "@/controllers/guest-controller";
 import {
   CircleAlert,
   CircleCheck,
@@ -46,7 +46,7 @@ export function CheckOutFlow({ token }: { token: string }) {
   const normalizedToken = token.trim().toLowerCase();
   const contextQuery = useQuery({
     queryKey: ["check-in-context", normalizedToken],
-    queryFn: () => movietelleApi.getCheckInContext(normalizedToken),
+    queryFn: () => fetchCheckInContext(normalizedToken),
     enabled: Boolean(normalizedToken),
     retry: false,
   });

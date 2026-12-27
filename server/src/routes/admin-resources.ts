@@ -1,9 +1,17 @@
-import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { isCalendarDate } from "../booking/availability.js";
 import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { asyncRoute } from "../async-route.js";
-import { pool } from "../db.js";
+import {
+  persistPaymentUpdate,
+  selectPropertyPayload,
+  upsertGuestRow,
+  upsertPropertyRow,
+  upsertRoomRow,
+  upsertRoomTypeRow,
+  upsertSettingsRow,
+  upsertTaskRow,
+} from "../admin/resource-store.js";
 import { todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { paymentSummary } from "../admin/payment-summary.js";
@@ -22,6 +30,7 @@ import { withTransaction } from "../db/with-transaction.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
 import {
+  createRoomBlockInOrganization,
   deleteRoomBlockInOrganization,
   guestIsWritableInOrganization,
   paymentBelongsToOrganization,
@@ -41,7 +50,6 @@ adminResourcesRouter.post(
   "/rooms/:id/blocks",
   requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
-    const organizationId = req.organization!.id;
     const roomId = String(req.params.id);
     const { from, to, reason = "" } = asRecord(req.body);
     if (
@@ -63,42 +71,21 @@ adminResourcesRouter.post(
         .status(400)
         .json(errorMessage("Use up to 200 characters for the reason."));
     }
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const room = await client.query(
-        `SELECT r.id
-         FROM rooms r
-         JOIN properties p ON p.id = r.property_id
-         WHERE r.id = $1 AND p.organization_id = $2
-         FOR UPDATE OF r`,
-        [roomId, organizationId],
-      );
-      if (!room.rowCount) {
-        await client.query("ROLLBACK");
+    const result = await createRoomBlockInOrganization({
+      roomId,
+      organizationId: req.organization!.id,
+      from,
+      to,
+      reason: reason.trim(),
+    });
+    switch (result.kind) {
+      case "created":
+        return res
+          .status(201)
+          .json({ id: result.id, roomId, from, to, reason: reason.trim() });
+      case "room_not_found":
         return res.status(404).json(errorMessage("Room not found."));
-      }
-      const id = randomUUID();
-      const result = await client.query(
-        `INSERT INTO room_blocks (id, room_id, starts_on, ends_on, reason)
-         SELECT $1, $2, $3::date, $4::date, $5
-         WHERE NOT EXISTS (
-           SELECT 1 FROM room_blocks WHERE room_id = $2
-             AND starts_on < $4 AND ends_on > $3
-           UNION ALL
-           SELECT 1 FROM reservations WHERE room_id = $2
-             AND operational_status NOT IN ('cancelled', 'expired')
-             AND check_in < $4 AND check_out > $3
-           UNION ALL
-           SELECT 1 FROM booking_holds WHERE payload->>'roomId' = $2
-             AND payload->>'status' = 'active'
-             AND (payload->>'expiresAt')::timestamptz > now()
-             AND (payload->>'checkIn')::date < $4 AND (payload->>'checkOut')::date > $3
-         )`,
-        [id, roomId, from, to, reason.trim()],
-      );
-      await client.query("COMMIT");
-      if (!result.rowCount) {
+      case "overlap":
         return res
           .status(409)
           .json(
@@ -106,15 +93,6 @@ adminResourcesRouter.post(
               "These dates overlap a reservation, active hold or another block.",
             ),
           );
-      }
-      return res
-        .status(201)
-        .json({ id, roomId, from, to, reason: reason.trim() });
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
     }
   }),
 );
@@ -153,14 +131,12 @@ adminResourcesRouter.put(
     }
     const payload = { ...guest, id };
     try {
-      const result = await pool.query(
-        `INSERT INTO guests (id, organization_id, payload)
-         VALUES ($1, $2, $3::jsonb)
-         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
-         WHERE guests.organization_id = EXCLUDED.organization_id`,
-        [id, organizationId, JSON.stringify(payload)],
-      );
-      if (!result.rowCount) {
+      const saved = await upsertGuestRow({
+        id,
+        organizationId,
+        payload,
+      });
+      if (!saved) {
         return res
           .status(404)
           .json(errorMessage("Guest not found in this host workspace."));
@@ -184,22 +160,20 @@ adminResourcesRouter.put(
     }
     try {
       const organizationId = req.organization!.id;
-      const existing = await pool.query<{ payload: Record<string, unknown> }>(
-        `SELECT payload FROM properties WHERE id = $1 AND organization_id = $2`,
-        [id, organizationId],
-      );
-      const existingPayload = asRecord(existing.rows[0]?.payload);
+      const existingPayload = await selectPropertyPayload({
+        id,
+        organizationId,
+      });
       const payload = preservePropertyListingFields(
         { ...property, id },
         existingPayload,
       );
-      const result = await pool.query(
-        `INSERT INTO properties (id, organization_id, payload) VALUES ($1, $2, $3::jsonb)
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
-       WHERE properties.organization_id = EXCLUDED.organization_id`,
-        [id, organizationId, JSON.stringify(payload)],
-      );
-      if (!result.rowCount) {
+      const saved = await upsertPropertyRow({
+        id,
+        organizationId,
+        payload,
+      });
+      if (!saved) {
         return res.status(404).json(errorMessage("Property not found."));
       }
       return res.json({ property: payload });
@@ -254,15 +228,13 @@ adminResourcesRouter.put(
       ),
     };
     const organizationId = req.organization!.id;
-    const result = await pool.query(
-      `INSERT INTO room_types (id, property_id, payload)
-       SELECT $1, p.id, $3::jsonb FROM properties p
-       WHERE p.id = $2 AND p.organization_id = $4
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
-       WHERE room_types.property_id = EXCLUDED.property_id`,
-      [id, propertyId, JSON.stringify(payload), organizationId],
-    );
-    if (!result.rowCount) {
+    const saved = await upsertRoomTypeRow({
+      id,
+      propertyId,
+      organizationId,
+      payload,
+    });
+    if (!saved) {
       return res.status(409).json(errorMessage("Invalid room type property."));
     }
     return res.json({ roomType: { ...payload, id, propertyId } });
@@ -285,24 +257,14 @@ adminResourcesRouter.put(
     const payload = { ...room, id };
     try {
       const organizationId = req.organization!.id;
-      const result = await pool.query(
-        `INSERT INTO rooms (id, property_id, payload)
-         SELECT $1, rt.property_id, $3::jsonb FROM room_types rt
-         JOIN properties p ON p.id = rt.property_id
-         WHERE rt.id = $4 AND rt.property_id = $2 AND p.organization_id = $5
-       ON CONFLICT (id) DO UPDATE SET
-         property_id = EXCLUDED.property_id,
-         payload = EXCLUDED.payload
-       WHERE rooms.property_id = EXCLUDED.property_id`,
-        [
-          id,
-          propertyId,
-          JSON.stringify(payload),
-          room.roomTypeId,
-          organizationId,
-        ],
-      );
-      if (!result.rowCount) {
+      const saved = await upsertRoomRow({
+        id,
+        propertyId,
+        roomTypeId: room.roomTypeId,
+        organizationId,
+        payload,
+      });
+      if (!saved) {
         return res
           .status(400)
           .json(errorMessage("Choose a valid room type for this property."));
@@ -375,29 +337,12 @@ adminResourcesRouter.patch(
         }
       }
 
-      await withTransaction(async (client) => {
-        await client.query(
-          `INSERT INTO payments (id, reservation_id, payload) VALUES ($1, $2, $3::jsonb)
-         ON CONFLICT (id) DO UPDATE SET
-           reservation_id = EXCLUDED.reservation_id,
-           payload = EXCLUDED.payload`,
-          [
-            id,
-            typeof reservationId === "string" ? reservationId : null,
-            JSON.stringify(payment),
-          ],
-        );
-        if (reservation && typeof reservation.id === "string") {
-          await client.query(
-            `UPDATE reservations r
-             SET payload = $1::jsonb
-             FROM properties p
-             WHERE r.id = $2
-               AND p.id = r.property_id
-               AND p.organization_id = $3`,
-            [JSON.stringify(reservation), reservation.id, organizationId],
-          );
-        }
+      await persistPaymentUpdate({
+        paymentId: id,
+        reservationId,
+        payment,
+        reservation,
+        organizationId,
       });
 
       return res.json({ payment, reservation });
@@ -431,11 +376,7 @@ adminResourcesRouter.patch(
             .json(errorMessage("Task room is not in this host workspace."));
         }
       }
-      await pool.query(
-        `INSERT INTO staff_tasks (id, payload) VALUES ($1, $2::jsonb)
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [id, JSON.stringify(task)],
-      );
+      await upsertTaskRow({ id, payload: task });
       return res.json({ task });
     } catch (err) {
       console.error("task update failed", err);
@@ -460,11 +401,7 @@ adminResourcesRouter.patch(
         ...asRecord(data.settings),
         ...patch,
       });
-      await pool.query(
-        `INSERT INTO app_settings (id, payload) VALUES ($1, $2::jsonb)
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-        [organizationId, JSON.stringify(settings)],
-      );
+      await upsertSettingsRow({ organizationId, settings });
       return res.json({ settings });
     } catch (err) {
       console.error("settings update failed", err);

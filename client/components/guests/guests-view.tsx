@@ -18,13 +18,12 @@ import {
 } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
-import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
-import { useServerList } from "@/hooks/use-server-list";
+import { useGuestsList } from "@/hooks/use-admin-lists";
+
 import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDate, formatShortDate } from "@/lib/dates";
 import { formatCurrency, formatNumber } from "@/lib/format";
-import { fetchGuestsList } from "@/services/http/admin-lists-api";
 import {
   buildGuestDirectory,
   type GuestDirectoryEntry,
@@ -423,27 +422,11 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
     initialGuestId ?? null,
   );
 
-  const activeHostSlug = useActiveOrganizationSlug();
-  const listResetKey = `${activeHostSlug}|${query}|${idStatus}|${selectedPropertyId}`;
-  const list = useServerList({
+  const list = useGuestsList({
     enabled: ready,
-    resetKey: listResetKey,
-    queryKey: [
-      "admin-list",
-      "guests",
-      activeHostSlug,
-      query,
-      idStatus,
-      selectedPropertyId,
-    ],
-    fetchPage: (page, pageSize) =>
-      fetchGuestsList({
-        page,
-        pageSize,
-        query,
-        idStatus,
-        propertyId: selectedPropertyId,
-      }),
+    query,
+    idStatus,
+    selectedPropertyId,
   });
 
   const scoped = useMemo(

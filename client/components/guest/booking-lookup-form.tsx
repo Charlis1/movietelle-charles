@@ -3,13 +3,13 @@
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { movietelleApi } from "@/services/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { verifyGuestBooking } from "@/controllers/guest-controller";
 
 const lookupSchema = z.object({
   reference: z.string().min(4, "Enter the booking reference from your email."),
@@ -38,7 +38,7 @@ export function BookingLookupForm({
 
   const lookup = useMutation({
     mutationFn: (values: LookupValues) =>
-      movietelleApi.verifyBooking({ ...values, propertyId }),
+      verifyGuestBooking({ ...values, propertyId }),
     onSuccess: (reservation) => {
       router.push(`${redirectBase}/${reservation.token}`);
     },

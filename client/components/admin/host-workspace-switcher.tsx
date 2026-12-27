@@ -3,10 +3,10 @@
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { hostDeskHref } from "@/lib/host-desk-path";
-import { httpListHostMemberships } from "@/services/http/memberships-api";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { listHostMemberships } from "@/controllers/memberships-controller";
 
 function deskPathFromPathname(
   pathname: string,
@@ -29,7 +29,7 @@ export function HostWorkspaceSwitcher() {
   const { hostSlug } = useOrganizationScope();
   const query = useQuery({
     queryKey: ["host-memberships"],
-    queryFn: httpListHostMemberships,
+    queryFn: listHostMemberships,
   });
 
   const memberships = query.data ?? [];

@@ -5,6 +5,10 @@ import { MarketplaceExploreSearch } from "@/components/public/marketplace-explor
 import { Badge } from "@/components/ui/badge";
 import { PublicContainer } from "@/components/layout/public/public-container";
 import {
+  searchMarketplaceStays,
+  type MarketplaceSearchResult,
+} from "@/controllers/marketplace-controller";
+import {
   PublicActionLink,
   PublicPageHeading,
 } from "@/components/layout/public/public-page-heading";
@@ -13,10 +17,6 @@ import { EmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import {
-  httpSearchMarketplaceStays,
-  type MarketplaceSearchResult,
-} from "@/services/http/marketplace-search-api";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import Link from "next/link";
@@ -57,7 +57,7 @@ export function MarketplaceSearchResultsView() {
       maxTotal,
     ],
     queryFn: () =>
-      httpSearchMarketplaceStays({
+      searchMarketplaceStays({
         checkIn,
         checkOut,
         adults,

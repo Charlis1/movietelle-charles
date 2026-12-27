@@ -20,19 +20,37 @@ Browser (Next.js client)
 - **Staff lifecycle** is mirrored server-side with **409** guards (`server/src/routes/staff-reservations.ts`) matching drawer guards in `reservation-detail-drawer.tsx`.
 - **Auth & tenancy:** Neon Auth on Next (`client/lib/auth/`, `proxy.ts`) mints JWTs for Express; `requireAdminAuth` in `server/src/middleware/admin-auth.ts` always verifies Bearer JWTs (`iss`/`aud` = auth URL **origin**). The `(admin)` layout requires a session. Requests then resolve an organization from `X-Organization-Slug` (`requireOrganization`) and check `organization_members` role `owner`/`admin`/`staff` (`requireOrganizationMembership`, `requireOrganizationRole`); `PLATFORM_ADMIN_USER_IDS` gates the platform listing-review desk, but organization-scoped routes still require membership. API boot calls `validateDeploymentAuth()` in `server/src/admin-auth-config.ts`.
 
+## MVC Layering (strict)
+
+Dependencies flow one way: **View → Controller → Model**. No layer imports upward.
+
+| Layer          | Client                                                                                                                                                            | Server                                                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Model**      | `types/domain.ts` (types), `services/contracts.ts` + `services/http/*` (API data access), `services/app-data/*` (client state), `services/selectors.ts` (queries) | `db/*`, `snapshot/*`, and domain services in `booking/`, `tenancy/`, `guest/`, `public/`, `admin/`, `settings/`, `staff/` (SQL + business rules live here) |
+| **Controller** | `controllers/*` (request functions), `hooks/*` (React Query/list hooks), `components/providers/*` (AppDataProvider, live sync, org scope)                         | `routes/*` (thin: parse/validate input → call a service → map result to HTTP status/body), `middleware/*`                                                  |
+| **View**       | `components/**` (except `providers/`), `app/**/page.tsx` composition                                                                                              | — (JSON responses only)                                                                                                                                    |
+
+Rules:
+
+- Views never import the model layer directly: no `@/services/http/*` or `@/services/api` from `client/components/**` (enforced by oxlint `no-restricted-imports` in `client/.oxlintrc.json`; `components/providers/**` are controllers and exempt). Views call controllers (`@/controllers/*`, `@/hooks/*`, hooks/context from providers) and receive data via props/context.
+- Server routes contain no SQL and no business rules: persistence lives in the model services above, policy helpers with their domain (e.g. role checks in `tenancy/organization-members.ts`, ownership in `tenancy/resource-ownership.ts`). Services return typed result unions; routes map them to status codes and messages.
+- Cross-layer calls use the contract boundary (`contracts.ts` ↔ Express routes), never ad hoc fetches from views.
+
 ## Key Directories
 
-| Path                     | Purpose                                                                    |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `client/app/`            | App Router pages (Server Components by default)                            |
-| `client/components/`     | Client UI: feature views, `ui/` primitives (no shadcn), layouts, providers |
-| `client/services/`       | `contracts.ts`, `app-data/`, `http/`, `booking/`, `selectors.ts`           |
-| `client/types/domain.ts` | Canonical domain types (`AppData`, reservations, registrations)            |
-| `server/src/routes/`     | Express routers (guest, public, admin, org/membership, staff, snapshot)    |
-| `server/src/tenancy/`    | Organization resolution, membership roles, listing status, ownership       |
-| `server/src/db/`         | Pool, migrations runner, startup `prepare.ts`                              |
-| `server/migrations/`     | Numbered SQL schema (`001_*`…`018_*`)                                      |
-| `server/neon.ts`         | Neon IaC — deploy only from `server/`                                      |
+| Path                     | Purpose                                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `client/app/`            | App Router pages (Server Components by default)                                                     |
+| `client/components/`     | Client UI views: feature views, `ui/` primitives (no shadcn), layouts; `providers/` are controllers |
+| `client/controllers/`    | Client controllers: request functions views call instead of `services/http/*` directly              |
+| `client/hooks/`          | Controller hooks (React Query, lists, org slug, today)                                              |
+| `client/services/`       | Model: `contracts.ts`, `app-data/`, `http/`, `booking/`, `selectors.ts`                             |
+| `client/types/domain.ts` | Canonical domain types (`AppData`, reservations, registrations)                                     |
+| `server/src/routes/`     | Express routers (guest, public, admin, org/membership, staff, snapshot)                             |
+| `server/src/tenancy/`    | Organization resolution, membership roles, listing status, ownership                                |
+| `server/src/db/`         | Pool, migrations runner, startup `prepare.ts`                                                       |
+| `server/migrations/`     | Numbered SQL schema (`001_*`…`018_*`)                                                               |
+| `server/neon.ts`         | Neon IaC — deploy only from `server/`                                                               |
 
 ## Development Commands
 

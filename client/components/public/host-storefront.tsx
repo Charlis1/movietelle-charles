@@ -9,34 +9,15 @@ import { FeaturedProperties } from "@/components/public/featured-properties";
 import { HostRating } from "@/components/public/host-rating";
 import { HostReviewsPanel } from "@/components/public/host-reviews-panel";
 import { Badge } from "@/components/ui/badge";
-import { httpGetMarketplaceHost } from "@/services/http/marketplace-api";
+import {
+  fetchTenantProfile,
+  getMarketplaceHost,
+} from "@/controllers/marketplace-controller";
 import { ListErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicHref } from "@/hooks/use-public-href";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
-import { organizationRequestHeaders } from "@/services/http/organization-headers";
 import { useQuery } from "@tanstack/react-query";
-
-type TenantProfile = {
-  organization: {
-    id: string;
-    slug: string;
-    name: string;
-    tagline: string;
-  };
-};
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-
-async function fetchTenantProfile(slug: string): Promise<TenantProfile> {
-  const response = await fetch(`${API_BASE}/api/public/tenant`, {
-    headers: organizationRequestHeaders(slug),
-  });
-  if (!response.ok) {
-    throw new Error("Host not found.");
-  }
-  return (await response.json()) as TenantProfile;
-}
 
 export function HostStorefront({ slug: slugProp }: { slug?: string }) {
   const { hostSlug: scopeSlug } = useOrganizationScope();
@@ -49,7 +30,7 @@ export function HostStorefront({ slug: slugProp }: { slug?: string }) {
   });
   const marketplaceQuery = useQuery({
     queryKey: ["marketplace-host", slug],
-    queryFn: () => httpGetMarketplaceHost(slug),
+    queryFn: () => getMarketplaceHost(slug),
     enabled: query.isSuccess,
   });
 

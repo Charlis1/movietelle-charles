@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -7,15 +8,15 @@ import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
-import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
-import {
-  httpGetHostListingSummary,
-  httpResubmitHostListing,
-} from "@/services/http/organization-listing-api";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronUp, Circle, Clock, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import {
+  fetchHostListingSummary,
+  resubmitHostListing,
+} from "@/controllers/host-organization-controller";
 
 function listingLiveDismissKey(slug: string) {
   return `movietelle:listing-live-banner:${slug}`;
@@ -47,11 +48,11 @@ export function OverviewSetupRibbon() {
 
   const listingQuery = useQuery({
     queryKey: ["host-listing-summary", activeHostSlug],
-    queryFn: httpGetHostListingSummary,
+    queryFn: fetchHostListingSummary,
   });
 
   const resubmit = useMutation({
-    mutationFn: httpResubmitHostListing,
+    mutationFn: resubmitHostListing,
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["host-listing-summary", activeHostSlug],

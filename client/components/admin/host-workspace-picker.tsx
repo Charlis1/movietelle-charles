@@ -2,8 +2,8 @@
 
 import { buttonStyles } from "@/components/ui/button";
 import { hostDeskHref } from "@/lib/host-desk-path";
-import type { HostMembership } from "@/services/http/memberships-api";
 import Link from "next/link";
+import { type HostMembership } from "@/controllers/memberships-controller";
 
 export function HostWorkspacePicker({
   deskPath,

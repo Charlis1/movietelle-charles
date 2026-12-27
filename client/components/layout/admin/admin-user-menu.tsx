@@ -6,11 +6,13 @@ import { DropdownMenu } from "@/components/ui/dropdown";
 import { authClient } from "@/lib/auth/client";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { useMounted } from "@/lib/use-mounted";
-import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
-import { httpGetStaffProfile } from "@/services/http/staff-profile-api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, LogOut, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import {
+  clearAdminSessionCache,
+  fetchStaffProfile,
+} from "@/controllers/staff-profile-controller";
 
 export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const router = useRouter();
@@ -23,7 +25,7 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const email = session?.user?.email;
   const profileQuery = useQuery({
     queryKey: ["staff-profile", userId],
-    queryFn: httpGetStaffProfile,
+    queryFn: fetchStaffProfile,
     enabled: Boolean(userId),
   });
 
@@ -95,7 +97,7 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
           icon: <LogOut className="size-3.5" aria-hidden />,
           tone: "danger",
           onSelect: async () => {
-            clearAdminAccessTokenCache();
+            clearAdminSessionCache();
             await authClient.signOut();
             queryClient.clear();
             router.replace("/auth/sign-in");

@@ -9,11 +9,11 @@ import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { friendlyAuthMessage, isValidEmail } from "@/lib/email";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
+import { clearAdminSessionCache } from "@/controllers/staff-profile-controller";
 
 type RateLimitSnapshot = {
   email: string;
@@ -161,7 +161,7 @@ function StaffSignInForm() {
         }
         return;
       }
-      clearAdminAccessTokenCache();
+      clearAdminSessionCache();
       queryClient.clear();
       setRateLimit({
         email: normalizedEmail(trimmedEmail),

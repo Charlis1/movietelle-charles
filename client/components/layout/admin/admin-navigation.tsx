@@ -1,11 +1,11 @@
 "use client";
 
 import { adminNavSectionsForBase } from "@/components/layout/nav-config";
-import { httpGetPlatformSession } from "@/services/http/platform-marketplace-api";
 import { useQuery } from "@tanstack/react-query";
 import { Shield } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { fetchPlatformSession } from "@/controllers/platform-controller";
 import {
   hostDeskBaseFromSlug,
   isPlatformOnlyDeskPathname,
@@ -30,7 +30,7 @@ export function AdminNavigation({
   const deskBase = hostDeskBaseFromSlug(hostSlug);
   const platformSession = useQuery({
     queryKey: ["platform-session"],
-    queryFn: httpGetPlatformSession,
+    queryFn: fetchPlatformSession,
   });
   const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
   const navSections = useMemo(() => {

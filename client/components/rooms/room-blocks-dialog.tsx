@@ -9,12 +9,12 @@ import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { addDays, formatDate } from "@/lib/dates";
-import {
-  httpCreateRoomBlock,
-  httpRemoveRoomBlock,
-} from "@/services/http/admin-resources-api";
 import type { Room } from "@/types/domain";
 import { useState } from "react";
+import {
+  createRoomBlock,
+  removeRoomBlock,
+} from "@/controllers/room-blocks-controller";
 
 export function RoomBlocksDialog({
   room,
@@ -98,7 +98,7 @@ export function RoomBlocksDialog({
               event.preventDefault();
               const fields = new FormData(event.currentTarget);
               void save(() =>
-                httpCreateRoomBlock({
+                createRoomBlock({
                   roomId: room.id,
                   from,
                   to: String(fields.get("to")),
@@ -174,7 +174,7 @@ export function RoomBlocksDialog({
           if (!blockToRemove) return;
           const target = blockToRemove;
           setBlockToRemove(null);
-          void save(() => httpRemoveRoomBlock(target));
+          void save(() => removeRoomBlock(target));
         }}
         title="Remove room block?"
         description={

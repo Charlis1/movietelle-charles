@@ -15,7 +15,7 @@ import {
   bookingErrorMessages,
   isReservationExpired,
   normalizeToken,
-} from "./booking-errors.js";
+} from "../guest/booking-errors.js";
 
 const allowedUploadTypes = new Set([
   "application/pdf",

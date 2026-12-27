@@ -12,17 +12,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
-import { httpListHostMemberships } from "@/services/http/memberships-api";
-import { httpGetHostListingSummary } from "@/services/http/organization-listing-api";
-import {
-  httpGetHostOrganizationTeam,
-  httpInviteHostOrganizationMember,
-  httpPatchHostOrganizationProfile,
-  httpRemoveHostOrganizationMember,
-  httpRevokeHostOrganizationInvite,
-  httpUpdateHostOrganizationMemberRole,
-  type OrganizationMemberRole,
-} from "@/services/http/organization-members-api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Mail } from "lucide-react";
@@ -30,6 +19,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import {
+  fetchHostListingSummary,
+  fetchHostOrganizationTeam,
+  inviteHostOrganizationMember,
+  patchHostOrganizationProfile,
+  removeHostOrganizationMember,
+  revokeHostOrganizationInvite,
+  updateHostOrganizationMemberRole,
+  type OrganizationMemberRole,
+} from "@/controllers/host-organization-controller";
+import { listHostMemberships } from "@/controllers/memberships-controller";
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Enter at least 2 characters."),
@@ -76,12 +76,12 @@ function HostProfileSection() {
 
   const listingQuery = useQuery({
     queryKey: ["host-listing-summary", hostSlug],
-    queryFn: httpGetHostListingSummary,
+    queryFn: fetchHostListingSummary,
   });
 
   const membershipsQuery = useQuery({
     queryKey: ["host-memberships"],
-    queryFn: httpListHostMemberships,
+    queryFn: listHostMemberships,
   });
 
   const canEdit =
@@ -111,7 +111,7 @@ function HostProfileSection() {
   }, [listingQuery.data, reset]);
 
   const saveProfile = useMutation({
-    mutationFn: httpPatchHostOrganizationProfile,
+    mutationFn: patchHostOrganizationProfile,
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["host-listing-summary", hostSlug],
@@ -309,12 +309,12 @@ function HostTeamSection() {
 
   const teamQuery = useQuery({
     queryKey: ["host-organization-team", hostSlug],
-    queryFn: httpGetHostOrganizationTeam,
+    queryFn: fetchHostOrganizationTeam,
   });
 
   const membershipsQuery = useQuery({
     queryKey: ["host-memberships"],
-    queryFn: httpListHostMemberships,
+    queryFn: listHostMemberships,
   });
 
   const myMembership = membershipsQuery.data?.find(
@@ -336,7 +336,7 @@ function HostTeamSection() {
   };
 
   const inviteMutation = useMutation({
-    mutationFn: httpInviteHostOrganizationMember,
+    mutationFn: inviteHostOrganizationMember,
     onSuccess: async () => {
       inviteForm.reset({ email: "", role: "staff" });
       await invalidateTeam();
@@ -354,7 +354,7 @@ function HostTeamSection() {
     }: {
       userId: string;
       role: OrganizationMemberRole;
-    }) => httpUpdateHostOrganizationMemberRole(userId, role),
+    }) => updateHostOrganizationMemberRole(userId, role),
     onSuccess: async () => {
       await invalidateTeam();
       toast.success("Role updated");
@@ -362,7 +362,7 @@ function HostTeamSection() {
   });
 
   const removeMutation = useMutation({
-    mutationFn: httpRemoveHostOrganizationMember,
+    mutationFn: removeHostOrganizationMember,
     onSuccess: async () => {
       setRemovingUserId(null);
       await invalidateTeam();
@@ -371,7 +371,7 @@ function HostTeamSection() {
   });
 
   const revokeInviteMutation = useMutation({
-    mutationFn: httpRevokeHostOrganizationInvite,
+    mutationFn: revokeHostOrganizationInvite,
     onSuccess: async () => {
       await invalidateTeam();
       toast.success("Invite cancelled");

@@ -1,33 +1,14 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
-import { pool } from "../db.js";
-import { verifyAdminBearer } from "../middleware/verify-admin-bearer.js";
 import { errorMessage } from "../http-error.js";
+import { verifyAdminBearer } from "../middleware/verify-admin-bearer.js";
+import {
+  getStaffProfile,
+  upsertStaffProfile,
+} from "../staff/staff-profile-store.js";
+import { asRecord } from "../lib/unknown.js";
 
 export const staffProfileRouter = Router();
-
-type StaffProfilePayload = {
-  firstName: string;
-  lastName: string;
-  email: string;
-};
-
-function asProfilePayload(
-  row: { payload: StaffProfilePayload } | undefined,
-): StaffProfilePayload | null {
-  if (!row?.payload) {
-    return null;
-  }
-  const { firstName, lastName, email } = row.payload;
-  if (
-    typeof firstName !== "string" ||
-    typeof lastName !== "string" ||
-    typeof email !== "string"
-  ) {
-    return null;
-  }
-  return { firstName, lastName, email };
-}
 
 staffProfileRouter.get(
   "/",
@@ -36,11 +17,7 @@ staffProfileRouter.get(
     if (!admin) {
       return;
     }
-    const result = await pool.query<{ payload: StaffProfilePayload }>(
-      `SELECT payload FROM staff_profiles WHERE user_id = $1`,
-      [admin.userId],
-    );
-    const profile = asProfilePayload(result.rows[0]);
+    const profile = await getStaffProfile(admin.userId);
     if (!profile) {
       res.status(204).end();
       return;
@@ -56,7 +33,7 @@ staffProfileRouter.put(
     if (!admin) {
       return;
     }
-    const body = req.body as Record<string, unknown>;
+    const body = asRecord(req.body);
     const firstName =
       typeof body.firstName === "string" ? body.firstName.trim() : "";
     const lastName =
@@ -71,24 +48,8 @@ staffProfileRouter.put(
       return;
     }
 
-    const payload: StaffProfilePayload = { firstName, lastName, email };
-    // node-postgres sends parameters untyped, and jsonb_build_object accepts
-    // any type, so Postgres cannot infer them: each one needs a ::text cast.
-    await pool.query(
-      `INSERT INTO staff_profiles (user_id, payload)
-       VALUES ($1, jsonb_build_object(
-         'firstName', $2::text, 'lastName', $3::text, 'email', $4::text
-       ))
-       ON CONFLICT (user_id) DO UPDATE SET payload =
-         jsonb_build_object(
-           'firstName', $2::text,
-           'lastName', $3::text,
-           'email', CASE WHEN $4::text = ''
-             THEN COALESCE(staff_profiles.payload->>'email', '')
-             ELSE $4::text END
-         )`,
-      [admin.userId, firstName, lastName, email],
-    );
+    const payload = { firstName, lastName, email };
+    await upsertStaffProfile({ userId: admin.userId, payload });
 
     res.json({ userId: admin.userId, ...payload });
   }),

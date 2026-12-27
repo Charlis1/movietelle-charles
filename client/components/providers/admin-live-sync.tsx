@@ -1,12 +1,13 @@
 "use client";
 
+import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import {
   httpSealAdminQueuesLiveQuery,
   type AdminQueueLiveRow,
 } from "@/services/http/admin-realtime-api";
-import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
+
 import {
   createRealtimeClient,
   type LiveQuerySnapshot,

@@ -8,10 +8,10 @@ import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { friendlyAuthMessage, isValidEmail } from "@/lib/email";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { httpUpsertStaffProfile } from "@/services/http/staff-profile-api";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
+import { saveStaffProfile } from "@/controllers/staff-profile-controller";
 
 function StaffSignUpForm() {
   const router = useRouter();
@@ -72,7 +72,7 @@ function StaffSignUpForm() {
         return;
       }
       try {
-        await httpUpsertStaffProfile({
+        await saveStaffProfile({
           firstName: trimmedFirst,
           lastName: trimmedLast,
         });

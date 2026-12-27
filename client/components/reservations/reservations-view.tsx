@@ -18,12 +18,11 @@ import {
 } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
-import { useServerList } from "@/hooks/use-server-list";
+import { useReservationsList } from "@/hooks/use-admin-lists";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
-import { formatDate, formatDateTime, todayISO } from "@/lib/dates";
+import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
-import { fetchReservationsList } from "@/services/http/admin-lists-api";
 import {
   accessEligibility,
   enrichReservation,
@@ -49,7 +48,7 @@ import {
 import { DetailRow as DetailLine } from "@/components/ui/detail-list";
 import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
-import { useActiveOrganizationSlug } from "@/services/http/organization-headers";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -242,29 +241,12 @@ export function ReservationsView({
     return () => window.clearTimeout(timer);
   }, [initialReservationId]);
 
-  const activeHostSlug = useActiveOrganizationSlug();
-  const listResetKey = `${activeHostSlug}|${query}|${status}|${selectedPropertyId}|${todayValue}`;
-  const list = useServerList({
+  const list = useReservationsList({
     enabled: ready,
-    resetKey: listResetKey,
-    queryKey: [
-      "admin-list",
-      "reservations",
-      activeHostSlug,
-      query,
-      status,
-      selectedPropertyId,
-      todayValue,
-    ],
-    fetchPage: (page, pageSize) =>
-      fetchReservationsList({
-        page,
-        pageSize,
-        query,
-        status,
-        propertyId: selectedPropertyId,
-        today: todayValue || todayISO(),
-      }),
+    query,
+    status,
+    selectedPropertyId,
+    todayValue,
   });
 
   const selected = useMemo(

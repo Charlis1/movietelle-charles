@@ -18,7 +18,7 @@ import {
   createRegistrationDownloadUrl,
   isRegistrationDocumentKeyForToken,
 } from "../storage.js";
-import { isReservationExpired } from "./booking-errors.js";
+import { isReservationExpired } from "../guest/booking-errors.js";
 
 export const staffReservationsRouter = Router();
 

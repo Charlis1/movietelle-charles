@@ -2,6 +2,10 @@
 
 import { PublicContainer } from "@/components/layout/public/public-container";
 import {
+  listMarketplaceHosts,
+  type MarketplaceHost,
+} from "@/controllers/marketplace-controller";
+import {
   PublicActionLink,
   PublicPageHeading,
 } from "@/components/layout/public/public-page-heading";
@@ -9,10 +13,6 @@ import { buttonStyles } from "@/components/ui/button";
 import { EmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/format";
-import {
-  httpListMarketplaceHosts,
-  type MarketplaceHost,
-} from "@/services/http/marketplace-api";
 import { useQuery } from "@tanstack/react-query";
 import { HostRating } from "@/components/public/host-rating";
 import { Badge } from "@/components/ui/badge";
@@ -85,7 +85,7 @@ export function MarketplaceHostsView() {
   const [sort, setSort] = useState("recommended");
   const query = useQuery({
     queryKey: ["marketplace-hosts"],
-    queryFn: httpListMarketplaceHosts,
+    queryFn: listMarketplaceHosts,
   });
 
   const filteredHosts = useMemo(() => {
