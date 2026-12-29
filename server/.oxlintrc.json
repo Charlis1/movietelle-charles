@@ -10,13 +10,15 @@
         "src/repositories/**",
         "src/db/**",
         "src/test/**",
-        "src/**/*.test.ts"
+        "src/**/*.test.ts",
+        "src/index.ts",
+        "src/neon-services.ts"
       ],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
-            "patterns": ["../db.js", "../db/**", "../../db.js", "../../db/**"]
+            "patterns": ["**/db.js", "**/db/**"]
           }
         ]
       }

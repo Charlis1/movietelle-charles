@@ -3,6 +3,27 @@ import { organizationRequestHeaders } from "@/services/repositories/organization
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
+export type TenantProfile = {
+  organization: {
+    id: string;
+    slug: string;
+    name: string;
+    tagline: string;
+  };
+};
+
+export async function httpFetchTenantProfile(
+  slug: string,
+): Promise<TenantProfile> {
+  const response = await fetch(`${API_BASE}/api/public/tenant`, {
+    headers: organizationRequestHeaders(slug),
+  });
+  if (!response.ok) {
+    throw new Error("Host not found.");
+  }
+  return (await response.json()) as TenantProfile;
+}
+
 export async function httpGetPublicCatalog(
   organizationSlug?: string | null,
 ): Promise<AppData> {

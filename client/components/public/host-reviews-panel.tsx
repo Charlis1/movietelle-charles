@@ -2,36 +2,13 @@
 
 import { HostRating } from "@/components/public/host-rating";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getHostReviews } from "@/controllers/marketplace-controller";
 import { useQuery } from "@tanstack/react-query";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-
-type HostReviewSummary = {
-  reviewCount: number;
-  averageRating: number | null;
-  reviews: Array<{
-    id: string;
-    guestName: string;
-    rating: number;
-    comment: string;
-    createdAt: string;
-  }>;
-};
-
-async function fetchHostReviews(slug: string): Promise<HostReviewSummary> {
-  const response = await fetch(
-    `${API_BASE}/api/public/marketplace/hosts/${encodeURIComponent(slug)}/reviews`,
-  );
-  if (!response.ok) {
-    throw new Error("Unable to load guest reviews.");
-  }
-  return (await response.json()) as HostReviewSummary;
-}
 
 export function HostReviewsPanel({ slug }: { slug: string }) {
   const query = useQuery({
     queryKey: ["host-reviews", slug],
-    queryFn: () => fetchHostReviews(slug),
+    queryFn: () => getHostReviews(slug),
   });
 
   if (query.isPending) {

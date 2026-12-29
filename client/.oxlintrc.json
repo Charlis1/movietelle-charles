@@ -12,14 +12,6 @@
     "node"
   ],
   "ignorePatterns": ["**/node_modules/**", ".next/**", "next-env.d.ts"],
-  "rules": {
-    "no-restricted-imports": [
-      "error",
-      {
-        "patterns": ["@/services/http/**"]
-      }
-    ]
-  },
   "overrides": [
     {
       "files": ["components/**/*.{ts,tsx}", "app/**/*.tsx"],
@@ -31,6 +23,18 @@
             "patterns": ["@/services/**", "@/types/**"]
           }
         ]
+      }
+    },
+    {
+      "files": [
+        "app/**/*.{ts,tsx}",
+        "components/**/*.{ts,tsx}",
+        "controllers/**/*.ts",
+        "hooks/**/*.ts"
+      ],
+      "excludeFiles": ["app/auth/**"],
+      "rules": {
+        "no-restricted-globals": ["error", "fetch"]
       }
     }
   ]

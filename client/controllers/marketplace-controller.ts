@@ -1,15 +1,25 @@
 import {
+  httpGetHostReviews,
   httpGetMarketplaceHost,
   httpListMarketplaceHosts,
+  type HostReviewSummary,
   type MarketplaceHost,
 } from "@/services/repositories/marketplace-api";
 import {
   httpSearchMarketplaceStays,
   type MarketplaceSearchResult,
 } from "@/services/repositories/marketplace-search-api";
-import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
+import {
+  httpFetchTenantProfile,
+  type TenantProfile,
+} from "@/services/repositories/public-catalog-api";
 
-export type { MarketplaceHost, MarketplaceSearchResult };
+export type {
+  HostReviewSummary,
+  MarketplaceHost,
+  MarketplaceSearchResult,
+  TenantProfile,
+};
 
 export function listMarketplaceHosts(): Promise<MarketplaceHost[]> {
   return httpListMarketplaceHosts();
@@ -27,23 +37,10 @@ export function searchMarketplaceStays(
   return httpSearchMarketplaceStays(input);
 }
 
-export type TenantProfile = {
-  organization: {
-    id: string;
-    slug: string;
-    name: string;
-    tagline: string;
-  };
-};
+export function getHostReviews(slug: string): Promise<HostReviewSummary> {
+  return httpGetHostReviews(slug);
+}
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-
-export async function fetchTenantProfile(slug: string): Promise<TenantProfile> {
-  const response = await fetch(`${API_BASE}/api/public/tenant`, {
-    headers: organizationRequestHeaders(slug),
-  });
-  if (!response.ok) {
-    throw new Error("Host not found.");
-  }
-  return (await response.json()) as TenantProfile;
+export function fetchTenantProfile(slug: string): Promise<TenantProfile> {
+  return httpFetchTenantProfile(slug);
 }

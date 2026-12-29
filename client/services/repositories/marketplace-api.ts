@@ -12,6 +12,30 @@ export type MarketplaceHost = {
   averageRating: number | null;
 };
 
+export type HostReviewSummary = {
+  reviewCount: number;
+  averageRating: number | null;
+  reviews: Array<{
+    id: string;
+    guestName: string;
+    rating: number;
+    comment: string;
+    createdAt: string;
+  }>;
+};
+
+export async function httpGetHostReviews(
+  slug: string,
+): Promise<HostReviewSummary> {
+  const response = await fetch(
+    `${API_BASE}/api/public/marketplace/hosts/${encodeURIComponent(slug)}/reviews`,
+  );
+  if (!response.ok) {
+    throw new Error("Unable to load guest reviews.");
+  }
+  return (await response.json()) as HostReviewSummary;
+}
+
 export async function httpGetMarketplaceHost(
   slug: string,
 ): Promise<MarketplaceHost | null> {
