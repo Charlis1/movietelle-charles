@@ -13,7 +13,14 @@ import {
 } from "../repositories/admin-resources.js";
 import { todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { bookingId } from "../booking/records.js";
 import { paymentSummary } from "../admin/payment-summary.js";
+import {
+  validateGuestUpsert,
+  validatePropertyUpsert,
+  validateRoomUpsert,
+  validateTaskPatch,
+} from "../admin/resource-validation.js";
 import { asRecord } from "../lib/unknown.js";
 import { errorMessage } from "../http-error.js";
 import { persistReservationStayUpdate } from "../admin/reservation-stay-patch.js";
@@ -117,6 +124,10 @@ adminResourcesRouter.put(
     if (guest.id && guest.id !== id) {
       return res.status(400).json(errorMessage("Guest id mismatch."));
     }
+    const invalidGuest = validateGuestUpsert(guest);
+    if (invalidGuest) {
+      return res.status(400).json(errorMessage(invalidGuest));
+    }
     const organizationId = req.organization!.id;
     const writable = await guestIsWritableInOrganization(id, organizationId);
     if (!writable) {
@@ -153,6 +164,10 @@ adminResourcesRouter.put(
     if (property.id && property.id !== id) {
       return res.status(400).json(errorMessage("Property id mismatch."));
     }
+    const invalidProperty = validatePropertyUpsert(property);
+    if (invalidProperty) {
+      return res.status(400).json(errorMessage(invalidProperty));
+    }
     try {
       const organizationId = req.organization!.id;
       const existingPayload = await selectPropertyPayload({
@@ -185,7 +200,9 @@ adminResourcesRouter.put(
   asyncRoute(async (req, res) => {
     const id = String(req.params.id);
     const body = asRecord(req.body);
-    const { propertyId, name, capacity, baseRate, sizeSqm } = body;
+    const { propertyId, name, capacity, baseRate } = body;
+    const rawSizeSqm =
+      body.sizeSqm === undefined || body.sizeSqm === null ? 0 : body.sizeSqm;
     const amenities = body.amenities ?? [];
     const photos = body.photos ?? [];
     if (
@@ -201,9 +218,9 @@ adminResourcesRouter.put(
       typeof baseRate !== "number" ||
       !Number.isFinite(baseRate) ||
       baseRate <= 0 ||
-      typeof sizeSqm !== "number" ||
-      !Number.isFinite(sizeSqm) ||
-      sizeSqm <= 0 ||
+      typeof rawSizeSqm !== "number" ||
+      !Number.isFinite(rawSizeSqm) ||
+      rawSizeSqm < 0 ||
       !Array.isArray(amenities) ||
       !Array.isArray(photos) ||
       ![...amenities, ...photos].every((value) => typeof value === "string")
@@ -214,7 +231,7 @@ adminResourcesRouter.put(
       name: name.trim(),
       capacity,
       baseRate,
-      sizeSqm,
+      sizeSqm: rawSizeSqm,
       amenities,
       photos,
       description: String(body.description ?? ""),
@@ -245,10 +262,11 @@ adminResourcesRouter.put(
     if (room.id && room.id !== id) {
       return res.status(400).json(errorMessage("Room id mismatch."));
     }
-    const propertyId = room.propertyId;
-    if (typeof propertyId !== "string" || !propertyId) {
-      return res.status(400).json(errorMessage("Room requires propertyId."));
+    const invalidRoom = validateRoomUpsert(room);
+    if (invalidRoom) {
+      return res.status(400).json(errorMessage(invalidRoom));
     }
+    const propertyId = String(room.propertyId);
     const payload = { ...room, id };
     try {
       const organizationId = req.organization!.id;
@@ -332,15 +350,36 @@ adminResourcesRouter.patch(
         }
       }
 
+      const previousRefund = Number(current.refundedAmount ?? 0);
+      const nextRefund = Number(payment.refundedAmount ?? 0);
+      const refundDelta = Math.max(0, nextRefund - previousRefund);
+      const transaction =
+        refundDelta > 0
+          ? {
+              id: bookingId("txn"),
+              attemptId: null,
+              reservationId:
+                typeof reservationId === "string" ? reservationId : null,
+              kind: "refund",
+              state: "SUCCEEDED",
+              amount: refundDelta,
+              method: String(payment.method ?? "Cash"),
+              reference: `RF-${String(payment.reference ?? id.slice(-6))}`,
+              createdAt: new Date().toISOString(),
+              note: "Refund recorded from the payments ledger.",
+            }
+          : null;
+
       await persistPaymentUpdate({
         paymentId: id,
         reservationId,
         payment,
         reservation,
+        transaction,
         organizationId,
       });
 
-      return res.json({ payment, reservation });
+      return res.json({ payment, reservation, transaction });
     } catch (err) {
       console.error("payment update failed", err);
       return res.status(500).json(errorMessage("Unable to update payment."));
@@ -361,7 +400,15 @@ adminResourcesRouter.patch(
       if (!current) {
         return res.status(404).json(errorMessage("Task not found."));
       }
-      const task = { ...asRecord(current), ...patch, id };
+      const validatedTask = validateTaskPatch(patch);
+      if (!validatedTask.ok) {
+        return res.status(400).json(errorMessage(validatedTask.message));
+      }
+      const task = {
+        ...asRecord(current),
+        ...(validatedTask.status ? { status: validatedTask.status } : {}),
+        id,
+      };
       const roomId = asRecord(task).roomId;
       if (typeof roomId === "string" && roomId) {
         const inOrg = await roomBelongsToOrganization(roomId, organizationId);
@@ -392,12 +439,20 @@ adminResourcesRouter.patch(
     try {
       const organizationId = req.organization!.id;
       const data = await buildAppSnapshot(organizationId);
-      const settings = mergeWorkspaceSettings({
+      const mergedSettings = mergeWorkspaceSettings({
         ...asRecord(data.settings),
         ...patch,
       });
-      await upsertSettingsRow({ organizationId, settings });
-      return res.json({ settings });
+      if (
+        mergedSettings.depositPolicy === "percentage" &&
+        mergedSettings.depositValue > 100
+      ) {
+        return res
+          .status(400)
+          .json(errorMessage("Percentage deposit cannot exceed 100%."));
+      }
+      await upsertSettingsRow({ organizationId, settings: mergedSettings });
+      return res.json({ settings: mergedSettings });
     } catch (err) {
       console.error("settings update failed", err);
       return res.status(500).json(errorMessage("Unable to save settings."));

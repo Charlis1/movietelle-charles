@@ -88,6 +88,13 @@ export function validateWorkspaceSettingsPatch(
   ) {
     return "depositPolicy must be 'percentage' or 'fixed'.";
   }
+  if (
+    patch.depositPolicy === "percentage" &&
+    typeof patch.depositValue === "number" &&
+    patch.depositValue > 100
+  ) {
+    return "depositValue must be between 0 and 100 when depositPolicy is 'percentage'.";
+  }
   for (const key of ["requireIdUpload", "autoReleaseAccess"] as const) {
     if (patch[key] !== undefined && typeof patch[key] !== "boolean") {
       return `${key} must be a boolean.`;

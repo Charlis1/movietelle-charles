@@ -96,6 +96,7 @@ export async function persistPaymentUpdate(input: {
   reservationId: unknown;
   payment: Record<string, unknown>;
   reservation: Record<string, unknown> | null;
+  transaction?: Record<string, unknown> | null;
   organizationId: string;
 }): Promise<void> {
   await withTransaction(async (client) => {
@@ -110,22 +111,59 @@ export async function persistPaymentUpdate(input: {
         JSON.stringify(input.payment),
       ],
     );
+    if (input.transaction && typeof input.transaction.id === "string") {
+      await client.query(
+        `INSERT INTO payment_transactions (id, payload) VALUES ($1, $2::jsonb)
+         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
+        [input.transaction.id, JSON.stringify(input.transaction)],
+      );
+    }
     if (input.reservation && typeof input.reservation.id === "string") {
+      // Patch only paymentStatus and balance so concurrent staff check-in/out
+      // transitions on the reservation JSONB are never overwritten.
       await client.query(
         `UPDATE reservations r
-         SET payload = $1::jsonb
+         SET payload = r.payload || jsonb_build_object(
+           'paymentStatus', $1::text,
+           'balance', $2::numeric
+         )
          FROM properties p
-         WHERE r.id = $2
+         WHERE r.id = $3
            AND p.id = r.property_id
-           AND p.organization_id = $3`,
+           AND p.organization_id = $4`,
         [
-          JSON.stringify(input.reservation),
+          String(input.reservation.paymentStatus ?? "pending"),
+          Number(input.reservation.balance ?? 0),
           input.reservation.id,
           input.organizationId,
         ],
       );
     }
   });
+}
+
+export async function updateRoomReadinessInOrganization(input: {
+  roomId: string;
+  organizationId: string;
+  status: string;
+  readinessNote?: string;
+}): Promise<Record<string, unknown> | null> {
+  const patch: Record<string, unknown> = { status: input.status };
+  if (input.readinessNote !== undefined) {
+    patch.readinessNote = input.readinessNote;
+  }
+  const result = await pool.query<{ payload: Record<string, unknown> }>(
+    `UPDATE rooms r
+     SET payload = r.payload || $3::jsonb
+     FROM properties p
+     WHERE r.id = $1
+       AND p.id = r.property_id
+       AND p.organization_id = $2
+     RETURNING r.payload`,
+    [input.roomId, input.organizationId, JSON.stringify(patch)],
+  );
+  const payload = result.rows[0]?.payload;
+  return payload ? { ...payload, id: input.roomId } : null;
 }
 
 export async function upsertTaskRow(input: {

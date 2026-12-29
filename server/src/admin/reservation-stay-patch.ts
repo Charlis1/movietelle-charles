@@ -15,7 +15,10 @@ import {
   findRoomTypePayload,
   updateReservationRow,
 } from "../repositories/admin-reservation-stay.js";
-import { syncReservationStayLock } from "../repositories/booking-room-locks.js";
+import {
+  expireStaleHoldLocks,
+  syncReservationStayLock,
+} from "../repositories/booking-room-locks.js";
 import { runInTransaction } from "../repositories/shared-transaction.js";
 
 function snapshotForAvailability(
@@ -194,12 +197,27 @@ export async function mergeReservationStayPatch(
   const propertyId = String(currentPayload.propertyId);
 
   const today = todayISO();
-  const dates = validateStayDates(checkIn, checkOut, today);
+  const checkInChanged = checkIn !== String(currentPayload.checkIn);
+  // Allow reassigning room or extending check-out on a late-arriving stay whose
+  // original check-in date is already in the past, while still blocking past
+  // check-outs and any new check-in moved into the past.
+  const dates = validateStayDates(
+    checkIn,
+    checkOut,
+    checkInChanged ? today : undefined,
+  );
   if (!dates.valid) {
     return {
       ok: false,
       status: 400,
       message: dates.message ?? "Invalid dates.",
+    };
+  }
+  if (!checkInChanged && checkOut < today) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Check-out cannot be in the past.",
     };
   }
 
@@ -378,6 +396,7 @@ export async function persistReservationStayUpdate(input: {
   try {
     await runInTransaction(async (client) => {
       if (affectsInventory) {
+        await expireStaleHoldLocks(client);
         const lockOk = await syncReservationStayLock(client, {
           reservationId,
           roomId: String(reservation.roomId),
