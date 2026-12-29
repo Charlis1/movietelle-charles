@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { isCalendarDate } from "../booking/availability.js";
-import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { asyncRoute } from "../async-route.js";
 import {
   persistPaymentUpdate,
@@ -17,16 +16,12 @@ import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { paymentSummary } from "../admin/payment-summary.js";
 import { asRecord } from "../lib/unknown.js";
 import { errorMessage } from "../http-error.js";
-import {
-  mergeReservationStayPatch,
-  persistReservationRow,
-} from "../admin/reservation-stay-patch.js";
+import { persistReservationStayUpdate } from "../admin/reservation-stay-patch.js";
 import {
   mergeWorkspaceSettings,
   validateWorkspaceSettingsPatch,
 } from "../settings/workspace-defaults.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
-import { withTransaction } from "../db/with-transaction.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
 import {
@@ -417,62 +412,15 @@ adminResourcesRouter.patch(
     const id = String(req.params.id ?? "");
     const patch = asRecord(req.body);
     try {
-      const merged = await mergeReservationStayPatch(
-        id,
+      const result = await persistReservationStayUpdate({
+        reservationId: id,
         patch,
-        req.organization!.id,
-      );
-      if (!merged.ok) {
-        return res.status(merged.status).json(errorMessage(merged.message));
+        organizationId: req.organization!.id,
+      });
+      if (!result.ok) {
+        return res.status(result.status).json(errorMessage(result.message));
       }
-      const reservation = merged.reservation;
-      const bookingStatus = String(reservation.bookingStatus ?? "confirmed");
-      const operationalStatus = String(
-        reservation.operationalStatus ?? "not_started",
-      );
-      const affectsInventory =
-        patch.checkIn !== undefined ||
-        patch.checkOut !== undefined ||
-        patch.roomId !== undefined ||
-        operationalStatus === "cancelled" ||
-        operationalStatus === "expired";
-      try {
-        await withTransaction(async (client) => {
-          if (affectsInventory) {
-            const lockOk = await syncReservationStayLock(client, {
-              reservationId: id,
-              roomId: String(reservation.roomId),
-              checkIn: String(reservation.checkIn),
-              checkOut: String(reservation.checkOut),
-              active: !["cancelled", "expired"].includes(operationalStatus),
-            });
-            if (!lockOk) {
-              throw new Error("ROOM_INVENTORY_CONFLICT");
-            }
-          }
-          await persistReservationRow(
-            client,
-            reservation,
-            bookingStatus,
-            operationalStatus,
-          );
-        });
-      } catch (error) {
-        if (
-          error instanceof Error &&
-          error.message === "ROOM_INVENTORY_CONFLICT"
-        ) {
-          return res
-            .status(409)
-            .json(
-              errorMessage(
-                "That room is not available for the selected dates.",
-              ),
-            );
-        }
-        throw error;
-      }
-      return res.json({ reservation });
+      return res.json({ reservation: result.reservation });
     } catch (err) {
       console.error("reservation update failed", err);
       return res

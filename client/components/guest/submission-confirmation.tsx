@@ -3,7 +3,12 @@ import { StaySummary } from "@/components/guest/stay-summary";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { AppData, Property, Reservation, Room } from "@/types/domain";
+import type {
+  AppData,
+  Property,
+  Reservation,
+  Room,
+} from "@/controllers/domain-types";
 import { CircleCheck, Clock3, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 

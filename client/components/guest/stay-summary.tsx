@@ -2,7 +2,7 @@ import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatDate, nightsBetween } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import type { Property, Reservation, Room } from "@/types/domain";
+import type { Property, Reservation, Room } from "@/controllers/domain-types";
 import { CalendarDays, MapPin, UserRound } from "lucide-react";
 
 export function StaySummary({

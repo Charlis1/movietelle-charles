@@ -18,10 +18,10 @@ import { useToday } from "@/hooks/use-today";
 import { addDays, formatDate, nightsBetween } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import {
+  configuredDepositAmount,
   searchAvailability,
   validateStayDates,
-} from "@/services/booking/availability";
-import { configuredDepositAmount } from "@/services/booking/pricing";
+} from "@/controllers/stay-pricing";
 import { CalendarDays, Search, SlidersHorizontal, Users } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";

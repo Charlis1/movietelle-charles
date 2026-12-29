@@ -18,12 +18,12 @@ import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
 import { useToday } from "@/hooks/use-today";
 import { addDays, formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import { validateStayDates } from "@/services/booking/availability";
 import {
   calculateStayPricing,
   depositIsAvailable,
-} from "@/services/booking/pricing";
-import type { PaymentMethod, PaymentOption } from "@/types/domain";
+  validateStayDates,
+} from "@/controllers/stay-pricing";
+import type { PaymentMethod, PaymentOption } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CalendarDays,

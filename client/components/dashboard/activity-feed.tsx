@@ -8,7 +8,7 @@ import {
   formatTime24,
   manilaDateOf,
 } from "@/lib/dates";
-import type { Activity } from "@/types/domain";
+import type { Activity } from "@/controllers/domain-types";
 import { Clock } from "lucide-react";
 
 function formatActivityStamp(at: string, today: string): string {

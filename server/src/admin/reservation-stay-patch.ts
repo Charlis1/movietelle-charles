@@ -6,7 +6,9 @@ import {
   type SnapshotForAvailability,
 } from "../booking/availability.js";
 import { calculateStayPricing } from "../booking/pricing.js";
+import { syncReservationStayLock } from "../booking/room-stay-locks.js";
 import { pool } from "../db.js";
+import { withTransaction } from "../db/with-transaction.js";
 import { todayISO } from "../lib/dates.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { netPaid, summarizePaidAmount } from "./payment-summary.js";
@@ -372,4 +374,66 @@ export async function persistReservationRow(
       id,
     ],
   );
+}
+
+export async function persistReservationStayUpdate(input: {
+  reservationId: string;
+  patch: Record<string, unknown>;
+  organizationId: string;
+}): Promise<
+  | { ok: true; reservation: Record<string, unknown> }
+  | { ok: false; status: number; message: string }
+> {
+  const { reservationId, patch, organizationId } = input;
+  const merged = await mergeReservationStayPatch(
+    reservationId,
+    patch,
+    organizationId,
+  );
+  if (!merged.ok) {
+    return merged;
+  }
+  const reservation = merged.reservation;
+  const bookingStatus = String(reservation.bookingStatus ?? "confirmed");
+  const operationalStatus = String(
+    reservation.operationalStatus ?? "not_started",
+  );
+  const affectsInventory =
+    patch.checkIn !== undefined ||
+    patch.checkOut !== undefined ||
+    patch.roomId !== undefined ||
+    operationalStatus === "cancelled" ||
+    operationalStatus === "expired";
+  try {
+    await withTransaction(async (client) => {
+      if (affectsInventory) {
+        const lockOk = await syncReservationStayLock(client, {
+          reservationId,
+          roomId: String(reservation.roomId),
+          checkIn: String(reservation.checkIn),
+          checkOut: String(reservation.checkOut),
+          active: !["cancelled", "expired"].includes(operationalStatus),
+        });
+        if (!lockOk) {
+          throw new Error("ROOM_INVENTORY_CONFLICT");
+        }
+      }
+      await persistReservationRow(
+        client,
+        reservation,
+        bookingStatus,
+        operationalStatus,
+      );
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "ROOM_INVENTORY_CONFLICT") {
+      return {
+        ok: false,
+        status: 409,
+        message: "That room is not available for the selected dates.",
+      };
+    }
+    throw error;
+  }
+  return { ok: true, reservation };
 }

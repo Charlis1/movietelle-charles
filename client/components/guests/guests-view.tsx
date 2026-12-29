@@ -27,7 +27,7 @@ import { formatCurrency, formatNumber } from "@/lib/format";
 import {
   buildGuestDirectory,
   type GuestDirectoryEntry,
-} from "@/services/selectors";
+} from "@/controllers/app-data-queries";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BadgeCheck,

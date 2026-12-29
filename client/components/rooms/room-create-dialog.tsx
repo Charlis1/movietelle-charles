@@ -10,7 +10,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
-import type { Room, RoomStatus, RoomType } from "@/types/domain";
+import type { Room, RoomStatus, RoomType } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Plus } from "lucide-react";
 import { useEffect, useState } from "react";

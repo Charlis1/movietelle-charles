@@ -1,4 +1,8 @@
-import type { Guest, Registration, Reservation } from "@/types/domain";
+import type {
+  Guest,
+  Registration,
+  Reservation,
+} from "@/controllers/domain-types";
 import { z } from "zod";
 
 export const primaryGuestSchema = z.object({

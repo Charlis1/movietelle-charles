@@ -1,4 +1,4 @@
-import type { Property } from "@/types/domain";
+import type { Property } from "@/controllers/domain-types";
 
 export interface SpacesCarouselSlide {
   id: string;

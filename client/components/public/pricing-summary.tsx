@@ -1,6 +1,6 @@
 import { formatCurrency } from "@/lib/format";
-import type { StayPricing } from "@/services/booking/pricing";
-import type { PricingSnapshot } from "@/types/domain";
+import type { StayPricing } from "@/controllers/stay-pricing";
+import type { PricingSnapshot } from "@/controllers/domain-types";
 
 export function PricingSummary({
   pricing,

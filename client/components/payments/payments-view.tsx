@@ -33,8 +33,8 @@ import { formatCurrency, humanize, formatNumber } from "@/lib/format";
 import {
   buildPaymentLedger,
   type PaymentLedgerEntry,
-} from "@/services/selectors";
-import type { Payment } from "@/types/domain";
+} from "@/controllers/app-data-queries";
+import type { Payment } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Receipt, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";

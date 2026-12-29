@@ -4,8 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useToday } from "@/hooks/use-today";
 import { humanize } from "@/lib/format";
-import { accessEligibility } from "@/services/selectors";
-import type { AppData, Property, Reservation } from "@/types/domain";
+import { accessEligibility } from "@/controllers/app-data-queries";
+import type {
+  AppData,
+  Property,
+  Reservation,
+} from "@/controllers/domain-types";
 import { CircleAlert, Info, KeyRound, Lock, ShieldCheck } from "lucide-react";
 
 export function AccessStatus({

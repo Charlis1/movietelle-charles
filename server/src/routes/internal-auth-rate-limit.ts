@@ -1,47 +1,15 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import {
   finishSignIn,
   getSignInRateLimitStatus,
+  isAuthorizedInternalRateLimitRequest,
   reserveSignIn,
 } from "../auth/sign-in-rate-limit.js";
 
 export const internalAuthRateLimitRouter = Router();
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_CLOCK_SKEW_MS = 60_000;
-
-function isAuthorizedRequest(
-  timestamp: string | undefined,
-  signature: string | undefined,
-  body: unknown,
-): boolean {
-  const secret = process.env.AUTH_RATE_LIMIT_SECRET?.trim();
-  if (
-    !secret ||
-    secret.length < 32 ||
-    !timestamp ||
-    !signature ||
-    !/^[a-f0-9]{64}$/i.test(signature)
-  ) {
-    return false;
-  }
-  const timestampMs = Number(timestamp);
-  if (
-    !Number.isSafeInteger(timestampMs) ||
-    Math.abs(Date.now() - timestampMs) > MAX_CLOCK_SKEW_MS
-  ) {
-    return false;
-  }
-  const expected = createHmac("sha256", secret)
-    .update(`${timestamp}.${JSON.stringify(body ?? null)}`)
-    .digest();
-  const supplied = Buffer.from(signature, "hex");
-  return (
-    supplied.length === expected.length && timingSafeEqual(supplied, expected)
-  );
-}
 
 internalAuthRateLimitRouter.post(
   "/sign-in",
@@ -52,7 +20,7 @@ internalAuthRateLimitRouter.post(
       });
     }
     if (
-      !isAuthorizedRequest(
+      !isAuthorizedInternalRateLimitRequest(
         req.header("x-auth-rate-limit-timestamp"),
         req.header("x-auth-rate-limit-signature"),
         req.body,

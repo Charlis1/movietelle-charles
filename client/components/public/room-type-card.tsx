@@ -2,7 +2,7 @@ import { PropertyBackdrop } from "@/components/public/property-visual";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
-import type { Property, RoomType } from "@/types/domain";
+import type { Property, RoomType } from "@/controllers/domain-types";
 import { BedDouble, Expand, ImageIcon, Users } from "lucide-react";
 import Link from "next/link";
 

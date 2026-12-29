@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { addDays, formatDate } from "@/lib/dates";
-import type { Room } from "@/types/domain";
+import type { Room } from "@/controllers/domain-types";
 import { useState } from "react";
 import {
   createRoomBlock,

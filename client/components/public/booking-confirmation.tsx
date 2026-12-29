@@ -18,7 +18,7 @@ import type {
   Property,
   Reservation,
   Room,
-} from "@/types/domain";
+} from "@/controllers/domain-types";
 import {
   ArrowRight,
   BedDouble,

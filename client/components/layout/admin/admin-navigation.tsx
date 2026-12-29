@@ -13,7 +13,7 @@ import {
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { filterReservations } from "@/services/selectors";
+import { filterReservations } from "@/controllers/app-data-queries";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo } from "react";

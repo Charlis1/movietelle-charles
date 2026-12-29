@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { usePagination } from "@/hooks/use-pagination";
 import { formatCurrency, formatNumber } from "@/lib/format";
-import type { PropertyListingStatus } from "@/types/domain";
+import type { PropertyListingStatus } from "@/controllers/domain-types";
 import {
   Building2,
   ChevronRight,

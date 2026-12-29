@@ -20,7 +20,7 @@ import {
   accessEligibility,
   enrichReservation,
   stayNights,
-} from "@/services/selectors";
+} from "@/controllers/app-data-queries";
 import {
   ArrowUpRight,
   Check,

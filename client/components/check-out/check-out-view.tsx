@@ -24,7 +24,7 @@ import {
   enrichReservation,
   filterReservations,
   stayNights,
-} from "@/services/selectors";
+} from "@/controllers/app-data-queries";
 import {
   ArrowUpRight,
   ChevronRight,

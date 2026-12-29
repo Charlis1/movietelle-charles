@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
-import type { Property } from "@/types/domain";
+import type { Property } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

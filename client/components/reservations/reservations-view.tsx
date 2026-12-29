@@ -29,8 +29,8 @@ import {
   accessEligibility,
   enrichReservation,
   stayNights,
-} from "@/services/selectors";
-import type { Reservation, Room } from "@/types/domain";
+} from "@/controllers/app-data-queries";
+import type { Reservation, Room } from "@/controllers/domain-types";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,

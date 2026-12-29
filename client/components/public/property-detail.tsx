@@ -13,7 +13,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/format";
-import type { Property } from "@/types/domain";
+import type { Property } from "@/controllers/domain-types";
 import {
   BedDouble,
   CalendarDays,

@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
 import { formatCompactCurrency } from "@/lib/format";
-import { buildOperationsSeries } from "@/services/selectors";
+import { buildOperationsSeries } from "@/controllers/app-data-queries";
 import { useState } from "react";
 import {
   Area,

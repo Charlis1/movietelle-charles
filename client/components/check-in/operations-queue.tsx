@@ -18,7 +18,7 @@ import {
   filterReservations,
   registrationProgress,
   stayNights,
-} from "@/services/selectors";
+} from "@/controllers/app-data-queries";
 import { ChevronRight, ClipboardCheck, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 

@@ -15,7 +15,7 @@ import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { slugifyName, uniqueSlug } from "@/lib/slug";
-import type { Property } from "@/types/domain";
+import type { Property } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";

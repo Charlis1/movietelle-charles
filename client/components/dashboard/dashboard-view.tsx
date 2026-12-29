@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToday } from "@/hooks/use-today";
 import { formatDate, formatMonthYear, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
-import { isOccupiedOn } from "@/services/selectors";
+import { isOccupiedOn } from "@/controllers/app-data-queries";
 import { useMemo } from "react";
 
 function OverviewSkeleton() {

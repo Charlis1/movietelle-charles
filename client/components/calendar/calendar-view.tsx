@@ -22,8 +22,8 @@ import {
   enrichReservation,
   findConflicts,
   stayNights,
-} from "@/services/selectors";
-import type { Reservation } from "@/types/domain";
+} from "@/controllers/app-data-queries";
+import type { Reservation } from "@/controllers/domain-types";
 import {
   CalendarDays,
   ChevronDown,

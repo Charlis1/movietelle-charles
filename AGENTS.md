@@ -32,8 +32,8 @@ Dependencies flow one way: **View → Controller → Model**. No layer imports u
 
 Rules:
 
-- Views never import the model layer directly: no `@/services/http/*` or `@/services/api` from `client/components/**` (enforced by oxlint `no-restricted-imports` in `client/.oxlintrc.json`; `components/providers/**` are controllers and exempt). Views call controllers (`@/controllers/*`, `@/hooks/*`, hooks/context from providers) and receive data via props/context.
-- Server routes contain no SQL and no business rules: persistence lives in the model services above, policy helpers with their domain (e.g. role checks in `tenancy/organization-members.ts`, ownership in `tenancy/resource-ownership.ts`). Services return typed result unions; routes map them to status codes and messages.
+- Views never import the model layer directly: no `@/services/**` or `@/types/**` from `client/components/**` (except `components/providers/**`) or `client/app/**/*.tsx` (enforced by oxlint `no-restricted-imports` in `client/.oxlintrc.json`). Views call controllers (`@/controllers/*`, `@/hooks/*`, hooks/context from providers) and receive data via props/context.
+- Server routes contain no SQL and no business rules: routes cannot import `../db*` persistence primitives (enforced by oxlint `no-restricted-imports` in `server/.oxlintrc.json`). Persistence lives in the model services above, policy helpers with their domain (e.g. role checks in `tenancy/organization-members.ts`, ownership in `tenancy/resource-ownership.ts`). Services return typed result unions; routes map them to status codes and messages.
 - Cross-layer calls use the contract boundary (`contracts.ts` ↔ Express routes), never ad hoc fetches from views.
 
 ## Key Directories

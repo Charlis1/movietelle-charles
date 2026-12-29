@@ -13,8 +13,8 @@ import {
   filterReservations,
   stayNights,
   type EnrichedReservation,
-} from "@/services/selectors";
-import type { RegistrationStatus } from "@/types/domain";
+} from "@/controllers/app-data-queries";
+import type { RegistrationStatus } from "@/controllers/domain-types";
 import { ChevronRight, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";

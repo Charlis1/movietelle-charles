@@ -1,4 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  randomUUID,
+  timingSafeEqual,
+} from "node:crypto";
 import type { PoolClient } from "pg";
 import { pool } from "../db.js";
 import { withTransaction } from "../db/with-transaction.js";
@@ -7,6 +12,38 @@ export const SIGN_IN_MAX_ATTEMPTS = 3;
 export const SIGN_IN_COOLDOWN_MS = 5 * 60_000;
 const ATTEMPT_WINDOW_MS = 15 * 60_000;
 const RESERVATION_TTL_MS = 30_000;
+const MAX_CLOCK_SKEW_MS = 60_000;
+
+export function isAuthorizedInternalRateLimitRequest(
+  timestamp: string | undefined,
+  signature: string | undefined,
+  body: unknown,
+): boolean {
+  const secret = process.env.AUTH_RATE_LIMIT_SECRET?.trim();
+  if (
+    !secret ||
+    secret.length < 32 ||
+    !timestamp ||
+    !signature ||
+    !/^[a-f0-9]{64}$/i.test(signature)
+  ) {
+    return false;
+  }
+  const timestampMs = Number(timestamp);
+  if (
+    !Number.isSafeInteger(timestampMs) ||
+    Math.abs(Date.now() - timestampMs) > MAX_CLOCK_SKEW_MS
+  ) {
+    return false;
+  }
+  const expected = createHmac("sha256", secret)
+    .update(`${timestamp}.${JSON.stringify(body ?? null)}`)
+    .digest();
+  const supplied = Buffer.from(signature, "hex");
+  return (
+    supplied.length === expected.length && timingSafeEqual(supplied, expected)
+  );
+}
 
 export type SignInRateLimitStatus = {
   lockedUntil: number | null;

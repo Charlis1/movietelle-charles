@@ -23,7 +23,7 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import type { Room, RoomStatus } from "@/types/domain";
+import type { Room, RoomStatus } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BedDouble,

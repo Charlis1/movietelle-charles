@@ -3,7 +3,7 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import type { StaffTask } from "@/types/domain";
+import type { StaffTask } from "@/controllers/domain-types";
 import { CheckCircle2 } from "lucide-react";
 
 const taskStatusMeta: Record<
