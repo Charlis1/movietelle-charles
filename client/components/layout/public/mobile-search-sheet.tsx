@@ -45,12 +45,12 @@ export function MobileSearchSheet({
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!mounted) return null;
+  if (!mounted || !open) return null;
 
   const propertyOptions = [
     { value: "all", label: "All properties" },
     ...data.properties.map((p) => ({
-      value: p.id,
+      value: p.slug,
       label: `${p.name} · ${p.city}`,
     })),
   ];

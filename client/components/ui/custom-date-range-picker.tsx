@@ -72,6 +72,7 @@ export function CustomDateRangePicker({
   const dragMovedRef = useRef(false);
   const hoverDateRef = useRef<string | null>(null);
   const suppressNextClickRef = useRef(false);
+  const suppressResetTimerRef = useRef<number | null>(null);
 
   const today = useToday();
   // Dates before today are never selectable, even if the caller omits `min`.
@@ -124,6 +125,13 @@ export function CustomDateRangePicker({
         setDraftEnd(end);
         setHoverDate(null);
       }
+      if (suppressResetTimerRef.current !== null) {
+        window.clearTimeout(suppressResetTimerRef.current);
+      }
+      suppressResetTimerRef.current = window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+        suppressResetTimerRef.current = null;
+      }, 0);
     };
     const updatePosition = () => {
       if (!rootRef.current) return;
@@ -140,6 +148,10 @@ export function CustomDateRangePicker({
     window.addEventListener("resize", updatePosition, { passive: true });
     window.addEventListener("scroll", updatePosition, { passive: true });
     return () => {
+      if (suppressResetTimerRef.current !== null) {
+        window.clearTimeout(suppressResetTimerRef.current);
+        suppressResetTimerRef.current = null;
+      }
       document.removeEventListener("mousedown", onOutside);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerup", onPointerUp);

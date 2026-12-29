@@ -86,10 +86,12 @@ function isItemActive(
   exact: boolean,
 ) {
   if (!pathname) return false;
+  const hostMatch = pathname.match(/^\/hosts\/[^/]+(\/.*)?$/);
+  const normalized = hostMatch ? hostMatch[1] || "/" : pathname;
   return prefixes.some((prefix) =>
     exact
-      ? pathname === prefix
-      : pathname === prefix || pathname.startsWith(`${prefix}/`),
+      ? normalized === prefix
+      : normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
 }
 

@@ -15,7 +15,9 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { RadioCard } from "@/components/ui/radio";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
+import { usePublicHref } from "@/hooks/use-public-href";
 import { useToday } from "@/hooks/use-today";
+import { userFacingError } from "@/lib/api-error";
 import { addDays, formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import {
@@ -79,6 +81,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const today = useToday();
+  const publicHref = usePublicHref();
   const {
     data,
     ready,
@@ -87,8 +90,8 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     releaseBookingHold,
   } = useAppData();
   const [createdAttemptId, setCreatedAttemptId] = useState<string | null>(null);
-  const [dismissedAttemptId, setDismissedAttemptId] = useState<string | null>(
-    null,
+  const [dismissedAttemptIds, setDismissedAttemptIds] = useState<Set<string>>(
+    () => new Set(),
   );
   const [paymentError, setPaymentError] = useState("");
   const [paying, setPaying] = useState<
@@ -100,8 +103,14 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const checkIn = params.get("checkIn") || today;
   const checkOut =
     params.get("checkOut") || (checkIn ? addDays(checkIn, 2) : "");
-  const adults = Math.max(1, Number(params.get("adults") ?? 2) || 1);
-  const children = Math.max(0, Number(params.get("children") ?? 0) || 0);
+  const adults = Math.max(
+    1,
+    Math.floor(Number(params.get("adults") ?? 2)) || 1,
+  );
+  const children = Math.max(
+    0,
+    Math.floor(Number(params.get("children") ?? 0)) || 0,
+  );
 
   const form = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
@@ -134,7 +143,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
 
   const resumableAttempt = data.bookingAttempts.find(
     (attempt) =>
-      attempt.id !== dismissedAttemptId &&
+      !dismissedAttemptIds.has(attempt.id) &&
       attempt.status === "PENDING_PAYMENT" &&
       attempt.roomTypeId === roomTypeId &&
       attempt.checkIn === checkIn &&
@@ -149,7 +158,11 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const hold = activeAttempt
     ? data.bookingHolds.find((item) => item.id === activeAttempt.holdId)
     : undefined;
-  const remainingSeconds = useHoldCountdown(hold?.expiresAt);
+  const remainingSeconds = useHoldCountdown(
+    hold?.status === "active" && activeAttempt?.status === "PENDING_PAYMENT"
+      ? hold.expiresAt
+      : null,
+  );
   const holdState: "active" | "cancelled" | "failed" | "expired" =
     hold?.status === "active" &&
     remainingSeconds > 0 &&
@@ -217,7 +230,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
             description="This room may no longer be sold, or the link may be incomplete."
             action={
               <Link
-                href="/search"
+                href={publicHref("/search")}
                 className={buttonStyles({ variant: "primary", size: "sm" })}
               >
                 Check availability
@@ -239,7 +252,9 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
             description={validation.message}
             action={
               <Link
-                href={`/search?property=${property.slug}`}
+                href={publicHref(
+                  `/search?property=${encodeURIComponent(property.slug)}`,
+                )}
                 className={buttonStyles({ variant: "primary", size: "sm" })}
               >
                 Pick your dates
@@ -262,7 +277,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
             description={`${roomType.name} sleeps up to ${roomType.capacity} guests. Search again for a larger room type.`}
             action={
               <Link
-                href="/search"
+                href={publicHref("/search")}
                 className={buttonStyles({ variant: "primary", size: "sm" })}
               >
                 Search larger rooms
@@ -284,14 +299,20 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const displayedPricing = activeAttempt?.pricing ?? livePricing;
   const canChooseDeposit = depositIsAvailable(livePricing.total, data.settings);
 
-  const startOver = () => {
-    if (hold && hold.status === "active") {
-      void releaseBookingHold(hold.id).catch(() => {
-        setPaymentError("Unable to release the current hold.");
-      });
+  const startOver = async () => {
+    if (hold && holdState === "active") {
+      try {
+        await releaseBookingHold(hold.id);
+      } catch {
+        // Hold may have already expired server-side; still allow starting fresh.
+      }
     }
     if (activeAttempt) {
-      setDismissedAttemptId(activeAttempt.id);
+      setDismissedAttemptIds((prev) => {
+        const next = new Set(prev);
+        next.add(activeAttempt.id);
+        return next;
+      });
     }
     setCreatedAttemptId(null);
     setPaymentError("");
@@ -327,6 +348,10 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
         return;
       }
       setCreatedAttemptId(result.attempt.id);
+    } catch (error) {
+      setPaymentError(
+        userFacingError(error, "Unable to hold this room right now."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -346,19 +371,25 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
         return;
       }
       setPaymentError(result.message);
+    } catch (error) {
+      setPaymentError(
+        userFacingError(error, "Unable to process payment right now."),
+      );
     } finally {
       payingRef.current = false;
       setPaying(null);
     }
   };
 
-  const searchBack = `/search?${new URLSearchParams({
-    property: property.slug,
-    checkIn,
-    checkOut,
-    adults: String(adults),
-    children: String(children),
-  }).toString()}`;
+  const searchBack = publicHref(
+    `/search?${new URLSearchParams({
+      property: property.slug,
+      checkIn,
+      checkOut,
+      adults: String(adults),
+      children: String(children),
+    }).toString()}`,
+  );
 
   return (
     <PublicContainer>
@@ -590,14 +621,24 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                         selected={paymentOption === "deposit"}
                         label="Pay a deposit"
                         description={
-                          <>
-                            {formatCurrency(livePricing.depositAmount)} now,{" "}
-                            {formatCurrency(livePricing.remainingBalance)}{" "}
-                            later.
-                            {canChooseDeposit
-                              ? ` ${data.settings.depositValue}${data.settings.depositPolicy === "percentage" ? "%" : " PHP"} deposit policy.`
-                              : " A deposit is not available for this stay."}
-                          </>
+                          canChooseDeposit ? (
+                            <>
+                              {formatCurrency(livePricing.depositAmount)} now,{" "}
+                              {formatCurrency(
+                                Math.max(
+                                  0,
+                                  livePricing.total - livePricing.depositAmount,
+                                ),
+                              )}{" "}
+                              later. {data.settings.depositValue}
+                              {data.settings.depositPolicy === "percentage"
+                                ? "%"
+                                : " PHP"}{" "}
+                              deposit policy.
+                            </>
+                          ) : (
+                            "A deposit is not available for this stay."
+                          )
                         }
                         value="deposit"
                         disabled={!canChooseDeposit}
@@ -851,7 +892,9 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                 <p className="mt-2 text-[11px] text-muted">
                   {formatDate(checkIn)} → {formatDate(checkOut)} · {adults}{" "}
                   {adults === 1 ? "adult" : "adults"}
-                  {children ? `, ${children} children` : ""}
+                  {children
+                    ? `, ${children} ${children === 1 ? "child" : "children"}`
+                    : ""}
                 </p>
               </div>
               <div className="border-t border-line pt-4">

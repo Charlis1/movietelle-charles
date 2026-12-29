@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouteHostSlug } from "@/hooks/use-public-href";
+import {
+  usePublicHrefFromPath,
+  useRouteHostSlug,
+} from "@/hooks/use-public-href";
 import { formatTime24 } from "@/lib/dates";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { FooterYear } from "./footer-year";
@@ -18,6 +21,7 @@ function formatCebuTime(): string {
 export function PublicFooter() {
   const [cebuClock, setCebuClock] = useState("--:-- PHT");
   const hostSlug = useRouteHostSlug();
+  const publicHref = usePublicHrefFromPath();
 
   useEffect(() => {
     const update = () => setCebuClock(formatCebuTime());
@@ -113,7 +117,7 @@ export function PublicFooter() {
                 deposit option, and 24/7 keyless check-in.
               </p>
               <div className="footer-invite-actions">
-                <Link href="/search" className="btn-primary">
+                <Link href={publicHref("/search")} className="btn-primary">
                   Check availability
                 </Link>
               </div>
@@ -176,10 +180,10 @@ export function PublicFooter() {
               <p className="footer-col-kicker">Stay &amp; Arrival</p>
               <ul className="footer-nav-list">
                 <li>
-                  <Link href="/properties">Properties</Link>
+                  <Link href={publicHref("/properties")}>Properties</Link>
                 </li>
                 <li>
-                  <Link href="/search">Availability</Link>
+                  <Link href={publicHref("/search")}>Availability</Link>
                 </li>
                 <li>
                   <Link href="/check-in">Self check-in</Link>

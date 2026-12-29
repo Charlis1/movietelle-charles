@@ -64,10 +64,16 @@ const NAV_PREVIEWS: Record<PreviewKey, NavPreview> = {
   },
 };
 
+function stripHostPrefix(pathname: string): string {
+  const match = pathname.match(/^\/hosts\/[^/]+(\/.*)?$/);
+  return match ? match[1] || "/" : pathname;
+}
+
 function matchesRoute(pathname: string | null, prefixes: string[]): boolean {
   if (!pathname) return false;
+  const normalized = stripHostPrefix(pathname);
   return prefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
 }
 
@@ -135,6 +141,7 @@ function PublicHeaderInner({
     (href: string) => {
       if (
         href === "/" ||
+        href.startsWith("/auth") ||
         href.startsWith("/explore") ||
         href.startsWith("/become-a-host") ||
         href.startsWith("/check-in") ||

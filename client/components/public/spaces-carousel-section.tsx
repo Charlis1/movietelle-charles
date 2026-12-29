@@ -4,8 +4,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/format";
+
+const FALLBACK_SPACE_IMAGES = [
+  "/images/movietelle/it-park-cinema-suite.jpg",
+  "/images/movietelle/suite-bedroom.jpg",
+  "/images/movietelle/lapu-lapu-bunk-loft.jpg",
+  "/images/movietelle/studio-room.jpg",
+] as const;
+
+function safeLocalImagePath(candidate: string | undefined): string | null {
+  if (!candidate) return null;
+  const trimmed = candidate.trim();
+  return trimmed.startsWith("/") ? trimmed : null;
+}
 
 interface SpaceItem {
   id: string;
@@ -22,16 +36,23 @@ interface SpaceItem {
 }
 
 export function SpacesCarouselSection() {
-  const { data } = useAppData();
+  const { data, ready } = useAppData();
   const [activeIndex, setActiveIndex] = useState(0);
   const reelRef = useRef<HTMLDivElement>(null);
 
   const spaces = useMemo<SpaceItem[]>(() => {
     const items: SpaceItem[] = [];
-    for (const rt of data.roomTypes.slice(0, 4)) {
+    for (
+      let idx = 0;
+      idx < data.roomTypes.length && items.length < 4;
+      idx += 1
+    ) {
+      const rt = data.roomTypes[idx];
       const prop = data.properties.find((p) => p.id === rt.propertyId);
-      const image = rt.photos[0] ?? prop?.photos[0];
-      if (!image) continue;
+      const image =
+        safeLocalImagePath(rt.photos[0]) ??
+        safeLocalImagePath(prop?.photos[0]) ??
+        FALLBACK_SPACE_IMAGES[items.length % FALLBACK_SPACE_IMAGES.length];
       const cityShort = prop?.city?.split("·")[0]?.trim() || "Cebu";
       items.push({
         id: rt.id,
@@ -97,6 +118,23 @@ export function SpacesCarouselSection() {
       reel.scrollTo({ top: target.offsetTop - 6, behavior: "smooth" });
     }
     setActiveIndex(idx);
+  }
+
+  if (!ready) {
+    return (
+      <section id="spaces" className="vertical-spaces-section" aria-busy="true">
+        <div className="pub-container">
+          <div className="vertical-spaces-grid">
+            <div className="space-y-4 py-8">
+              <Skeleton className="h-3 w-28 rounded-control" />
+              <Skeleton className="h-9 w-72 rounded-control" />
+              <Skeleton className="h-20 w-full max-w-md rounded-control" />
+            </div>
+            <Skeleton className="h-[440px] w-full rounded-card" />
+          </div>
+        </div>
+      </section>
+    );
   }
 
   const active = spaces[activeIndex] ?? spaces[0];

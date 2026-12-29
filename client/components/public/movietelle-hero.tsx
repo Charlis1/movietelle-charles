@@ -153,6 +153,9 @@ export function MovietelleHero() {
         const start = anchor < target ? anchor : target;
         const end = anchor < target ? target : anchor;
         suppressNextClickRef.current = true;
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 0);
         setDraftStart(start);
         setDraftEnd(end);
       }
@@ -168,7 +171,9 @@ export function MovietelleHero() {
   }, [openField]);
 
   const current = HERO_SUITES[activeSlide] ?? HERO_SUITES[0];
-  const selectedProperty = data.properties.find((p) => p.id === propertyId);
+  const selectedProperty = data.properties.find(
+    (p) => p.slug === propertyId || p.id === propertyId,
+  );
   const filteredProperties = useMemo(() => {
     const q = whereQuery.trim().toLowerCase();
     if (!q) return data.properties;
@@ -329,11 +334,27 @@ export function MovietelleHero() {
     e.preventDefault();
     setOpenField(null);
     const params = new URLSearchParams();
-    if (propertyId !== "all") params.set("property", propertyId);
     if (effectiveCheckin) params.set("checkIn", toYmd(effectiveCheckin));
     if (effectiveCheckout) params.set("checkOut", toYmd(effectiveCheckout));
     params.set("adults", String(adults));
     params.set("children", String(childrenCount));
+
+    const trimmedWhere = whereQuery.trim();
+    if (propertyId !== "all") {
+      params.set("property", selectedProperty?.slug ?? propertyId);
+      router.push(`/search?${params.toString()}`);
+      return;
+    }
+    if (trimmedWhere) {
+      if (filteredProperties.length === 1) {
+        params.set("property", filteredProperties[0].slug);
+        router.push(`/search?${params.toString()}`);
+        return;
+      }
+      params.set("q", trimmedWhere);
+      router.push(`/explore/search?${params.toString()}`);
+      return;
+    }
     router.push(`/search?${params.toString()}`);
   }
 
@@ -542,10 +563,10 @@ export function MovietelleHero() {
                     type="button"
                     className={cn(
                       "pop-opt-btn",
-                      propertyId === prop.id && "is-selected",
+                      propertyId === prop.slug && "is-selected",
                     )}
                     onClick={() => {
-                      setPropertyId(prop.id);
+                      setPropertyId(prop.slug);
                       setWhereQuery("");
                       setOpenField(null);
                     }}

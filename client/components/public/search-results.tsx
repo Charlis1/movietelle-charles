@@ -19,6 +19,7 @@ import { addDays, formatDate, nightsBetween } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import {
   configuredDepositAmount,
+  depositIsAvailable,
   searchAvailability,
   validateStayDates,
 } from "@/controllers/stay-pricing";
@@ -37,8 +38,14 @@ export function SearchResultsView() {
   const checkIn = params.get("checkIn") || today;
   const checkOut =
     params.get("checkOut") || (checkIn ? addDays(checkIn, 2) : "");
-  const adults = Math.max(1, Number(params.get("adults") ?? 2) || 1);
-  const children = Math.max(0, Number(params.get("children") ?? 0) || 0);
+  const adults = Math.max(
+    1,
+    Math.floor(Number(params.get("adults") ?? 2)) || 1,
+  );
+  const children = Math.max(
+    0,
+    Math.floor(Number(params.get("children") ?? 0)) || 0,
+  );
   const propertySlug = params.get("property") ?? "";
 
   const validation = validateStayDates(checkIn, checkOut, today || undefined);
@@ -67,17 +74,21 @@ export function SearchResultsView() {
     validation.valid,
   ]);
 
-  const propertyName = propertySlug
+  const matchedProperty = propertySlug
     ? data.properties.find(
         (property) =>
           property.slug === propertySlug || property.id === propertySlug,
-      )?.name
+      )
+    : undefined;
+  const propertyName = propertySlug
+    ? (matchedProperty?.name ?? "Selected property")
     : "All properties";
 
   if (!ready || !today) {
     return <PageSkeleton contentClassName="h-[620px]" />;
   }
 
+  const stayNights = nightsBetween(checkIn, checkOut);
   const depositAmount = (total: number) =>
     configuredDepositAmount(total, data.settings);
 
@@ -110,10 +121,11 @@ export function SearchResultsView() {
 
       <div className="mt-6">
         <BookingSearchForm
+          key={params.toString()}
           variant="inline"
           submitLabel="Apply filters"
           initial={{
-            property: propertySlug,
+            property: matchedProperty?.slug ?? propertySlug,
             checkIn,
             checkOut,
             adults,
@@ -141,13 +153,14 @@ export function SearchResultsView() {
             <div className="flex flex-wrap gap-1.5">
               <Badge tone="success">Instant confirmation</Badge>
               <Badge tone="neutral">
-                {nightsBetween(checkIn, checkOut)} nights
+                {stayNights} {stayNights === 1 ? "night" : "nights"}
               </Badge>
             </div>
           </div>
           <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {results.map(({ roomType, property, availableCount, total }) => {
               const deposit = depositAmount(total);
+              const showDeposit = depositIsAvailable(total, data.settings);
               return (
                 <RoomTypeCard
                   key={roomType.id}
@@ -175,9 +188,11 @@ export function SearchResultsView() {
                       >
                         Reserve
                       </Link>
-                      <p className="text-right text-[10px] text-muted">
-                        or {formatCurrency(deposit)} deposit
-                      </p>
+                      {showDeposit ? (
+                        <p className="text-right text-[10px] text-muted">
+                          or {formatCurrency(deposit)} deposit
+                        </p>
+                      ) : null}
                     </div>
                   }
                 />
@@ -192,7 +207,10 @@ export function SearchResultsView() {
             title="No rooms available for these dates"
             description="Try different dates, a larger property, or fewer guests. Rooms held by another booking are not shown."
             action={
-              <Link href="/properties" className={buttonStyles({ size: "sm" })}>
+              <Link
+                href={publicHref("/properties")}
+                className={buttonStyles({ size: "sm" })}
+              >
                 Browse properties
               </Link>
             }

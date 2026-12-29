@@ -22,12 +22,15 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-function bookHref(result: MarketplaceSearchResult, params: URLSearchParams) {
+function bookHref(
+  result: MarketplaceSearchResult,
+  stay: { checkIn: string; checkOut: string; adults: number; children: number },
+) {
   const query = new URLSearchParams();
-  query.set("checkIn", params.get("checkIn") ?? "");
-  query.set("checkOut", params.get("checkOut") ?? "");
-  query.set("adults", params.get("adults") ?? "2");
-  query.set("children", params.get("children") ?? "0");
+  query.set("checkIn", stay.checkIn);
+  query.set("checkOut", stay.checkOut);
+  query.set("adults", String(stay.adults));
+  query.set("children", String(stay.children));
   return `/hosts/${encodeURIComponent(result.host.slug)}/book/${encodeURIComponent(result.roomType.id)}?${query.toString()}`;
 }
 
@@ -35,8 +38,14 @@ export function MarketplaceSearchResultsView() {
   const searchParams = useSearchParams();
   const checkIn = searchParams.get("checkIn") ?? "";
   const checkOut = searchParams.get("checkOut") ?? "";
-  const adults = Math.max(1, Number(searchParams.get("adults") ?? 2) || 1);
-  const children = Math.max(0, Number(searchParams.get("children") ?? 0) || 0);
+  const adults = Math.max(
+    1,
+    Math.floor(Number(searchParams.get("adults") ?? 2)) || 1,
+  );
+  const children = Math.max(
+    0,
+    Math.floor(Number(searchParams.get("children") ?? 0)) || 0,
+  );
   const q = searchParams.get("q") ?? "";
   const maxTotalParam = searchParams.get("maxTotal");
   const maxTotal =
@@ -87,6 +96,7 @@ export function MarketplaceSearchResultsView() {
 
       <div className="mt-6">
         <MarketplaceExploreSearch
+          key={searchParams.toString()}
           defaultValues={{
             checkIn,
             checkOut,
@@ -179,10 +189,15 @@ export function MarketplaceSearchResultsView() {
                   </p>
                   <p className="text-xs text-muted">
                     {formatCurrency(result.nightlyRate)} / night ·{" "}
-                    {result.nights} nights
+                    {result.nights} {result.nights === 1 ? "night" : "nights"}
                   </p>
                   <Link
-                    href={bookHref(result, searchParams)}
+                    href={bookHref(result, {
+                      checkIn,
+                      checkOut,
+                      adults,
+                      children,
+                    })}
                     className={buttonStyles({ className: "mt-3" })}
                   >
                     Book with host

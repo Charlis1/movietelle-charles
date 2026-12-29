@@ -3,12 +3,13 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { FileText, UploadCloud } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useId, useRef, useState } from "react";
 
 export function FileDropzone({
   value,
   onChange,
-  accept = "image/*,.pdf",
+  accept = "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf",
   label = "Upload identification",
   hint = "PDF, JPG or PNG · up to 10 MB",
   error,
@@ -25,11 +26,33 @@ export function FileDropzone({
   const errorId = useId();
   const [dragging, setDragging] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const displayedError = error || validationError;
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const updatePreview = (file: File | null) => {
+    setPreviewUrl((previous) => {
+      if (previous) {
+        URL.revokeObjectURL(previous);
+      }
+      if (file && file.type.startsWith("image/")) {
+        return URL.createObjectURL(file);
+      }
+      return null;
+    });
+  };
 
   const handleFile = (file: File | null) => {
     if (!file) {
       setValidationError(null);
+      updatePreview(null);
       onChange(null);
       return;
     }
@@ -42,10 +65,12 @@ export function FileDropzone({
       file.size <= 10 * 1024 * 1024;
     if (!valid) {
       setValidationError("Upload a PDF, JPG, or PNG under 10 MB.");
+      updatePreview(null);
       onChange(null);
       return;
     }
     setValidationError(null);
+    updatePreview(file);
     onChange(file);
   };
 
@@ -78,9 +103,20 @@ export function FileDropzone({
       />
       {value ? (
         <div className="flex flex-col items-center gap-2">
-          <span className="flex size-9 items-center justify-center rounded-full bg-success/10 text-success">
-            <FileText className="size-4" aria-hidden />
-          </span>
+          {previewUrl ? (
+            <Image
+              src={previewUrl}
+              alt={value}
+              width={240}
+              height={144}
+              unoptimized
+              className="max-h-36 w-auto max-w-full rounded-control border border-line object-contain"
+            />
+          ) : (
+            <span className="flex size-9 items-center justify-center rounded-full bg-success/10 text-success">
+              <FileText className="size-4" aria-hidden />
+            </span>
+          )}
           <div>
             <p className="text-sm font-medium text-ink">{value}</p>
             <p className="text-xs text-muted">Document ready to submit</p>

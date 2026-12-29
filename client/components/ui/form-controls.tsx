@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/cn";
 import { Check } from "lucide-react";
-import { useCallback, useId, useState } from "react";
+import { useId } from "react";
 
 export interface CheckboxProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
@@ -63,30 +63,6 @@ export function Switch({
 }: SwitchProps) {
   const generatedId = useId();
   const id = props.id ?? generatedId;
-  const [isChecked, setIsChecked] = useState(
-    Boolean(checked ?? defaultChecked),
-  );
-
-  const resolvedChecked = checked !== undefined ? checked : isChecked;
-
-  const setRefs = useCallback(
-    (element: HTMLInputElement | null) => {
-      if (typeof ref === "function") {
-        ref(element);
-      } else if (ref) {
-        ref.current = element;
-      }
-      if (element) {
-        setIsChecked(element.checked);
-      }
-    },
-    [ref],
-  );
-
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setIsChecked(event.target.checked);
-    onChange?.(event);
-  };
 
   return (
     <label
@@ -110,13 +86,11 @@ export function Switch({
         <input
           {...props}
           id={id}
-          ref={setRefs}
+          ref={ref}
           type="checkbox"
-          role="switch"
-          aria-checked={resolvedChecked}
           checked={checked}
           defaultChecked={defaultChecked}
-          onChange={handleChange}
+          onChange={onChange}
           className="peer sr-only disabled:cursor-not-allowed"
         />
         <span className="h-5 w-9 rounded-full bg-line transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-secondary/40 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50" />

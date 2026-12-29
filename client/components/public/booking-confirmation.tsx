@@ -9,6 +9,8 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { DetailList, DetailRow } from "@/components/ui/detail-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import { usePublicHref } from "@/hooks/use-public-href";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import { fetchPublicBookingConfirmation } from "@/controllers/public-booking-controller";
@@ -59,6 +61,7 @@ function ConfirmationLoading() {
 }
 
 function ConfirmationNotFound() {
+  const publicHref = usePublicHref();
   return (
     <PublicContainer width="narrow" className="pb-16">
       <Card>
@@ -74,7 +77,10 @@ function ConfirmationNotFound() {
               >
                 Find my booking
               </Link>
-              <Link href="/search" className={buttonStyles({ size: "sm" })}>
+              <Link
+                href={publicHref("/search")}
+                className={buttonStyles({ size: "sm" })}
+              >
                 Start a new booking
               </Link>
             </div>
@@ -131,38 +137,38 @@ function HttpBookingConfirmation({ token }: { token: string }) {
 
 export function BookingConfirmation({ token }: { token: string }) {
   const { data, ready } = useAppData();
-  if (!ready) {
-    return <ConfirmationLoading />;
-  }
 
-  const localReservation = data.reservations.find(
-    (item) => item.confirmationToken === token,
-  );
-  if (localReservation) {
-    const guest = data.guests.find(
-      (item) => item.id === localReservation.guestId,
+  if (ready) {
+    const localReservation = data.reservations.find(
+      (item) => item.confirmationToken === token,
     );
-    const property = data.properties.find(
-      (item) => item.id === localReservation.propertyId,
-    );
-    const room = data.rooms.find((item) => item.id === localReservation.roomId);
-    if (!guest || !property || !room) {
-      return <ConfirmationNotFound />;
+    if (localReservation) {
+      const guest = data.guests.find(
+        (item) => item.id === localReservation.guestId,
+      );
+      const property = data.properties.find(
+        (item) => item.id === localReservation.propertyId,
+      );
+      const room = data.rooms.find(
+        (item) => item.id === localReservation.roomId,
+      );
+      if (guest && property && room) {
+        const payment = data.payments.find(
+          (item) => item.reservationId === localReservation.id,
+        );
+        return (
+          <ConfirmationContent
+            details={{
+              reservation: localReservation,
+              guest,
+              property,
+              room,
+              payment,
+            }}
+          />
+        );
+      }
     }
-    const payment = data.payments.find(
-      (item) => item.reservationId === localReservation.id,
-    );
-    return (
-      <ConfirmationContent
-        details={{
-          reservation: localReservation,
-          guest,
-          property,
-          room,
-          payment,
-        }}
-      />
-    );
   }
 
   return <HttpBookingConfirmation token={token} />;
@@ -170,6 +176,9 @@ export function BookingConfirmation({ token }: { token: string }) {
 
 function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
   const { data } = useAppData();
+  const publicHref = usePublicHref();
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
   const { reservation, guest, property, room, payment, cancellationPolicy } =
     details;
   const pricing = reservation.pricingSnapshot;
@@ -179,7 +188,14 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
     const link = `${window.location.origin}/check-in/${reservation.token}`;
     try {
       await navigator.clipboard.writeText(link);
-    } catch {}
+      setCopied(true);
+      toast.success("Guest portal link copied");
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error("Could not copy link", {
+        description: "Copy the link shown above manually.",
+      });
+    }
   };
 
   return (
@@ -252,9 +268,10 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
                 </p>
                 <p className="mt-2 flex items-center gap-1.5">
                   <Users className="size-3.5" aria-hidden />
-                  {reservation.adults} adults
+                  {reservation.adults}{" "}
+                  {reservation.adults === 1 ? "adult" : "adults"}
                   {reservation.children
-                    ? `, ${reservation.children} children`
+                    ? `, ${reservation.children} ${reservation.children === 1 ? "child" : "children"}`
                     : ""}
                 </p>
                 <p className="mt-1 flex items-center gap-1.5">
@@ -397,7 +414,9 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
           <Card>
             <CardHeader>
               <CardTitle>Price summary</CardTitle>
-              <Badge tone="neutral">{nights} nights</Badge>
+              <Badge tone="neutral">
+                {nights} {nights === 1 ? "night" : "nights"}
+              </Badge>
             </CardHeader>
             <CardBody>
               {pricing ? (
@@ -427,9 +446,17 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
                 variant="primary"
                 size="lg"
                 fullWidth
-                onClick={copyPortalLink}
+                onClick={() => void copyPortalLink()}
               >
-                <Copy className="size-4" aria-hidden /> Copy guest link
+                {copied ? (
+                  <>
+                    <Check className="size-4" aria-hidden /> Copied guest link
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-4" aria-hidden /> Copy guest link
+                  </>
+                )}
               </Button>
               <Link
                 href={`/check-in/${reservation.token}`}
@@ -449,7 +476,7 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
               <Printer className="size-4" aria-hidden /> Print confirmation
             </Button>
             <Link
-              href={`/properties/${property?.slug ?? ""}`}
+              href={publicHref(`/properties/${property?.slug ?? ""}`)}
               className={buttonStyles({
                 variant: "ghost",
                 size: "md",

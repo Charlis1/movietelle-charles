@@ -22,11 +22,12 @@ import { hostDeskHref } from "@/lib/host-desk-path";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useEffect, useState } from "react";
 
 export function BecomeAHostView() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   // The workspace switcher links here with ?new=1 to add another host.
   const creatingNew = searchParams.get("new") === "1";
@@ -63,17 +64,19 @@ export function BecomeAHostView() {
   async function redirectIfMemberOfSlug(
     preferredSlug: string,
   ): Promise<boolean> {
-    const memberships = await listHostMemberships();
-    const match = memberships.find((entry) => entry.slug === preferredSlug);
-    if (!match && memberships.length === 0) {
+    try {
+      const memberships = await listHostMemberships();
+      const match = memberships.find((entry) => entry.slug === preferredSlug);
+      const target = match ?? (creatingNew ? undefined : memberships[0]);
+      if (!target) {
+        return false;
+      }
+      await queryClient.invalidateQueries({ queryKey: ["host-memberships"] });
+      router.replace(hostDeskHref(target.slug, "/dashboard"));
+      return true;
+    } catch {
       return false;
     }
-    const target = match ?? memberships[0];
-    if (!target) {
-      return false;
-    }
-    router.replace(hostDeskHref(target.slug, "/dashboard"));
-    return true;
   }
 
   async function onSubmit(event: FormEvent) {
@@ -103,6 +106,7 @@ export function BecomeAHostView() {
         name: trimmedName,
         tagline: tagline.trim(),
       });
+      await queryClient.invalidateQueries({ queryKey: ["host-memberships"] });
       router.replace(hostDeskHref(organization.slug, "/dashboard"));
     } catch (caught) {
       if (await redirectIfMemberOfSlug(normalizedSlug)) {
@@ -115,6 +119,9 @@ export function BecomeAHostView() {
   }
 
   const needsSignIn = !sessionPending && !session;
+  const authRedirectTo = encodeURIComponent(
+    creatingNew ? "/become-a-host?new=1" : "/become-a-host",
+  );
 
   if (!mounted) {
     return (
@@ -159,13 +166,13 @@ export function BecomeAHostView() {
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link
-                href="/auth/sign-in?redirectTo=%2Fbecome-a-host"
+                href={`/auth/sign-in?redirectTo=${authRedirectTo}`}
                 className={buttonStyles()}
               >
                 Sign in
               </Link>
               <Link
-                href="/auth/sign-up?redirectTo=%2Fbecome-a-host"
+                href={`/auth/sign-up?redirectTo=${authRedirectTo}`}
                 className={buttonStyles({ variant: "secondary" })}
               >
                 Create account
@@ -173,7 +180,7 @@ export function BecomeAHostView() {
             </div>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="mt-8 space-y-4">
+          <form onSubmit={onSubmit} noValidate className="mt-8 space-y-4">
             {error ? <Alert tone="danger">{error}</Alert> : null}
             <Field label="Company or brand name" htmlFor="host-name" required>
               <Input

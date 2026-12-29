@@ -4,18 +4,31 @@ import { PublicContainer } from "@/components/layout/public/public-container";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { PropertyCard } from "@/components/public/property-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePublicHref } from "@/hooks/use-public-href";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 export function FeaturedProperties() {
   const { data, ready } = useAppData();
+  const publicHref = usePublicHref();
   const featured = data.properties.slice(0, 3);
 
   const startingRate = (propertyId: string) => {
-    const rates = data.rooms
-      .filter((room) => room.propertyId === propertyId)
+    const roomTypeRates = data.roomTypes
+      .filter((rt) => rt.propertyId === propertyId && rt.baseRate > 0)
+      .map((rt) => rt.baseRate);
+    if (roomTypeRates.length) {
+      return Math.min(...roomTypeRates);
+    }
+    const roomRates = data.rooms
+      .filter(
+        (room) =>
+          room.propertyId === propertyId &&
+          room.status !== "blocked" &&
+          room.status !== "maintenance",
+      )
       .map((room) => room.ratePerNight);
-    return rates.length ? Math.min(...rates) : 0;
+    return roomRates.length ? Math.min(...roomRates) : 0;
   };
 
   if (ready && featured.length === 0) return null;
@@ -37,7 +50,7 @@ export function FeaturedProperties() {
             </p>
           </div>
           <Link
-            href="/properties"
+            href={publicHref("/properties")}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
           >
             All properties <ArrowRight className="size-4" aria-hidden />
@@ -49,20 +62,19 @@ export function FeaturedProperties() {
             ? Array.from({ length: 3 }).map((_, index) => (
                 <Skeleton key={index} className="h-72 w-full rounded-card" />
               ))
-            : featured.map((property) => (
-                <PropertyCard
-                  key={property.id}
-                  property={property}
-                  startingRate={startingRate(property.id)}
-                  roomTypeCount={
-                    new Set(
-                      data.rooms
-                        .filter((room) => room.propertyId === property.id)
-                        .map((room) => room.type),
-                    ).size
-                  }
-                />
-              ))}
+            : featured.map((property) => {
+                const typeCount = data.roomTypes.filter(
+                  (rt) => rt.propertyId === property.id,
+                ).length;
+                return (
+                  <PropertyCard
+                    key={property.id}
+                    property={property}
+                    startingRate={startingRate(property.id)}
+                    roomTypeCount={typeCount}
+                  />
+                );
+              })}
         </div>
       </PublicContainer>
     </section>

@@ -31,7 +31,7 @@ export function HostStorefront({ slug: slugProp }: { slug?: string }) {
   const marketplaceQuery = useQuery({
     queryKey: ["marketplace-host", slug],
     queryFn: () => getMarketplaceHost(slug),
-    enabled: query.isSuccess,
+    enabled: slug.length > 0,
   });
 
   if (!slug || query.isLoading) {
