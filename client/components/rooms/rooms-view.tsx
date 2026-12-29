@@ -6,6 +6,7 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { RoomBlocksDialog } from "@/components/rooms/room-blocks-dialog";
 import { RoomCreateDialog } from "@/components/rooms/room-create-dialog";
+import { RoomTypeDialog } from "@/components/rooms/room-type-dialog";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -23,7 +24,7 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import type { Room, RoomStatus } from "@/controllers/domain-types";
+import type { Room, RoomStatus, RoomType } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BedDouble,
@@ -32,6 +33,7 @@ import {
   Paintbrush,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
@@ -88,8 +90,10 @@ function RoomEditDialog({
   propertyName: string;
   onClose: () => void;
 }) {
-  const { data, upsertRoom, upsertRoomType } = useAppData();
+  const { data, upsertRoom, upsertRoomType, deleteRoom } = useAppData();
   const { toast } = useToast();
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const {
     register,
     handleSubmit,
@@ -204,21 +208,39 @@ function RoomEditDialog({
         description={propertyName}
         size="lg"
         bodyClassName="overflow-y-auto p-0"
+        footerClassName="justify-between"
         footer={
           <>
-            <Button variant="secondary" size="sm" onClick={requestClose}>
-              Cancel
-            </Button>
             <Button
-              type="submit"
-              form="room-edit-form"
-              variant="primary"
+              variant="ghost"
               size="sm"
-              loading={isSubmitting}
-              disabled={!isDirty}
+              className="text-danger hover:bg-danger/8 hover:text-danger"
+              disabled={isSubmitting || deleting}
+              onClick={() => setConfirmDeleteOpen(true)}
             >
-              {isSubmitting ? "Saving…" : "Save room"}
+              <Trash2 className="size-3.5" aria-hidden />
+              Delete room
             </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={isSubmitting || deleting}
+                onClick={requestClose}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="room-edit-form"
+                variant="primary"
+                size="sm"
+                loading={isSubmitting}
+                disabled={!isDirty || deleting}
+              >
+                {isSubmitting ? "Saving…" : "Save room"}
+              </Button>
+            </div>
           </>
         }
       >
@@ -405,6 +427,38 @@ function RoomEditDialog({
           Existing room settings will remain unchanged.
         </p>
       </ConfirmationDialog>
+
+      <ConfirmationDialog
+        open={confirmDeleteOpen}
+        onClose={() => {
+          if (!deleting) {
+            setConfirmDeleteOpen(false);
+          }
+        }}
+        onConfirm={() => {
+          setDeleting(true);
+          void deleteRoom(room.id)
+            .then(() => {
+              toast.success("Room deleted", {
+                description: `${room.name} was removed from this property.`,
+              });
+              setConfirmDeleteOpen(false);
+              onClose();
+            })
+            .catch((error) => {
+              toast.error("Could not delete room", {
+                description: userFacingError(error, "Try again shortly."),
+              });
+            })
+            .finally(() => setDeleting(false));
+        }}
+        title={`Delete ${room.name}?`}
+        description="Rooms with existing reservation records cannot be deleted; set their status to blocked instead."
+        confirmLabel={deleting ? "Deleting…" : "Delete room"}
+        cancelLabel="Cancel"
+        tone="danger"
+        loading={deleting}
+      />
     </>
   );
 }
@@ -442,11 +496,15 @@ export function RoomsView({
   const { isAdminOrOwner } = useActiveOrganizationRole();
   const { selectedPropertyId } = usePropertyFilter();
   const { toast } = useToast();
+  const [viewMode, setViewMode] = useState<"rooms" | "categories">("rooms");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [blockRoom, setBlockRoom] = useState<Room | null>(null);
   const [createOpen, setCreateOpen] = useState(initialCreateOpen);
+  const [categoryDialogState, setCategoryDialogState] = useState<
+    { mode: "create" } | { mode: "edit"; roomType: RoomType } | null
+  >(null);
   const today = useToday();
 
   const rooms = useMemo(
@@ -471,6 +529,32 @@ export function RoomsView({
           );
         }),
     [data.rooms, data.properties, selectedPropertyId, status, query],
+  );
+
+  const scopedRoomTypes = useMemo(
+    () =>
+      data.roomTypes
+        .filter(
+          (roomType) =>
+            selectedPropertyId === "all" ||
+            roomType.propertyId === selectedPropertyId,
+        )
+        .filter((roomType) => {
+          const term = query.trim().toLowerCase();
+          if (!term) {
+            return true;
+          }
+          const property = data.properties.find(
+            (item) => item.id === roomType.propertyId,
+          );
+          return [
+            roomType.name,
+            roomType.bedConfiguration,
+            roomType.description,
+            property?.name ?? "",
+          ].some((value) => value.toLowerCase().includes(term));
+        }),
+    [data.roomTypes, data.properties, selectedPropertyId, query],
   );
 
   const pagination = usePagination(rooms, {
@@ -519,279 +603,454 @@ export function RoomsView({
         eyebrow="Portfolio"
         title="Rooms"
         actions={
-          isAdminOrOwner ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCreateOpen(true)}
-              disabled={!data.properties.length}
-              className="text-xs"
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="tablist"
+              aria-label="Room inventory views"
+              className="inline-flex rounded-control border border-line bg-surface p-0.5 text-xs"
             >
-              <Plus className="size-3.5" aria-hidden />
-              Add room
-            </Button>
-          ) : undefined
-        }
-      />
-
-      <FilterToolbar
-        tabListLabel="Room status filters"
-        value={status}
-        onChange={setStatus}
-        tabs={[
-          { value: "all", label: "All", count: scopedRooms.length },
-          { value: "ready", label: "Ready", count: statusCounts.ready ?? 0 },
-          {
-            value: "occupied",
-            label: "Occupied",
-            count: statusCounts.occupied ?? 0,
-          },
-          {
-            value: "cleaning",
-            label: "Cleaning",
-            count: statusCounts.cleaning ?? 0,
-          },
-          {
-            value: "maintenance",
-            label: "Maintenance",
-            count: statusCounts.maintenance ?? 0,
-          },
-          {
-            value: "blocked",
-            label: "Blocked",
-            count: statusCounts.blocked ?? 0,
-          },
-        ]}
-      >
-        <SearchInput
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search rooms…"
-          aria-label="Search rooms"
-          className="w-full lg:w-72"
-          inputClassName="h-8 pl-8 text-base sm:text-xs"
-        />
-      </FilterToolbar>
-
-      {rooms.length ? (
-        <>
-          <Table variant="full-bleed">
-            <Thead>
-              <tr>
-                <Th>Room</Th>
-                <Th>Property</Th>
-                <Th>Capacity</Th>
-                <Th>Nightly rate</Th>
-                <Th>Status</Th>
-                <Th>Readiness</Th>
-                <Th className="text-right">Action</Th>
-              </tr>
-            </Thead>
-            <Tbody>
-              {pagination.items.map((room) => {
-                const nextBlock = data.roomBlocks.find(
-                  (block) =>
-                    block.roomId === room.id && today && block.to > today,
-                );
-                const property = data.properties.find(
-                  (item) => item.id === room.propertyId,
-                );
-                const roomName = room.name?.trim() ?? "";
-                const roomMeta = [
-                  room.type?.trim(),
-                  room.floor?.trim(),
-                  typeof room.sizeSqm === "number" &&
-                  Number.isFinite(room.sizeSqm) &&
-                  room.sizeSqm > 0
-                    ? `${room.sizeSqm} sqm`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
-                const propertyName = property?.name?.trim() ?? "";
-                const hasCapacity =
-                  typeof room.capacity === "number" &&
-                  Number.isFinite(room.capacity);
-                const hasRate =
-                  typeof room.ratePerNight === "number" &&
-                  Number.isFinite(room.ratePerNight);
-                const readinessNote = room.readinessNote?.trim() ?? "";
-
-                return (
-                  <Tr key={room.id}>
-                    <Td>
-                      <p
-                        title={roomName || undefined}
-                        className="max-w-[260px] truncate text-[13px] font-medium text-ink"
-                      >
-                        {roomName || "—"}
-                      </p>
-                      <p
-                        title={roomMeta || undefined}
-                        className="mt-0.5 max-w-[260px] truncate text-[11px] text-muted"
-                      >
-                        {roomMeta || "—"}
-                      </p>
-                    </Td>
-                    <Td>
-                      <p
-                        title={propertyName || undefined}
-                        className="max-w-[240px] truncate text-[13px] text-muted"
-                      >
-                        {propertyName || "—"}
-                      </p>
-                    </Td>
-                    <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">
-                      {hasCapacity ? `${room.capacity} guests` : "—"}
-                    </Td>
-                    <Td className="whitespace-nowrap text-[13px] font-medium text-ink tabular-nums">
-                      {hasRate ? formatCurrency(room.ratePerNight) : "—"}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      <StatusBadge status={room.status} variant="flat" />
-                      {nextBlock ? (
-                        <p className="mt-1 text-[11px] text-muted tabular-nums">
-                          Blocked {formatDate(nextBlock.from)} –{" "}
-                          {formatDate(nextBlock.to)}
-                        </p>
-                      ) : null}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      <p
-                        title={readinessNote || undefined}
-                        className="max-w-[220px] truncate text-[13px] text-ink"
-                      >
-                        {readinessNote || "—"}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-muted tabular-nums">
-                        {room.lastInspectedAt
-                          ? formatDateTime(room.lastInspectedAt)
-                          : "—"}
-                      </p>
-                    </Td>
-                    <Td className="text-right whitespace-nowrap">
-                      <div className="inline-flex items-center justify-end gap-3">
-                        {isAdminOrOwner ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setBlockRoom(room)}
-                              className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
-                            >
-                              Block dates
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingId(room.id)}
-                              className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
-                            >
-                              Edit
-                            </button>
-                          </>
-                        ) : null}
-                        <DropdownMenu
-                          label="Status"
-                          size="sm"
-                          variant="ghost"
-                          triggerClassName="h-7 rounded-control px-1.5 text-xs font-medium text-muted hover:bg-canvas hover:text-ink"
-                          items={[
-                            ...quickStatuses.map((item) => ({
-                              label: item.label,
-                              icon: item.icon,
-                              disabled: room.status === item.value,
-                              onSelect: () => {
-                                void updateRoomReadiness(room.id, {
-                                  status: item.value,
-                                })
-                                  .then(() => {
-                                    toast.success(
-                                      `${room.name} marked ${item.value}`,
-                                    );
-                                  })
-                                  .catch((error) => {
-                                    toast.error("Could not update status", {
-                                      description: userFacingError(
-                                        error,
-                                        "Try again shortly.",
-                                      ),
-                                    });
-                                  });
-                              },
-                            })),
-                            {
-                              label: "Mark occupied",
-                              icon: (
-                                <BedDouble className="size-3.5" aria-hidden />
-                              ),
-                              disabled: room.status === "occupied",
-                              onSelect: () => {
-                                void updateRoomReadiness(room.id, {
-                                  status: "occupied",
-                                })
-                                  .then(() => {
-                                    toast.success(
-                                      `${room.name} marked occupied`,
-                                    );
-                                  })
-                                  .catch((error) => {
-                                    toast.error("Could not update status", {
-                                      description: userFacingError(
-                                        error,
-                                        "Try again shortly.",
-                                      ),
-                                    });
-                                  });
-                              },
-                            },
-                          ]}
-                        />
-                      </div>
-                    </Td>
-                  </Tr>
-                );
-              })}
-            </Tbody>
-          </Table>
-          <Pagination
-            variant="full-bleed"
-            page={pagination.page}
-            totalPages={pagination.totalPages}
-            totalItems={pagination.totalItems}
-            pageSize={pagination.pageSize}
-            rangeStart={pagination.rangeStart}
-            rangeEnd={pagination.rangeEnd}
-            onPageChange={pagination.setPage}
-            onPageSizeChange={pagination.setPageSize}
-            label="Room pagination"
-          />
-        </>
-      ) : (
-        <div className="border-b border-line bg-surface px-6 py-10 sm:px-7">
-          <DataEmptyState
-            hasFilters={Boolean(query.trim()) || status !== "all"}
-            onResetFilters={() => {
-              setQuery("");
-              setStatus("all");
-            }}
-            emptyTitle="No rooms yet"
-            emptyDescription="Add a room to a property to track readiness and nightly rates."
-            emptyAction={
-              isAdminOrOwner && data.properties.length ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "rooms"}
+                onClick={() => setViewMode("rooms")}
+                className={`cursor-pointer rounded-[6px] px-2.5 py-1 font-medium transition-colors ${
+                  viewMode === "rooms"
+                    ? "bg-primary text-white"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                Rooms ({scopedRooms.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "categories"}
+                onClick={() => setViewMode("categories")}
+                className={`cursor-pointer rounded-[6px] px-2.5 py-1 font-medium transition-colors ${
+                  viewMode === "categories"
+                    ? "bg-primary text-white"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                Categories ({scopedRoomTypes.length})
+              </button>
+            </div>
+            {isAdminOrOwner ? (
+              viewMode === "rooms" ? (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setCreateOpen(true)}
+                  disabled={!data.properties.length}
+                  className="text-xs"
                 >
                   <Plus className="size-3.5" aria-hidden />
                   Add room
                 </Button>
-              ) : undefined
-            }
-            filteredIcon={<Search className="size-4" aria-hidden />}
-            filteredTitle="No rooms match"
-            filteredDescription="Adjust the status or search term to see more rooms."
-          />
-        </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCategoryDialogState({ mode: "create" })}
+                  disabled={!data.properties.length}
+                  className="text-xs"
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                  Add category
+                </Button>
+              )
+            ) : null}
+          </div>
+        }
+      />
+
+      {viewMode === "categories" ? (
+        <>
+          <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-6 py-3 sm:px-7">
+            <p className="text-xs text-muted">
+              Storefront pricing, bed configurations, descriptions, and photo
+              URLs per category.
+            </p>
+            <SearchInput
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search categories…"
+              aria-label="Search room categories"
+              className="w-full max-w-xs"
+              inputClassName="h-8 pl-8 text-base sm:text-xs"
+            />
+          </div>
+          {scopedRoomTypes.length ? (
+            <Table variant="full-bleed">
+              <Thead>
+                <tr>
+                  <Th>Category</Th>
+                  <Th>Property</Th>
+                  <Th>Capacity</Th>
+                  <Th>Base rate</Th>
+                  <Th>Rooms</Th>
+                  {isAdminOrOwner ? (
+                    <Th className="text-right">Action</Th>
+                  ) : null}
+                </tr>
+              </Thead>
+              <Tbody>
+                {scopedRoomTypes.map((roomType) => {
+                  const property = data.properties.find(
+                    (item) => item.id === roomType.propertyId,
+                  );
+                  const unitCount = data.rooms.filter(
+                    (room) => room.roomTypeId === roomType.id,
+                  ).length;
+                  const meta = [
+                    roomType.bedConfiguration,
+                    roomType.sizeSqm > 0 ? `${roomType.sizeSqm} sqm` : "",
+                    roomType.photos.length
+                      ? `${roomType.photos.length} ${roomType.photos.length === 1 ? "photo" : "photos"}`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+
+                  return (
+                    <Tr key={roomType.id}>
+                      <Td>
+                        <p className="max-w-[260px] truncate text-[13px] font-medium text-ink">
+                          {roomType.name}
+                        </p>
+                        <p className="mt-0.5 max-w-[300px] truncate text-[11px] text-muted">
+                          {meta || "—"}
+                        </p>
+                      </Td>
+                      <Td className="text-[13px] text-muted">
+                        {property?.name ?? "—"}
+                      </Td>
+                      <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">
+                        {roomType.capacity} guests
+                      </Td>
+                      <Td className="whitespace-nowrap text-[13px] font-medium text-ink tabular-nums">
+                        {formatCurrency(roomType.baseRate)}
+                      </Td>
+                      <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">
+                        {unitCount}
+                      </Td>
+                      {isAdminOrOwner ? (
+                        <Td className="text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCategoryDialogState({
+                                mode: "edit",
+                                roomType,
+                              })
+                            }
+                            className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+                          >
+                            Edit
+                          </button>
+                        </Td>
+                      ) : null}
+                    </Tr>
+                  );
+                })}
+              </Tbody>
+            </Table>
+          ) : (
+            <div className="border-b border-line bg-surface px-6 py-10 sm:px-7">
+              <DataEmptyState
+                hasFilters={Boolean(query.trim())}
+                onResetFilters={() => setQuery("")}
+                emptyTitle="No room categories yet"
+                emptyDescription="Create a room category to manage storefront pricing, bed configurations, and photos."
+                emptyAction={
+                  isAdminOrOwner && data.properties.length ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCategoryDialogState({ mode: "create" })}
+                    >
+                      <Plus className="size-3.5" aria-hidden />
+                      Add category
+                    </Button>
+                  ) : undefined
+                }
+                filteredIcon={<Search className="size-4" aria-hidden />}
+                filteredTitle="No categories match"
+                filteredDescription="Adjust your search term or property filter."
+              />
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <FilterToolbar
+            tabListLabel="Room status filters"
+            value={status}
+            onChange={setStatus}
+            tabs={[
+              { value: "all", label: "All", count: scopedRooms.length },
+              {
+                value: "ready",
+                label: "Ready",
+                count: statusCounts.ready ?? 0,
+              },
+              {
+                value: "occupied",
+                label: "Occupied",
+                count: statusCounts.occupied ?? 0,
+              },
+              {
+                value: "cleaning",
+                label: "Cleaning",
+                count: statusCounts.cleaning ?? 0,
+              },
+              {
+                value: "maintenance",
+                label: "Maintenance",
+                count: statusCounts.maintenance ?? 0,
+              },
+              {
+                value: "blocked",
+                label: "Blocked",
+                count: statusCounts.blocked ?? 0,
+              },
+            ]}
+          >
+            <SearchInput
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search rooms…"
+              aria-label="Search rooms"
+              className="w-full lg:w-72"
+              inputClassName="h-8 pl-8 text-base sm:text-xs"
+            />
+          </FilterToolbar>
+
+          {rooms.length ? (
+            <>
+              <Table variant="full-bleed">
+                <Thead>
+                  <tr>
+                    <Th>Room</Th>
+                    <Th>Property</Th>
+                    <Th>Capacity</Th>
+                    <Th>Nightly rate</Th>
+                    <Th>Status</Th>
+                    <Th>Readiness</Th>
+                    <Th className="text-right">Action</Th>
+                  </tr>
+                </Thead>
+                <Tbody>
+                  {pagination.items.map((room) => {
+                    const nextBlock = data.roomBlocks.find(
+                      (block) =>
+                        block.roomId === room.id && today && block.to > today,
+                    );
+                    const property = data.properties.find(
+                      (item) => item.id === room.propertyId,
+                    );
+                    const roomName = room.name?.trim() ?? "";
+                    const roomMeta = [
+                      room.type?.trim(),
+                      room.floor?.trim(),
+                      typeof room.sizeSqm === "number" &&
+                      Number.isFinite(room.sizeSqm) &&
+                      room.sizeSqm > 0
+                        ? `${room.sizeSqm} sqm`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+                    const propertyName = property?.name?.trim() ?? "";
+                    const hasCapacity =
+                      typeof room.capacity === "number" &&
+                      Number.isFinite(room.capacity);
+                    const hasRate =
+                      typeof room.ratePerNight === "number" &&
+                      Number.isFinite(room.ratePerNight);
+                    const readinessNote = room.readinessNote?.trim() ?? "";
+
+                    return (
+                      <Tr key={room.id}>
+                        <Td>
+                          <p
+                            title={roomName || undefined}
+                            className="max-w-[260px] truncate text-[13px] font-medium text-ink"
+                          >
+                            {roomName || "—"}
+                          </p>
+                          <p
+                            title={roomMeta || undefined}
+                            className="mt-0.5 max-w-[260px] truncate text-[11px] text-muted"
+                          >
+                            {roomMeta || "—"}
+                          </p>
+                        </Td>
+                        <Td>
+                          <p
+                            title={propertyName || undefined}
+                            className="max-w-[240px] truncate text-[13px] text-muted"
+                          >
+                            {propertyName || "—"}
+                          </p>
+                        </Td>
+                        <Td className="whitespace-nowrap text-[13px] text-muted tabular-nums">
+                          {hasCapacity ? `${room.capacity} guests` : "—"}
+                        </Td>
+                        <Td className="whitespace-nowrap text-[13px] font-medium text-ink tabular-nums">
+                          {hasRate ? formatCurrency(room.ratePerNight) : "—"}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          <StatusBadge status={room.status} variant="flat" />
+                          {nextBlock ? (
+                            <p className="mt-1 text-[11px] text-muted tabular-nums">
+                              Blocked {formatDate(nextBlock.from)} –{" "}
+                              {formatDate(nextBlock.to)}
+                            </p>
+                          ) : null}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          <p
+                            title={readinessNote || undefined}
+                            className="max-w-[220px] truncate text-[13px] text-ink"
+                          >
+                            {readinessNote || "—"}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+                            {room.lastInspectedAt
+                              ? formatDateTime(room.lastInspectedAt)
+                              : "—"}
+                          </p>
+                        </Td>
+                        <Td className="text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-3">
+                            {isAdminOrOwner ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => setBlockRoom(room)}
+                                  className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+                                >
+                                  Block dates
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingId(room.id)}
+                                  className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+                                >
+                                  Edit
+                                </button>
+                              </>
+                            ) : null}
+                            <DropdownMenu
+                              label="Status"
+                              size="sm"
+                              variant="ghost"
+                              triggerClassName="h-7 rounded-control px-1.5 text-xs font-medium text-muted hover:bg-canvas hover:text-ink"
+                              items={[
+                                ...quickStatuses.map((item) => ({
+                                  label: item.label,
+                                  icon: item.icon,
+                                  disabled: room.status === item.value,
+                                  onSelect: () => {
+                                    void updateRoomReadiness(room.id, {
+                                      status: item.value,
+                                    })
+                                      .then(() => {
+                                        toast.success(
+                                          `${room.name} marked ${item.value}`,
+                                        );
+                                      })
+                                      .catch((error) => {
+                                        toast.error("Could not update status", {
+                                          description: userFacingError(
+                                            error,
+                                            "Try again shortly.",
+                                          ),
+                                        });
+                                      });
+                                  },
+                                })),
+                                {
+                                  label: "Mark occupied",
+                                  icon: (
+                                    <BedDouble
+                                      className="size-3.5"
+                                      aria-hidden
+                                    />
+                                  ),
+                                  disabled: room.status === "occupied",
+                                  onSelect: () => {
+                                    void updateRoomReadiness(room.id, {
+                                      status: "occupied",
+                                    })
+                                      .then(() => {
+                                        toast.success(
+                                          `${room.name} marked occupied`,
+                                        );
+                                      })
+                                      .catch((error) => {
+                                        toast.error("Could not update status", {
+                                          description: userFacingError(
+                                            error,
+                                            "Try again shortly.",
+                                          ),
+                                        });
+                                      });
+                                  },
+                                },
+                              ]}
+                            />
+                          </div>
+                        </Td>
+                      </Tr>
+                    );
+                  })}
+                </Tbody>
+              </Table>
+              <Pagination
+                variant="full-bleed"
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                rangeStart={pagination.rangeStart}
+                rangeEnd={pagination.rangeEnd}
+                onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
+                label="Room pagination"
+              />
+            </>
+          ) : (
+            <div className="border-b border-line bg-surface px-6 py-10 sm:px-7">
+              <DataEmptyState
+                hasFilters={Boolean(query.trim()) || status !== "all"}
+                onResetFilters={() => {
+                  setQuery("");
+                  setStatus("all");
+                }}
+                emptyTitle="No rooms yet"
+                emptyDescription="Add a room to a property to track readiness and nightly rates."
+                emptyAction={
+                  isAdminOrOwner && data.properties.length ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCreateOpen(true)}
+                    >
+                      <Plus className="size-3.5" aria-hidden />
+                      Add room
+                    </Button>
+                  ) : undefined
+                }
+                filteredIcon={<Search className="size-4" aria-hidden />}
+                filteredTitle="No rooms match"
+                filteredDescription="Adjust the status or search term to see more rooms."
+              />
+            </div>
+          )}
+        </>
       )}
 
       {blockRoom ? (
@@ -810,6 +1069,22 @@ export function RoomsView({
         onClose={() => setCreateOpen(false)}
         defaultPropertyId={defaultPropertyId}
       />
+      {categoryDialogState ? (
+        <RoomTypeDialog
+          key={
+            categoryDialogState.mode === "edit"
+              ? categoryDialogState.roomType.id
+              : "create-category"
+          }
+          roomType={
+            categoryDialogState.mode === "edit"
+              ? categoryDialogState.roomType
+              : null
+          }
+          defaultPropertyId={defaultPropertyId}
+          onClose={() => setCategoryDialogState(null)}
+        />
+      ) : null}
     </div>
   );
 }
