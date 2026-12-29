@@ -17,6 +17,10 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
+function sortedStatuses(responses: { status: number }[]): number[] {
+  return responses.map((response) => response.status).toSorted();
+}
+
 if (!databaseUrl) {
   describe("HTTP guest booking (integration)", () => {
     it("requires DATABASE_URL when CI or MOVIETELLE_REQUIRE_DB_TESTS is set", () => {
@@ -45,9 +49,20 @@ if (!databaseUrl) {
 
   type BookingFixture = Awaited<ReturnType<typeof seedBookingFixture>>;
 
+  // Every request here comes from one IP, so lift the per-IP request limit.
+  process.env.BOOKING_BEGIN_LIMIT_PER_IP = "1000";
+
   let baseUrl = "";
   let closeServer: (() => Promise<void>) | undefined;
   let fixture: BookingFixture;
+
+  async function resetFixture(): Promise<void> {
+    await cleanupBookingFixture({
+      property: fixture.property,
+      room: fixture.room,
+    });
+    fixture = await seedBookingFixture();
+  }
 
   before(async () => {
     await initHttpTestAuth();
@@ -436,6 +451,67 @@ if (!databaseUrl) {
       }
       assert.equal(checkIn, fixture.checkIn);
       assert.equal(checkOut, fixture.checkOut);
+    });
+
+    it("caps active holds per email and per IP", async () => {
+      const stays = [
+        ["2032-10-01", "2032-10-03"],
+        ["2032-10-05", "2032-10-07"],
+        ["2032-10-09", "2032-10-11"],
+      ] as const;
+      const beginAll = (email: (index: number) => string) =>
+        Promise.all(
+          stays.map(([checkIn, checkOut], index) =>
+            httpJson(baseUrl, "/api/public/booking/begin", {
+              method: "POST",
+              organizationSlug: fixture.org.slug,
+              body: {
+                ...beginBookingBody(fixture, email(index)),
+                checkIn,
+                checkOut,
+              },
+            }),
+          ),
+        );
+
+      try {
+        // Different emails, one IP. Sent together to cover the race.
+        await resetFixture();
+        const sameIp = await beginAll(
+          (index) => `hold-${index}@http-test.local`,
+        );
+        assert.deepEqual(sortedStatuses(sameIp), [201, 201, 429]);
+
+        // Releasing a hold frees a place.
+        const held = sameIp.find((response) => response.status === 201);
+        const holdId = String(asRecord(asRecord(held?.body).hold).id);
+        const release = await httpJson(
+          baseUrl,
+          `/api/public/booking/holds/${holdId}/release`,
+          { method: "POST", organizationSlug: fixture.org.slug },
+        );
+        assert.equal(release.status, 200);
+        const again = await httpJson(baseUrl, "/api/public/booking/begin", {
+          method: "POST",
+          organizationSlug: fixture.org.slug,
+          body: {
+            ...beginBookingBody(fixture, "hold-again@http-test.local"),
+            checkIn: "2032-10-13",
+            checkOut: "2032-10-15",
+          },
+        });
+        assert.equal(again.status, 201);
+
+        // One email, with the IP cap out of the way.
+        await resetFixture();
+        process.env.BOOKING_MAX_HOLDS_PER_IP = "50";
+        const sameEmail = await beginAll((index) =>
+          index === 0 ? "Same@http-test.local" : "same@http-test.local",
+        );
+        assert.deepEqual(sortedStatuses(sameEmail), [201, 201, 429]);
+      } finally {
+        delete process.env.BOOKING_MAX_HOLDS_PER_IP;
+      }
     });
 
     it("finalizes one attempt exactly once under concurrent payment requests", async () => {
