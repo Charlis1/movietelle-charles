@@ -131,20 +131,27 @@ function PaymentEditDialog({
       open
       onClose={onClose}
       title="Edit payment"
+      titleClassName="font-heading text-xl font-normal"
+      headerMeta={
+        <span className="text-[11px] text-muted">
+          Required fields marked with <span className="text-danger">*</span>
+        </span>
+      }
       description={`${entry.code} · ${entry.guest?.fullName ?? "Guest"}`}
       size="lg"
+      bodyClassName="overflow-y-auto p-0"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Cancel
           </Button>
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             onClick={() => reset(valuesFromPayment(entry.payment))}
             disabled={!isDirty}
           >
-            Reset form
+            Reset
           </Button>
           <Button
             type="submit"
@@ -162,109 +169,142 @@ function PaymentEditDialog({
         id="payment-edit-form"
         onSubmit={onSubmit}
         noValidate
-        className="flex flex-col gap-5"
+        className="divide-y divide-line"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Reference"
-            htmlFor="payment-reference"
-            required
-            error={errors.reference?.message}
-          >
-            <Input
-              id="payment-reference"
-              invalid={Boolean(errors.reference)}
-              {...register("reference")}
-            />
-          </Field>
-          <Field label="Booking" htmlFor="payment-booking">
-            <Input id="payment-booking" value={entry.code} disabled readOnly />
-          </Field>
-          <Field
-            label="Amount (PHP)"
-            htmlFor="payment-amount"
-            required
-            error={errors.amount?.message}
-          >
-            <Input
-              id="payment-amount"
-              type="number"
-              min={0}
-              step={0.01}
-              invalid={Boolean(errors.amount)}
-              {...register("amount", { valueAsNumber: true })}
-            />
-          </Field>
-          <Field
-            label="Refunded amount"
-            htmlFor="payment-refunded"
-            error={errors.refundedAmount?.message}
-            hint="Set to zero unless the payment was refunded"
-          >
-            <Input
-              id="payment-refunded"
-              type="number"
-              min={0}
-              step={0.01}
-              invalid={Boolean(errors.refundedAmount)}
-              {...register("refundedAmount", { valueAsNumber: true })}
-            />
-          </Field>
-          <Field
-            label="Method"
-            htmlFor="payment-method"
-            required
-            error={errors.method?.message}
-          >
-            <Select
-              id="payment-method"
-              invalid={Boolean(errors.method)}
-              {...register("method")}
+        <section className="space-y-4 px-5 py-5 sm:px-6">
+          <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+            Payment record
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Reference"
+              htmlFor="payment-reference"
+              required
+              error={errors.reference?.message}
             >
-              <option value="GCash">GCash</option>
-              <option value="Maya">Maya</option>
-              <option value="Bank transfer">Bank transfer</option>
-              <option value="Card">Card</option>
-              <option value="Cash">Cash</option>
-            </Select>
-          </Field>
-          <Field
-            label="Status"
-            htmlFor="payment-status"
-            required
-            error={errors.status?.message}
-          >
-            <Select
-              id="payment-status"
-              invalid={Boolean(errors.status)}
-              {...register("status")}
+              <Input
+                id="payment-reference"
+                className="font-mono"
+                invalid={Boolean(errors.reference)}
+                {...register("reference")}
+              />
+            </Field>
+            <Field label="Booking" htmlFor="payment-booking">
+              <Input
+                id="payment-booking"
+                value={entry.code}
+                className="font-mono"
+                disabled
+                readOnly
+              />
+            </Field>
+            <Field
+              label="Method"
+              htmlFor="payment-method"
+              required
+              error={errors.method?.message}
             >
-              <option value="paid">Paid</option>
-              <option value="partial">Partial</option>
-              <option value="pending">Pending</option>
-              <option value="overdue">Overdue</option>
-              <option value="refunded">Refunded</option>
-            </Select>
-          </Field>
-          <Field
-            label="Payment date"
-            htmlFor="payment-date"
-            required
-            error={errors.paidAt?.message}
-            hint="Date the payment was received"
-          >
-            <Input
-              id="payment-date"
-              type="date"
-              invalid={Boolean(errors.paidAt)}
-              {...register("paidAt")}
-            />
-          </Field>
-        </div>
-        <p className="rounded-control bg-canvas px-3 py-2.5 text-xs leading-5 text-muted">
-          Saving a payment recalculates the linked reservation balance in the
-          workspace database.
-        </p>
+              <Select
+                id="payment-method"
+                invalid={Boolean(errors.method)}
+                {...register("method")}
+              >
+                <option value="GCash">GCash</option>
+                <option value="Maya">Maya</option>
+                <option value="Bank transfer">Bank transfer</option>
+                <option value="Card">Card</option>
+                <option value="Cash">Cash</option>
+              </Select>
+            </Field>
+            <Field
+              label="Payment date"
+              htmlFor="payment-date"
+              required
+              error={errors.paidAt?.message}
+              hint="Date the payment was received"
+            >
+              <Input
+                id="payment-date"
+                type="date"
+                invalid={Boolean(errors.paidAt)}
+                {...register("paidAt")}
+              />
+            </Field>
+          </div>
+        </section>
+
+        <section className="space-y-4 px-5 py-5 sm:px-6">
+          <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+            Amounts &amp; settlement
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Amount"
+              htmlFor="payment-amount"
+              required
+              error={errors.amount?.message}
+            >
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs text-muted">
+                  ₱
+                </span>
+                <Input
+                  id="payment-amount"
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  className="pl-7 tabular-nums"
+                  invalid={Boolean(errors.amount)}
+                  {...register("amount", { valueAsNumber: true })}
+                />
+              </div>
+            </Field>
+            <Field
+              label="Refunded amount"
+              htmlFor="payment-refunded"
+              error={errors.refundedAmount?.message}
+              hint="Set to zero unless the payment was refunded"
+            >
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs text-muted">
+                  ₱
+                </span>
+                <Input
+                  id="payment-refunded"
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  className="pl-7 tabular-nums"
+                  invalid={Boolean(errors.refundedAmount)}
+                  {...register("refundedAmount", { valueAsNumber: true })}
+                />
+              </div>
+            </Field>
+            <Field
+              label="Status"
+              htmlFor="payment-status"
+              required
+              error={errors.status?.message}
+              className="sm:col-span-2"
+            >
+              <Select
+                id="payment-status"
+                invalid={Boolean(errors.status)}
+                {...register("status")}
+              >
+                <option value="paid">Paid</option>
+                <option value="partial">Partial</option>
+                <option value="pending">Pending</option>
+                <option value="overdue">Overdue</option>
+                <option value="refunded">Refunded</option>
+              </Select>
+            </Field>
+          </div>
+          <p className="rounded-control border border-line bg-canvas/50 px-3 py-2.5 text-xs leading-5 text-muted">
+            Saving a payment recalculates the linked reservation balance in the
+            workspace database.
+          </p>
+        </section>
       </form>
     </Dialog>
   );
@@ -727,7 +767,7 @@ export function PaymentsView() {
                 const meta = [transaction.method, transaction.reference]
                   .map((value) => value?.trim())
                   .filter(Boolean)
-                  .join(" ·");
+                  .join(" · ");
                 return (
                   <li
                     key={transaction.id}

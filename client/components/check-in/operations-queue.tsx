@@ -161,7 +161,7 @@ export function OperationsQueue() {
                   const propertyRoom = [property?.name, room?.name]
                     .map((value) => value?.trim())
                     .filter((value): value is string => Boolean(value))
-                    .join(" ·");
+                    .join(" · ");
                   const progress = registrationProgress(
                     registration,
                     reservation.registrationStatus,
@@ -220,7 +220,7 @@ export function OperationsQueue() {
                           {humanize(reservation.registrationStatus)}
                         </p>
                         <p className="mt-0.5 text-[11px] text-muted tabular-nums">
-                          {progress}% ·{""}
+                          {progress}% ·{" "}
                           {registration?.identification.documentName
                             ? "ID submitted"
                             : "No ID document"}

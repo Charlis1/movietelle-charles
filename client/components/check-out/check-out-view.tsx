@@ -4,11 +4,11 @@ import { FilterToolbar } from "@/components/admin/filter-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge, StatusBadge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { DetailRow as DetailLine } from "@/components/ui/detail-list";
+import { Drawer, DrawerLedgerRow, DrawerSection } from "@/components/ui/drawer";
 import { DataEmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -19,18 +19,16 @@ import { usePagination } from "@/hooks/use-pagination";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { humanize } from "@/lib/format";
+import { formatCurrency, humanize } from "@/lib/format";
 import {
   enrichReservation,
   filterReservations,
   stayNights,
 } from "@/services/selectors";
 import {
-  ArrowRight,
   ArrowUpRight,
   ChevronRight,
-  CircleAlert,
-  ClipboardCheck,
+  CircleCheck,
   LogOut,
   Search,
 } from "lucide-react";
@@ -146,7 +144,7 @@ export function CheckOutView() {
               className: "text-xs",
             })}
           >
-            Guest check-out portal{""}
+            Guest check-out portal{" "}
             <ArrowUpRight className="size-3.5" aria-hidden />
           </Link>
         }
@@ -194,7 +192,7 @@ export function CheckOutView() {
                   const propertyRoom = [property?.name, room?.name]
                     .map((value) => value?.trim())
                     .filter((value): value is string => Boolean(value))
-                    .join(" ·");
+                    .join(" · ");
                   const hasBalance =
                     typeof reservation.balance === "number" &&
                     Number.isFinite(reservation.balance);
@@ -312,22 +310,46 @@ export function CheckOutView() {
         </div>
       )}
 
-      <Dialog
+      <Drawer
         open={Boolean(selected)}
         onClose={() => setSelectedId(null)}
-        title={
-          selected
-            ? `${selected.reservation.code} · ${selected.guest.fullName}`
-            : "Departure"
+        title={selected ? selected.guest.fullName : "Departure"}
+        titleClassName="font-heading text-xl font-normal"
+        titleBadge={
+          selected ? (
+            <StatusBadge
+              status={selected.reservation.operationalStatus}
+              variant="flat"
+            />
+          ) : undefined
         }
         description={
-          selected
-            ? `Check-out from ${selected.property.name} · ${selected.room.name}`
-            : undefined
+          selected ? (
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[11px] font-medium text-ink">
+                {selected.reservation.code}
+              </span>
+              <span aria-hidden>·</span>
+              <span>
+                {selected.property.name} · {selected.room.name}
+              </span>
+            </span>
+          ) : undefined
         }
+        bodyClassName="overflow-y-auto p-0"
+        footerClassName="justify-between"
         footer={
           selected ? (
             <>
+              <Link
+                href={`/check-out/${selected.reservation.token}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted transition-colors hover:text-ink"
+              >
+                Guest check-out page
+                <ArrowUpRight className="size-3.5" aria-hidden />
+              </Link>
               {selected.reservation.operationalStatus === "checked_in" ? (
                 <Button
                   variant="primary"
@@ -369,82 +391,124 @@ export function CheckOutView() {
         }
       >
         {selected ? (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={selected.reservation.operationalStatus} />
-              <Badge tone={selectedRecord ? "success" : "neutral"}>
-                {selectedRecord ? "Inventory confirmed" : "Inventory pending"}
-              </Badge>
-              <Badge
-                tone={
-                  selected.reservation.accessReleasedAt ? "success" : "neutral"
-                }
-              >
-                {selected.reservation.accessReleasedAt
-                  ? "Access was released"
-                  : "Access never released"}
-              </Badge>
-            </div>
-
-            <section className="rounded-card border border-line bg-canvas/40 p-4">
-              <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold text-ink">
-                <ClipboardCheck className="size-3.5 text-primary" aria-hidden />
-                Departure record
-              </h3>
-              <DetailLine label="Guest" value={selected.guest.fullName} />
-              <DetailLine
-                label="Scheduled"
-                value={formatDate(selected.reservation.checkOut)}
-              />
-              <DetailLine
-                label="Checked in"
-                value={
-                  selected.reservation.checkedInAt
-                    ? formatDateTime(selected.reservation.checkedInAt)
-                    : "Not recorded"
-                }
-              />
-              <DetailLine
-                label="Checked out"
-                value={
-                  selected.reservation.checkedOutAt
-                    ? formatDateTime(selected.reservation.checkedOutAt)
-                    : "Pending"
-                }
-              />
-              <DetailLine
-                label="Recorded by"
-                value={selectedRecord?.completedBy ?? "—"}
-              />
-              <DetailLine label="Notes" value={selectedRecord?.notes ?? "—"} />
-            </section>
-
-            {selected.reservation.operationalStatus === "checked_in" ? (
-              <div className="flex items-start gap-2.5 rounded-control border border-primary/15 bg-primary/5 p-4">
-                <CircleAlert
-                  className="mt-0.5 size-4 shrink-0 text-primary"
-                  aria-hidden
-                />
-                <p className="text-xs leading-5 text-ink">
-                  Completing check-out records the departure and returns the
-                  room to housekeeping. In a live system, server-side rules
-                  would also revoke manual access.
-                </p>
-              </div>
+          <>
+            {selected.reservation.operationalStatus === "checked_out" ? (
+              <DrawerSection first>
+                <div className="flex items-center gap-2 rounded-control bg-success/8 px-3 py-2.5 text-xs font-medium text-success">
+                  <CircleCheck className="size-4 shrink-0" aria-hidden />
+                  <span>
+                    Checked out{" "}
+                    {selected.reservation.checkedOutAt
+                      ? formatDateTime(selected.reservation.checkedOutAt)
+                      : "recorded"}
+                  </span>
+                </div>
+              </DrawerSection>
+            ) : selected.reservation.operationalStatus === "checked_in" &&
+              selected.reservation.balance > 0 ? (
+              <DrawerSection first>
+                <Alert tone="warning" className="text-xs leading-5">
+                  Outstanding balance of{" "}
+                  <span className="font-semibold tabular-nums">
+                    {formatCurrency(selected.reservation.balance)}
+                  </span>{" "}
+                  remains on this stay. Confirm settlement before closing out.
+                </Alert>
+              </DrawerSection>
+            ) : selected.reservation.operationalStatus !== "checked_in" ? (
+              <DrawerSection first>
+                <Alert tone="info" className="text-xs leading-5">
+                  Guest has not been checked in yet. Check-out becomes available
+                  once arrival is confirmed.
+                </Alert>
+              </DrawerSection>
             ) : null}
 
-            <Link
-              href={`/check-out/${selected.reservation.token}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonStyles({ size: "sm" })}
+            <DrawerSection
+              title="Departure record"
+              first={
+                selected.reservation.operationalStatus === "checked_in" &&
+                selected.reservation.balance === 0
+              }
             >
-              View guest check-out page{""}
-              <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          </div>
+              <div className="divide-y divide-line/70">
+                <DrawerLedgerRow
+                  label="Scheduled"
+                  value={formatDate(selected.reservation.checkOut)}
+                />
+                <DrawerLedgerRow
+                  label="Stay"
+                  value={`${stayNights(selected.reservation)} nights · ${selected.room.name}`}
+                />
+                <DrawerLedgerRow
+                  label="Balance"
+                  emphasize={selected.reservation.balance > 0}
+                  value={
+                    <span className="tabular-nums">
+                      {formatCurrency(selected.reservation.balance)} ·{" "}
+                      {selected.reservation.paymentStatus === "paid"
+                        ? "Paid"
+                        : humanize(selected.reservation.paymentStatus)}
+                    </span>
+                  }
+                />
+                <DrawerLedgerRow
+                  label="Checked in"
+                  value={
+                    selected.reservation.checkedInAt
+                      ? formatDateTime(selected.reservation.checkedInAt)
+                      : "Not recorded"
+                  }
+                />
+                <DrawerLedgerRow
+                  label="Checked out"
+                  value={
+                    selected.reservation.checkedOutAt
+                      ? formatDateTime(selected.reservation.checkedOutAt)
+                      : "Pending"
+                  }
+                />
+                <DrawerLedgerRow
+                  label="Access"
+                  value={
+                    selected.reservation.accessReleasedAt
+                      ? "Released"
+                      : "Not released"
+                  }
+                />
+                <DrawerLedgerRow
+                  label="Inventory"
+                  value={selectedRecord ? "Confirmed" : "Pending"}
+                />
+                {selectedRecord?.completedBy ? (
+                  <DrawerLedgerRow
+                    label="Recorded by"
+                    value={selectedRecord.completedBy}
+                  />
+                ) : null}
+              </div>
+              {selectedRecord?.notes ? (
+                <p className="mt-3 rounded-control border border-line bg-canvas/40 px-3 py-2 text-xs leading-5 text-muted">
+                  <span className="font-medium text-ink">Departure note:</span>{" "}
+                  {selectedRecord.notes}
+                </p>
+              ) : null}
+            </DrawerSection>
+
+            {selected.reservation.operationalStatus === "checked_in" ? (
+              <DrawerSection title="Housekeeping impact">
+                <p className="text-xs leading-5 text-muted">
+                  Completing check-out records the departure and returns{" "}
+                  <span className="font-medium text-ink">
+                    {selected.room.name}
+                  </span>{" "}
+                  to housekeeping.
+                </p>
+              </DrawerSection>
+            ) : null}
+          </>
         ) : null}
-      </Dialog>
+      </Drawer>
     </div>
   );
 }

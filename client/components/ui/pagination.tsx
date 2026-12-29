@@ -69,14 +69,13 @@ export function Pagination({
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="text-xs text-muted tabular-nums" aria-live="polite">
-          Showing{""}
+          Showing{" "}
           <span className="font-medium text-ink">
             {formatNumber(rangeStart)}
           </span>
           {"–"}
-          <span className="font-medium text-ink">{formatNumber(rangeEnd)}</span>
-          {""}
-          of{""}
+          <span className="font-medium text-ink">{formatNumber(rangeEnd)}</span>{" "}
+          of{" "}
           <span className="font-medium text-ink">
             {formatNumber(totalItems)}
           </span>

@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Circle } from "lucide-react";
+import { CheckCircle2, Circle } from "lucide-react";
 import {
   fetchPropertyPublication,
   resubmitPropertyPublication,
@@ -124,18 +124,18 @@ export function PropertyPublicationPanel({
       aria-label="Marketplace publication"
       className="border-b border-line bg-surface px-6 py-5 sm:px-7"
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-sans text-sm font-semibold tracking-[-0.01em] text-ink">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-heading text-lg font-normal text-ink">
                 Marketplace publication
               </h2>
               <Badge variant="flat" tone={statusTone(data.listingStatus)}>
                 {statusLabel(data.listingStatus)}
               </Badge>
             </div>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               Approved properties appear on Explore, marketplace search, your
               storefront, and public booking.
             </p>
@@ -195,24 +195,26 @@ export function PropertyPublicationPanel({
         ) : null}
 
         {!data.readiness.ready ? (
-          <div>
-            <p className="text-xs font-semibold text-ink">
+          <div className="border-t border-line pt-3">
+            <p className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
               Before you can submit
             </p>
-            <ul className="mt-2 space-y-1.5 text-sm text-muted">
+            <ul className="mt-2 space-y-1.5 text-xs text-muted">
               {issues.map((issue) => (
-                <li key={issue} className="flex gap-2">
+                <li key={issue} className="flex items-start gap-2">
                   <Circle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                  {issue}
+                  <span>{issue}</span>
                 </li>
               ))}
             </ul>
           </div>
         ) : (
-          <p className="flex items-center gap-2 text-sm text-success">
-            <Check className="size-4" aria-hidden />
-            Catalog checklist complete ({data.inventory.roomTypeCount} room
-            types, {data.inventory.roomCount} rooms).
+          <p className="flex items-center gap-2 text-xs font-medium text-success">
+            <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+            <span>
+              Catalog checklist complete ({data.inventory.roomTypeCount} room
+              types, {data.inventory.roomCount} rooms).
+            </span>
           </p>
         )}
       </div>

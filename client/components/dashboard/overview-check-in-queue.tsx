@@ -175,8 +175,7 @@ export function OverviewCheckInQueue() {
                   : "border-transparent font-normal text-muted hover:text-ink",
               )}
             >
-              <span>{tab.label}</span>
-              {""}
+              <span>{tab.label}</span>{" "}
               <span className="font-mono text-[11px] tabular-nums text-muted">
                 {tab.count}
               </span>
@@ -210,8 +209,7 @@ export function OverviewCheckInQueue() {
                       {guest.fullName}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {room.name} · {property.name} · {nights}
-                      {""}
+                      {room.name} · {property.name} · {nights}{" "}
                       {nights === 1 ? "night" : "nights"}
                     </p>
                   </div>

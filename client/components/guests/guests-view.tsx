@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
@@ -74,7 +74,7 @@ function valuesFromGuest(entry: GuestDirectoryEntry): GuestFormValues {
     country: entry.guest.country,
     idType: entry.guest.idType ?? "",
     idNumber: entry.guest.idNumber ?? "",
-    tags: entry.guest.tags.join(","),
+    tags: entry.guest.tags.join(", "),
   };
 }
 
@@ -138,106 +138,123 @@ function GuestProfileDrawer({
     <Drawer
       open
       onClose={onClose}
-      title="Guest profile"
+      title={entry.guest.fullName}
+      titleClassName="font-heading text-xl font-normal"
+      titleBadge={
+        entry.idOnFile ? (
+          <Badge variant="flat" tone="success">
+            <BadgeCheck className="size-3" aria-hidden />
+            ID on file
+          </Badge>
+        ) : (
+          <Badge variant="flat" tone="warning">
+            ID pending
+          </Badge>
+        )
+      }
       description={entry.guest.email}
+      footerClassName="justify-between"
       footer={
         <>
           <Button variant="ghost" size="sm" onClick={onClose}>
             Close
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => reset(valuesFromGuest(entry))}
-            disabled={!isDirty}
-          >
-            Reset form
-          </Button>
-          <Button
-            type="submit"
-            form="guest-profile-form"
-            size="sm"
-            loading={isSubmitting}
-            disabled={!isDirty}
-          >
-            Save profile
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => reset(valuesFromGuest(entry))}
+              disabled={!isDirty}
+            >
+              Reset
+            </Button>
+            <Button
+              type="submit"
+              form="guest-profile-form"
+              size="sm"
+              loading={isSubmitting}
+              disabled={!isDirty}
+            >
+              Save profile
+            </Button>
+          </div>
         </>
       }
     >
-      <div className="flex flex-col gap-6">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center gap-3">
           <Avatar name={entry.guest.fullName} size="lg" />
           <div className="min-w-0 flex-1">
-            <p className="text-base font-semibold text-ink">
-              {entry.guest.fullName}
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {entry.guest.tags.length ? (
                 entry.guest.tags.map((tag) => (
-                  <Badge key={tag} tone="primary">
+                  <Badge key={tag} variant="flat" tone="primary">
                     {tag}
                   </Badge>
                 ))
               ) : (
-                <Badge tone="neutral">No tags</Badge>
-              )}
-              {entry.idOnFile ? (
-                <Badge tone="success">
-                  <BadgeCheck className="size-3" aria-hidden />
-                  ID on file
+                <Badge variant="flat" tone="neutral">
+                  No tags
                 </Badge>
-              ) : (
-                <Badge tone="warning">ID pending</Badge>
               )}
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-control border border-line bg-canvas/60 p-3 sm:grid-cols-3 sm:gap-2">
-          <div className="min-w-0">
-            <p className="text-lg font-semibold tabular-nums text-ink">
+        <dl className="grid grid-cols-3 divide-x divide-line rounded-control border border-line bg-canvas/50">
+          <div className="min-w-0 px-3 py-3">
+            <dd className="font-heading text-2xl font-normal leading-none tabular-nums text-ink">
               {entry.reservations.length}
-            </p>
-            <p className="text-[11px] text-muted">Total stays</p>
+            </dd>
+            <dt className="mt-1.5 font-brand text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+              Stays
+            </dt>
           </div>
-          <div className="min-w-0">
-            <p className="text-lg font-semibold tabular-nums text-ink">
+          <div className="min-w-0 px-3 py-3">
+            <dd className="font-heading text-2xl font-normal leading-none tabular-nums text-ink">
               {entry.completedCount}
-            </p>
-            <p className="text-[11px] text-muted">Completed</p>
+            </dd>
+            <dt className="mt-1.5 font-brand text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+              Completed
+            </dt>
           </div>
-          <div className="min-w-0">
-            <p className="break-words text-lg font-semibold tabular-nums text-ink">
+          <div className="min-w-0 px-3 py-3">
+            <dd className="truncate font-heading text-2xl font-normal leading-none tabular-nums text-ink">
               {formatCurrency(entry.totalSpend)}
-            </p>
-            <p className="text-[11px] text-muted">Paid total</p>
+            </dd>
+            <dt className="mt-1.5 font-brand text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+              Paid total
+            </dt>
           </div>
-        </div>
+        </dl>
 
-        <div className="flex flex-col gap-2 text-xs text-muted">
+        <div className="space-y-2 border-t border-line pt-4 text-xs text-muted">
           <p className="flex min-w-0 items-start gap-2">
             <Mail className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 break-all">{entry.guest.email}</span>
+            <span className="min-w-0 break-all text-ink">
+              {entry.guest.email}
+            </span>
           </p>
           <p className="flex min-w-0 items-start gap-2">
             <Phone className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 break-words">{entry.guest.phone}</span>
+            <span className="min-w-0 break-words text-ink">
+              {entry.guest.phone}
+            </span>
           </p>
           <p className="flex min-w-0 items-start gap-2">
             <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 break-words">
+            <span className="min-w-0 break-words text-ink">
               {entry.guest.address}, {entry.guest.city}, {entry.guest.country}
             </span>
           </p>
         </div>
 
-        <div>
-          <p className="mb-2 text-xs font-semibold tracking-wide text-ink uppercase">
+        <div className="border-t border-line pt-4">
+          <p className="mb-2.5 font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
             Booking history
           </p>
           {entry.reservations.length ? (
-            <div className="flex flex-col gap-2">
+            <div className="divide-y divide-line rounded-control border border-line bg-surface">
               {entry.reservations.slice(0, 5).map((reservation) => {
                 const property = data.properties.find(
                   (item) => item.id === reservation.propertyId,
@@ -245,27 +262,22 @@ function GuestProfileDrawer({
                 return (
                   <div
                     key={reservation.id}
-                    className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 px-3 py-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-ink">
+                      <p className="font-mono text-xs font-medium text-ink">
                         {reservation.code}
                       </p>
                       <p className="truncate text-[11px] text-muted">
-                        {property?.name ?? "Property"} ·{""}
-                        {formatShortDate(reservation.checkIn)} –{""}
+                        {property?.name ?? "Property"} ·{" "}
+                        {formatShortDate(reservation.checkIn)} –{" "}
                         {formatShortDate(reservation.checkOut)}
                       </p>
                     </div>
-                    <Badge
-                      tone={
-                        reservation.operationalStatus === "checked_out"
-                          ? "neutral"
-                          : "success"
-                      }
-                    >
-                      {reservation.operationalStatus.replaceAll("_", "")}
-                    </Badge>
+                    <StatusBadge
+                      status={reservation.operationalStatus}
+                      variant="flat"
+                    />
                   </div>
                 );
               })}
@@ -506,13 +518,13 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
                   .slice(0, 2)
                   .map((tag) => tag.trim())
                   .filter(Boolean)
-                  .join(" ·");
+                  .join(" · ");
                 const guestEmail = entry.guest?.email?.trim() ?? "";
                 const guestPhone = entry.guest?.phone?.trim() ?? "";
                 const location = [entry.guest?.city, entry.guest?.country]
                   .map((value) => value?.trim())
                   .filter((value): value is string => Boolean(value))
-                  .join(",");
+                  .join(", ");
                 const stayCount =
                   entry.reservationCount ?? entry.reservations.length;
 

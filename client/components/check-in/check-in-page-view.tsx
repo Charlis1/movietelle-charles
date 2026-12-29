@@ -36,8 +36,8 @@ export function CheckInPageView() {
         actions={
           <>
             <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-              {formatNumber(formsReceived)} of{""}
-              {formatNumber(scoped.length)} forms received
+              {formatNumber(formsReceived)} of {formatNumber(scoped.length)}{" "}
+              forms received
             </span>
             <Link
               href="/check-in"

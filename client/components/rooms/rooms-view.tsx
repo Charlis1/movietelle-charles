@@ -8,6 +8,7 @@ import { RoomBlocksDialog } from "@/components/rooms/room-blocks-dialog";
 import { RoomCreateDialog } from "@/components/rooms/room-create-dialog";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { DataEmptyState } from "@/components/ui/empty-state";
@@ -41,7 +42,7 @@ import { z } from "zod";
 const roomSchema = z.object({
   name: z.string().trim().min(2, "Enter a room name."),
   type: z.string().trim().min(2, "Enter a room type."),
-  floor: z.string().trim().min(1, "Enter a floor or location."),
+  floor: z.string().trim().optional().default(""),
   capacity: z
     .number({ error: "Enter a number of guests." })
     .int("Use whole guests.")
@@ -51,26 +52,27 @@ const roomSchema = z.object({
     .number({ error: "Enter a nightly rate." })
     .min(0, "Rate cannot be negative."),
   sizeSqm: z
-    .number({ error: "Enter the room size." })
-    .min(1, "Size must be at least 1 sqm."),
+    .union([z.nan(), z.number().min(0, "Size cannot be negative.")])
+    .optional(),
   status: z.enum(["ready", "occupied", "cleaning", "maintenance", "blocked"]),
   readinessNote: z.string().trim().max(200, "Keep notes under 200 characters."),
-  amenities: z.string().trim().min(2, "List at least one amenity."),
+  amenities: z.string().trim().optional().default(""),
 });
 
-type RoomFormValues = z.infer<typeof roomSchema>;
+type RoomFormInput = z.input<typeof roomSchema>;
+type RoomFormValues = z.output<typeof roomSchema>;
 
-function valuesFromRoom(room: Room): RoomFormValues {
+function valuesFromRoom(room: Room): RoomFormInput {
   return {
     name: room.name,
     type: room.type,
     floor: room.floor,
     capacity: room.capacity,
     ratePerNight: room.ratePerNight,
-    sizeSqm: room.sizeSqm,
+    sizeSqm: room.sizeSqm > 0 ? room.sizeSqm : undefined,
     status: room.status,
     readinessNote: room.readinessNote,
-    amenities: room.amenities.join(","),
+    amenities: room.amenities.join(", "),
   };
 }
 
@@ -83,13 +85,13 @@ function RoomEditDialog({
   propertyName: string;
   onClose: () => void;
 }) {
-  const { upsertRoom } = useAppData();
+  const { data, upsertRoom } = useAppData();
   const { toast } = useToast();
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting, isDirty },
-  } = useForm<RoomFormValues>({
+  } = useForm<RoomFormInput, unknown, RoomFormValues>({
     resolver: zodResolver(roomSchema),
     mode: "onBlur",
     defaultValues: valuesFromRoom(room),
@@ -97,14 +99,25 @@ function RoomEditDialog({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
+      const normalizedType = values.type.trim();
+      const matchedRoomType = data.roomTypes.find(
+        (item) =>
+          item.propertyId === room.propertyId &&
+          item.name.toLowerCase() === normalizedType.toLowerCase(),
+      );
+      const resolvedSizeSqm =
+        typeof values.sizeSqm === "number" && Number.isFinite(values.sizeSqm)
+          ? values.sizeSqm
+          : 0;
       await upsertRoom({
         ...room,
+        roomTypeId: matchedRoomType?.id ?? room.roomTypeId,
         name: values.name,
-        type: values.type,
+        type: normalizedType,
         floor: values.floor,
         capacity: values.capacity,
         ratePerNight: values.ratePerNight,
-        sizeSqm: values.sizeSqm,
+        sizeSqm: resolvedSizeSqm,
         status: values.status,
         readinessNote: values.readinessNote,
         amenities: values.amenities
@@ -123,154 +136,230 @@ function RoomEditDialog({
     }
   });
 
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const requestClose = () => {
+    if (confirmDiscardOpen || isSubmitting) {
+      return;
+    }
+    if (isDirty) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    onClose();
+  };
+
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={`Edit ${room.name}`}
-      description={propertyName}
-      size="lg"
-      footer={
-        <>
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="room-edit-form"
-            variant="primary"
-            size="sm"
-            loading={isSubmitting}
-            disabled={!isDirty}
-          >
-            {isSubmitting ? "Saving…" : "Save room"}
-          </Button>
-        </>
-      }
-    >
-      <form
-        id="room-edit-form"
-        onSubmit={onSubmit}
-        noValidate
-        className="space-y-5"
+    <>
+      <Dialog
+        open
+        onClose={requestClose}
+        title={`Edit ${room.name}`}
+        titleClassName="font-heading text-xl font-normal"
+        headerMeta={
+          <span className="text-[11px] text-muted">
+            Required fields marked with <span className="text-danger">*</span>
+          </span>
+        }
+        description={propertyName}
+        size="lg"
+        bodyClassName="overflow-y-auto p-0"
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={requestClose}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="room-edit-form"
+              variant="primary"
+              size="sm"
+              loading={isSubmitting}
+              disabled={!isDirty}
+            >
+              {isSubmitting ? "Saving…" : "Save room"}
+            </Button>
+          </>
+        }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Room name"
-            htmlFor="room-name"
-            required
-            error={errors.name?.message}
-          >
-            <Input
-              id="room-name"
-              invalid={Boolean(errors.name)}
-              {...register("name")}
-            />
-          </Field>
-          <Field
-            label="Room type"
-            htmlFor="room-type"
-            required
-            error={errors.type?.message}
-          >
-            <Input
-              id="room-type"
-              invalid={Boolean(errors.type)}
-              {...register("type")}
-            />
-          </Field>
-          <Field
-            label="Floor / location"
-            htmlFor="room-floor"
-            required
-            error={errors.floor?.message}
-          >
-            <Input
-              id="room-floor"
-              invalid={Boolean(errors.floor)}
-              {...register("floor")}
-            />
-          </Field>
-          <Field label="Status" htmlFor="room-status" required>
-            <Select id="room-status" {...register("status")}>
-              <option value="ready">Ready</option>
-              <option value="occupied">Occupied</option>
-              <option value="cleaning">Cleaning</option>
-              <option value="maintenance">Maintenance</option>
-              <option value="blocked">Blocked</option>
-            </Select>
-          </Field>
-          <Field
-            label="Capacity"
-            htmlFor="room-capacity"
-            required
-            error={errors.capacity?.message}
-          >
-            <Input
-              id="room-capacity"
-              type="number"
-              min={1}
-              max={20}
-              invalid={Boolean(errors.capacity)}
-              {...register("capacity", { valueAsNumber: true })}
-            />
-          </Field>
-          <Field
-            label="Size (sqm)"
-            htmlFor="room-size"
-            required
-            error={errors.sizeSqm?.message}
-          >
-            <Input
-              id="room-size"
-              type="number"
-              min={1}
-              invalid={Boolean(errors.sizeSqm)}
-              {...register("sizeSqm", { valueAsNumber: true })}
-            />
-          </Field>
-          <Field
-            label="Nightly rate (PHP)"
-            htmlFor="room-rate"
-            required
-            error={errors.ratePerNight?.message}
-          >
-            <Input
-              id="room-rate"
-              type="number"
-              min={0}
-              invalid={Boolean(errors.ratePerNight)}
-              {...register("ratePerNight", { valueAsNumber: true })}
-            />
-          </Field>
-          <Field
-            label="Amenities"
-            htmlFor="room-amenities"
-            required
-            error={errors.amenities?.message}
-            hint="Comma-separated"
-          >
-            <Input
-              id="room-amenities"
-              invalid={Boolean(errors.amenities)}
-              {...register("amenities")}
-            />
-          </Field>
-        </div>
-        <Field
-          label="Readiness note"
-          htmlFor="room-note"
-          error={errors.readinessNote?.message}
+        <form
+          id="room-edit-form"
+          onSubmit={onSubmit}
+          noValidate
+          className="divide-y divide-line"
         >
-          <Textarea
-            id="room-note"
-            placeholder="Ready for arrival, linen replacement, AC repair…"
-            invalid={Boolean(errors.readinessNote)}
-            {...register("readinessNote")}
-          />
-        </Field>
-      </form>
-    </Dialog>
+          <section className="space-y-4 px-5 py-5 sm:px-6">
+            <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+              Unit identity
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Room name"
+                htmlFor="room-name"
+                required
+                error={errors.name?.message}
+              >
+                <Input
+                  id="room-name"
+                  invalid={Boolean(errors.name)}
+                  {...register("name")}
+                />
+              </Field>
+              <Field
+                label="Room type"
+                htmlFor="room-type"
+                required
+                error={errors.type?.message}
+              >
+                <Input
+                  id="room-type"
+                  invalid={Boolean(errors.type)}
+                  {...register("type")}
+                />
+              </Field>
+              <Field
+                label="Floor / location"
+                htmlFor="room-floor"
+                hint="Optional"
+                error={errors.floor?.message}
+              >
+                <Input
+                  id="room-floor"
+                  invalid={Boolean(errors.floor)}
+                  {...register("floor")}
+                />
+              </Field>
+              <Field
+                label="Capacity"
+                htmlFor="room-capacity"
+                required
+                error={errors.capacity?.message}
+              >
+                <div className="relative">
+                  <Input
+                    id="room-capacity"
+                    type="number"
+                    min={1}
+                    max={20}
+                    className="pr-16 tabular-nums"
+                    invalid={Boolean(errors.capacity)}
+                    {...register("capacity", { valueAsNumber: true })}
+                  />
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted">
+                    guests
+                  </span>
+                </div>
+              </Field>
+            </div>
+          </section>
+
+          <section className="space-y-4 px-5 py-5 sm:px-6">
+            <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+              Pricing &amp; specs
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Nightly rate"
+                htmlFor="room-rate"
+                required
+                error={errors.ratePerNight?.message}
+              >
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs text-muted">
+                    ₱
+                  </span>
+                  <Input
+                    id="room-rate"
+                    type="number"
+                    min={0}
+                    className="pl-7 tabular-nums"
+                    invalid={Boolean(errors.ratePerNight)}
+                    {...register("ratePerNight", { valueAsNumber: true })}
+                  />
+                </div>
+              </Field>
+              <Field
+                label="Size"
+                htmlFor="room-size"
+                hint="Optional"
+                error={errors.sizeSqm?.message}
+              >
+                <div className="relative">
+                  <Input
+                    id="room-size"
+                    type="number"
+                    min={0}
+                    className="pr-12 tabular-nums"
+                    invalid={Boolean(errors.sizeSqm)}
+                    {...register("sizeSqm", { valueAsNumber: true })}
+                  />
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted">
+                    sqm
+                  </span>
+                </div>
+              </Field>
+              <Field
+                label="Amenities"
+                htmlFor="room-amenities"
+                error={errors.amenities?.message}
+                hint="Optional · comma-separated"
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="room-amenities"
+                  invalid={Boolean(errors.amenities)}
+                  {...register("amenities")}
+                />
+              </Field>
+            </div>
+          </section>
+
+          <section className="space-y-4 px-5 py-5 sm:px-6">
+            <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+              Housekeeping
+            </h3>
+            <Field label="Status" htmlFor="room-status" required>
+              <Select id="room-status" {...register("status")}>
+                <option value="ready">Ready</option>
+                <option value="occupied">Occupied</option>
+                <option value="cleaning">Cleaning</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="blocked">Blocked</option>
+              </Select>
+            </Field>
+            <Field
+              label="Readiness note"
+              htmlFor="room-note"
+              error={errors.readinessNote?.message}
+            >
+              <Textarea
+                id="room-note"
+                placeholder="Ready for arrival, linen replacement, AC repair…"
+                invalid={Boolean(errors.readinessNote)}
+                {...register("readinessNote")}
+              />
+            </Field>
+          </section>
+        </form>
+      </Dialog>
+
+      <ConfirmationDialog
+        open={confirmDiscardOpen}
+        onClose={() => setConfirmDiscardOpen(false)}
+        onConfirm={() => {
+          setConfirmDiscardOpen(false);
+          onClose();
+        }}
+        title="Discard unsaved changes?"
+        description={`You have unsaved edits for ${room.name}. Closing now will discard them.`}
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        tone="danger"
+      >
+        <p className="text-xs leading-5 text-muted">
+          Existing room settings will remain unchanged.
+        </p>
+      </ConfirmationDialog>
+    </>
   );
 }
 
@@ -468,7 +557,7 @@ export function RoomsView({
                     : "",
                 ]
                   .filter(Boolean)
-                  .join(" ·");
+                  .join(" · ");
                 const propertyName = property?.name?.trim() ?? "";
                 const hasCapacity =
                   typeof room.capacity === "number" &&
@@ -512,7 +601,7 @@ export function RoomsView({
                       <StatusBadge status={room.status} variant="flat" />
                       {nextBlock ? (
                         <p className="mt-1 text-[11px] text-muted tabular-nums">
-                          Blocked {formatDate(nextBlock.from)} –{""}
+                          Blocked {formatDate(nextBlock.from)} –{" "}
                           {formatDate(nextBlock.to)}
                         </p>
                       ) : null}

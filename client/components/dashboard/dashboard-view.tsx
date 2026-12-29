@@ -156,13 +156,12 @@ export function DashboardView() {
             </p>
             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-4">
               <h1 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[28px]">
-                Live{""}
+                Live{" "}
                 <span className="font-heading font-normal italic">shift</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
                 <span className="text-ink">
-                  <span className="font-semibold">{arrivals.length}</span>
-                  {""}
+                  <span className="font-semibold">{arrivals.length}</span>{" "}
                   <span className="text-muted">
                     {arrivals.length === 1 ? "Arrival" : "Arrivals"}
                   </span>
@@ -171,8 +170,7 @@ export function DashboardView() {
                   ·
                 </span>
                 <span className="text-ink">
-                  <span className="font-semibold">{departures.length}</span>
-                  {""}
+                  <span className="font-semibold">{departures.length}</span>{" "}
                   <span className="text-muted">
                     {departures.length === 1 ? "Departure" : "Departures"}
                   </span>
@@ -236,8 +234,7 @@ export function DashboardView() {
                 {formatPercent(occupancy)}
               </dd>
               <p className="mt-1 text-xs tabular-nums text-muted">
-                {occupied} of {scoped.rooms.length}
-                {""}
+                {occupied} of {scoped.rooms.length}{" "}
                 {scoped.rooms.length === 1 ? "room" : "rooms"} occupied
               </p>
             </div>

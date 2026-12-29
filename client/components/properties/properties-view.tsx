@@ -151,7 +151,7 @@ export function PropertiesView() {
         className="flex flex-col justify-between gap-2 border-b border-line bg-surface px-6 py-2.5 sm:flex-row sm:items-center sm:px-7"
       >
         <p className="text-xs whitespace-nowrap text-muted tabular-nums">
-          {formatNumber(properties.length)} properties ·{""}
+          {formatNumber(properties.length)} properties ·{" "}
           {formatNumber(totalRoomsInView)} rooms total
         </p>
         <SearchInput
@@ -196,19 +196,19 @@ export function PropertiesView() {
                 const location = [property.city, property.province]
                   .map((value) => value?.trim())
                   .filter(Boolean)
-                  .join(",");
+                  .join(", ");
                 const locationAndRooms = [
                   location,
                   `${formatNumber(rooms.length)} rooms`,
                 ]
                   .filter(Boolean)
-                  .join(" ·");
+                  .join(" · ");
                 const description = property.description?.trim() ?? "";
                 const amenitiesLine = (property.amenities ?? [])
                   .slice(0, 4)
                   .map((item) => item.trim())
                   .filter(Boolean)
-                  .join(" ·");
+                  .join(" · ");
                 const managerName = property.managerName?.trim() ?? "";
                 const hoursWindow =
                   property.releaseConditions?.hoursBeforeArrival;

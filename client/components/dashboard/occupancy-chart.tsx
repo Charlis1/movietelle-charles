@@ -62,7 +62,7 @@ export function OccupancyChart() {
             Operational trend
           </h3>
           <p className="mt-0.5 text-xs tabular-nums text-muted">
-            14-day{""}
+            14-day{" "}
             {metric === "occupancy" ? "room occupancy" : "collected revenue"}
             {rangeLabel ? ` · ${rangeLabel}` : ""}
           </p>

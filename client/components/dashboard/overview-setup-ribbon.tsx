@@ -130,8 +130,7 @@ export function OverviewSetupRibbon() {
             Marketplace listing was not approved
             {listing?.listingReviewNote
               ? `: ${listing.listingReviewNote}`
-              : "."}
-            {""}
+              : "."}{" "}
             Update your catalog, then request another review.
           </p>
         </div>
@@ -297,8 +296,7 @@ export function OverviewSetupRibbon() {
             {completedSteps} / 4
           </span>
           <p className="min-w-0 text-xs text-ink">
-            <span className="font-semibold">{prefixLabel}</span>
-            {""}
+            <span className="font-semibold">{prefixLabel}</span>{" "}
             <span className="text-muted">{summaryText}</span>
           </p>
         </div>

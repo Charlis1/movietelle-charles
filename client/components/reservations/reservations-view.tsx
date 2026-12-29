@@ -4,11 +4,13 @@ import { FilterToolbar } from "@/components/admin/filter-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
+import { Drawer, DrawerLedgerRow, DrawerSection } from "@/components/ui/drawer";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
@@ -35,17 +37,12 @@ import {
   CalendarDays,
   ChevronRight,
   CircleAlert,
-  Clipboard,
   Copy,
   ExternalLink,
-  FileText,
   KeyRound,
   Lock,
   Search,
-  ShieldCheck,
-  UserRound,
 } from "lucide-react";
-import { DetailRow as DetailLine } from "@/components/ui/detail-list";
 import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 
@@ -137,11 +134,17 @@ function ReservationStayEditDialog({
         }
       }}
       title="Edit stay dates and room"
+      titleClassName="font-heading text-xl font-normal"
+      headerMeta={
+        <span className="text-[11px] text-muted">
+          Required fields marked with <span className="text-danger">*</span>
+        </span>
+      }
       description="Availability is re-checked on the server. Totals and balances update from the selected room rate."
       footer={
         <>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             disabled={saving}
             onClick={onClose}
@@ -151,6 +154,7 @@ function ReservationStayEditDialog({
           <Button
             variant="primary"
             size="sm"
+            loading={saving}
             disabled={saving}
             onClick={() => {
               setSaving(true);
@@ -229,6 +233,7 @@ export function ReservationsView({
     initialReservationId ?? null,
   );
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [editStayOpen, setEditStayOpen] = useState(false);
 
   useEffect(() => {
@@ -363,7 +368,7 @@ export function ReservationsView({
                   const propertyRoom = [property?.name, room?.name]
                     .map((value) => value?.trim())
                     .filter((value): value is string => Boolean(value))
-                    .join(" ·");
+                    .join(" · ");
                   const hasBalance =
                     typeof reservation.balance === "number" &&
                     Number.isFinite(reservation.balance);
@@ -491,49 +496,59 @@ export function ReservationsView({
         </div>
       )}
 
-      <Dialog
+      <Drawer
         open={Boolean(selected)}
         onClose={() => {
           setSelectedId(null);
           setConfirmCancel(false);
         }}
-        title={
-          selected
-            ? `${selected.reservation.code} · ${selected.guest.fullName}`
-            : "Reservation"
+        title={selected ? selected.guest.fullName : "Reservation"}
+        titleClassName="font-heading text-xl font-normal"
+        titleBadge={
+          selected ? (
+            <StatusBadge
+              status={selected.reservation.operationalStatus}
+              variant="flat"
+            />
+          ) : undefined
         }
         description={
-          selected
-            ? `${selected.property.name} · ${selected.room.name}`
-            : undefined
+          selected ? (
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[11px] font-medium text-ink">
+                {selected.reservation.code}
+              </span>
+              <span aria-hidden>·</span>
+              <span>
+                {selected.property.name} · {selected.room.name}
+              </span>
+            </span>
+          ) : undefined
         }
-        size="lg"
+        bodyClassName="overflow-y-auto p-0"
+        footerClassName="justify-between"
         footer={
           selected ? (
             <>
-              <Button variant="ghost" size="sm" onClick={copyGuestLink}>
-                <Copy className="size-3.5" aria-hidden />
-                Copy guest link
-              </Button>
-              <Link
-                href={`/check-in/${selected.reservation.token}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonStyles({ size: "sm" })}
-              >
-                Guest view <ExternalLink className="size-3.5" aria-hidden />
-              </Link>
-              {selected.reservation.confirmationToken ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={copyGuestLink}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted transition-colors hover:text-ink"
+                >
+                  <Copy className="size-3.5" aria-hidden />
+                  Copy link
+                </button>
                 <Link
-                  href={`/booking/confirmation/${selected.reservation.confirmationToken}`}
+                  href={`/check-in/${selected.reservation.token}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={buttonStyles({ size: "sm" })}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted transition-colors hover:text-ink"
                 >
-                  Confirmation
+                  Guest view
                   <ExternalLink className="size-3.5" aria-hidden />
                 </Link>
-              ) : null}
+              </div>
               {!["cancelled", "checked_in", "checked_out", "expired"].includes(
                 selected.reservation.operationalStatus,
               ) ? (
@@ -550,53 +565,108 @@ export function ReservationsView({
         }
       >
         {selected ? (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={selected.reservation.operationalStatus} />
-              <StatusBadge status={selected.reservation.lifecycleStatus} />
-              <Badge tone="primary">
-                Registration:{""}
-                {selected.reservation.registrationStatus.replaceAll("_", "")}
-              </Badge>
-              <Badge
-                tone={
-                  selected.reservation.accessReleasedAt ? "success" : "neutral"
-                }
-              >
-                {selected.reservation.accessReleasedAt
-                  ? "Access unlocked"
-                  : "Access locked"}
-              </Badge>
-            </div>
+          <>
+            {["cancelled", "expired"].includes(
+              selected.reservation.operationalStatus,
+            ) ? (
+              <DrawerSection first>
+                <Alert tone="danger" className="text-xs leading-5">
+                  This booking is{" "}
+                  {selected.reservation.operationalStatus === "cancelled"
+                    ? "cancelled"
+                    : "expired"}
+                  . Stay edits and room access release are disabled.
+                </Alert>
+              </DrawerSection>
+            ) : null}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <section className="rounded-card border border-line bg-canvas/40 p-4">
-                <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold text-ink">
-                  <UserRound className="size-3.5 text-primary" aria-hidden />
-                  Guest
-                </h3>
-                <DetailLine
+            <DrawerSection
+              title="Stay"
+              first={
+                !["cancelled", "expired"].includes(
+                  selected.reservation.operationalStatus,
+                )
+              }
+              action={
+                canReassignStay(selected.reservation.operationalStatus) ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditStayOpen(true)}
+                  >
+                    Edit stay
+                  </Button>
+                ) : undefined
+              }
+            >
+              <div className="divide-y divide-line/70">
+                <DrawerLedgerRow
+                  label="Dates"
+                  value={`${formatDate(selected.reservation.checkIn)} – ${formatDate(selected.reservation.checkOut)} · ${stayNights(selected.reservation)} nights`}
+                />
+                <DrawerLedgerRow label="Room" value={selected.room.name} />
+                <DrawerLedgerRow
+                  label="Party"
+                  value={`${selected.reservation.adults} adults · ${selected.reservation.children} children`}
+                />
+                <DrawerLedgerRow
+                  label="Total"
+                  value={
+                    <span className="tabular-nums">
+                      {formatCurrency(selected.reservation.totalAmount)}
+                    </span>
+                  }
+                />
+                <DrawerLedgerRow
+                  label="Balance"
+                  emphasize={selected.reservation.balance > 0}
+                  value={
+                    <span className="tabular-nums">
+                      {formatCurrency(selected.reservation.balance)}
+                    </span>
+                  }
+                />
+                {selected.reservation.additionalGuests.length ? (
+                  <DrawerLedgerRow
+                    label="Additional guests"
+                    value={selected.reservation.additionalGuests.join(", ")}
+                  />
+                ) : null}
+              </div>
+              {selected.reservation.specialRequests ? (
+                <p className="mt-3 rounded-control border border-line bg-canvas/40 px-3 py-2 text-xs leading-5 text-muted">
+                  <span className="font-medium text-ink">
+                    Special requests:
+                  </span>{" "}
+                  {selected.reservation.specialRequests}
+                </p>
+              ) : null}
+            </DrawerSection>
+
+            <DrawerSection title="Guest & registration">
+              <div className="divide-y divide-line/70">
+                <DrawerLedgerRow
                   label="Primary"
                   value={
                     selected.registration?.primaryGuest.fullName ??
                     selected.guest.fullName
                   }
                 />
-                <DetailLine
+                <DrawerLedgerRow
                   label="Contact"
                   value={
                     selected.registration?.primaryGuest.phone ??
                     selected.guest.phone
                   }
                 />
-                <DetailLine
+                <DrawerLedgerRow
                   label="Email"
                   value={
                     selected.registration?.primaryGuest.email ??
                     selected.guest.email
                   }
                 />
-                <DetailLine
+                <DrawerLedgerRow
                   label="ID on file"
                   value={
                     selected.registration?.identification.documentName
@@ -604,161 +674,149 @@ export function ReservationsView({
                       : "Not submitted"
                   }
                 />
-              </section>
-              <section className="rounded-card border border-line bg-canvas/40 p-4">
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-xs font-semibold text-ink">
-                    <CalendarDays
-                      className="size-3.5 text-primary"
-                      aria-hidden
-                    />
-                    Stay
-                  </h3>
-                  {canReassignStay(selected.reservation.operationalStatus) ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setEditStayOpen(true)}
-                    >
-                      Edit stay
-                    </Button>
-                  ) : null}
-                </div>
-                <DetailLine
-                  label="Dates"
-                  value={`${formatDate(selected.reservation.checkIn)} → ${formatDate(selected.reservation.checkOut)}`}
+                <DrawerLedgerRow
+                  label="Form status"
+                  value={humanize(selected.reservation.registrationStatus)}
                 />
-                <DetailLine label="Room" value={selected.room.name} />
-                <DetailLine
-                  label="Nights"
-                  value={stayNights(selected.reservation)}
+                <DrawerLedgerRow
+                  label="Lifecycle"
+                  value={humanize(selected.reservation.lifecycleStatus)}
                 />
-                <DetailLine
-                  label="Party"
-                  value={`${selected.reservation.adults} adults · ${selected.reservation.children} children`}
-                />
-                <DetailLine
-                  label="Total"
-                  value={formatCurrency(selected.reservation.totalAmount)}
-                />
-                <DetailLine
-                  label="Balance"
-                  value={formatCurrency(selected.reservation.balance)}
-                />
-              </section>
-            </div>
+              </div>
+            </DrawerSection>
 
-            <section className="rounded-card border border-line p-4">
-              <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold text-ink">
-                <Clipboard className="size-3.5 text-primary" aria-hidden />
-                Payment & registration
-              </h3>
-              <DetailLine
-                label="Payment"
-                value={
-                  payment
-                    ? `${humanize(payment.method)} · ${formatCurrency(payment.amount)} · ${payment.reference}`
-                    : "No payment record"
-                }
-              />
-              <DetailLine
-                label="Paid at"
-                value={payment ? formatDateTime(payment.paidAt) : "—"}
-              />
-              <DetailLine
-                label="Form status"
-                value={humanize(selected.reservation.registrationStatus)}
-              />
-              <DetailLine
-                label="Lifecycle"
-                value={humanize(selected.reservation.lifecycleStatus)}
-              />
-              {selected.reservation.pricingSnapshot ? (
-                <DetailLine
-                  label="Pricing snapshot"
-                  value={`${selected.reservation.pricingSnapshot.nights} nights · ${formatCurrency(selected.reservation.pricingSnapshot.total)} total · ${formatCurrency(selected.reservation.pricingSnapshot.dueNow)} due now`}
-                />
-              ) : null}
-              {selected.reservation.confirmationToken ? (
-                <DetailLine
-                  label="Confirmation"
+            <DrawerSection title="Payment">
+              <div className="divide-y divide-line/70">
+                <DrawerLedgerRow
+                  label="Payment"
                   value={
-                    <Link
-                      href={`/booking/confirmation/${selected.reservation.confirmationToken}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      Open customer view
-                    </Link>
+                    payment ? (
+                      <span className="tabular-nums">
+                        {humanize(payment.method)} ·{" "}
+                        {formatCurrency(payment.amount)} ·{" "}
+                        <span className="font-mono text-[11px]">
+                          {payment.reference}
+                        </span>
+                      </span>
+                    ) : (
+                      "No payment record"
+                    )
                   }
                 />
-              ) : null}
-              {selected.reservation.additionalGuests.length ? (
-                <DetailLine
-                  label="Additional guests"
-                  value={selected.reservation.additionalGuests.join(",")}
+                <DrawerLedgerRow
+                  label="Paid at"
+                  value={payment ? formatDateTime(payment.paidAt) : "—"}
                 />
-              ) : null}
-              {selected.reservation.specialRequests ? (
-                <DetailLine
-                  label="Special requests"
-                  value={selected.reservation.specialRequests}
-                />
-              ) : null}
-            </section>
-
-            <section className="rounded-card border border-line p-4">
-              <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink">
-                {selected.reservation.accessReleasedAt ? (
-                  <KeyRound className="size-3.5 text-success" aria-hidden />
-                ) : (
-                  <Lock className="size-3.5 text-muted" aria-hidden />
-                )}
-                Manual access
-              </h3>
-              {selected.reservation.accessReleasedAt ? (
-                <ul className="space-y-2">
-                  {selected.property.accessInstructions.map((instruction) => (
-                    <li
-                      key={instruction.id}
-                      className="rounded-control bg-canvas/60 px-3 py-2 text-xs leading-5 text-muted"
-                    >
-                      <span className="font-medium text-ink">
-                        {instruction.label}:
+                {selected.reservation.pricingSnapshot ? (
+                  <DrawerLedgerRow
+                    label="Pricing snapshot"
+                    value={
+                      <span className="tabular-nums">
+                        {selected.reservation.pricingSnapshot.nights} nights ·{" "}
+                        {formatCurrency(
+                          selected.reservation.pricingSnapshot.total,
+                        )}{" "}
+                        ·{" "}
+                        {formatCurrency(
+                          selected.reservation.pricingSnapshot.dueNow,
+                        )}{" "}
+                        due now
                       </span>
-                      {""}
-                      {instruction.details}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <ul className="space-y-1.5 text-xs leading-5 text-muted">
-                  {eligibility?.reasons.map((reason) => (
-                    <li key={reason}>• {reason}</li>
-                  ))}
-                </ul>
-              )}
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
-                <ShieldCheck className="size-3.5 text-success" aria-hidden />
-                Frontend checks never replace server authorization.
-              </p>
-            </section>
+                    }
+                  />
+                ) : null}
+                {selected.reservation.confirmationToken ? (
+                  <DrawerLedgerRow
+                    label="Confirmation"
+                    value={
+                      <Link
+                        href={`/booking/confirmation/${selected.reservation.confirmationToken}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        Open customer view
+                        <ArrowUpRight className="size-3" aria-hidden />
+                      </Link>
+                    }
+                  />
+                ) : null}
+              </div>
+            </DrawerSection>
+
+            {!["cancelled", "expired"].includes(
+              selected.reservation.operationalStatus,
+            ) ? (
+              <DrawerSection
+                title="Manual access"
+                action={
+                  <Badge
+                    variant="flat"
+                    tone={
+                      selected.reservation.accessReleasedAt
+                        ? "success"
+                        : "neutral"
+                    }
+                  >
+                    {selected.reservation.accessReleasedAt
+                      ? "Unlocked"
+                      : "Locked"}
+                  </Badge>
+                }
+              >
+                {selected.reservation.accessReleasedAt ? (
+                  <div className="divide-y divide-line rounded-control border border-line bg-canvas/40">
+                    {selected.property.accessInstructions.map((instruction) => (
+                      <div key={instruction.id} className="p-3">
+                        <div className="flex items-center gap-2">
+                          <KeyRound
+                            className="size-3.5 shrink-0 text-primary"
+                            aria-hidden
+                          />
+                          <p className="text-xs font-medium text-ink">
+                            {instruction.label}
+                          </p>
+                        </div>
+                        <p className="mt-1 text-xs leading-5 text-muted">
+                          {instruction.details}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-control border border-dashed border-line bg-canvas/50 p-3.5">
+                    <div className="flex items-center gap-2 text-ink">
+                      <Lock
+                        className="size-3.5 shrink-0 text-muted"
+                        aria-hidden
+                      />
+                      <p className="text-xs font-medium">
+                        Release conditions not met
+                      </p>
+                    </div>
+                    <ul className="mt-2 space-y-1 text-xs leading-5 text-muted">
+                      {eligibility?.reasons.map((reason) => (
+                        <li key={reason} className="flex items-start gap-1.5">
+                          <span aria-hidden>•</span>
+                          <span>{reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </DrawerSection>
+            ) : null}
 
             {reservationActivities.length ? (
-              <section>
-                <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink">
-                  <FileText className="size-3.5 text-primary" aria-hidden />
-                  Recent activity
-                </h3>
-                <div className="divide-y divide-line rounded-card border border-line">
+              <DrawerSection title="Recent activity">
+                <div className="divide-y divide-line rounded-control border border-line bg-surface">
                   {reservationActivities.map((item) => (
                     <div key={item.id} className="px-3.5 py-2.5">
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-xs font-medium text-ink">
                           {item.title}
                         </p>
-                        <span className="shrink-0 text-[10px] text-muted">
+                        <span className="shrink-0 text-[10px] text-muted tabular-nums">
                           {formatDateTime(item.at)}
                         </span>
                       </div>
@@ -768,11 +826,11 @@ export function ReservationsView({
                     </div>
                   ))}
                 </div>
-              </section>
+              </DrawerSection>
             ) : null}
-          </div>
+          </>
         ) : null}
-      </Dialog>
+      </Drawer>
 
       {selected ? (
         <ReservationStayEditDialog
@@ -796,17 +854,26 @@ export function ReservationsView({
 
       <ConfirmationDialog
         open={confirmCancel}
-        onClose={() => setConfirmCancel(false)}
+        onClose={() => {
+          if (!cancelling) {
+            setConfirmCancel(false);
+          }
+        }}
+        loading={cancelling}
         title="Cancel this reservation?"
         description="The reservation is marked cancelled. Process refunds separately through your payment provider."
         confirmLabel="Cancel booking"
         cancelLabel="Keep booking"
         onConfirm={() => {
-          if (!selected) {
+          if (!selected || cancelling) {
             return;
           }
+          setCancelling(true);
           void cancelReservation(selected.reservation.id)
-            .then(() => {
+            .then(async () => {
+              await queryClient.invalidateQueries({
+                queryKey: ["admin-list", "reservations"],
+              });
               setConfirmCancel(false);
               setSelectedId(null);
               toast.success("Reservation cancelled", {
@@ -817,6 +884,9 @@ export function ReservationsView({
               toast.error("Could not cancel reservation", {
                 description: userFacingError(error, "Try again shortly."),
               });
+            })
+            .finally(() => {
+              setCancelling(false);
             });
         }}
       >

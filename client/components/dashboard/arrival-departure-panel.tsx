@@ -87,14 +87,13 @@ export function ArrivalDeparturePanel() {
                 aria-selected={activeTab}
                 onClick={() => setTab(item.value)}
                 className={cn(
-                  "rounded-control px-2.5 py-1 text-xs transition-colors tabular-nums",
+                  "inline-flex items-center gap-1.5 rounded-control px-2.5 py-1 text-xs transition-colors tabular-nums",
                   activeTab
                     ? "bg-surface font-medium text-ink"
                     : "text-muted hover:text-ink",
                 )}
               >
-                {item.label}
-                {""}
+                <span>{item.label}</span>
                 <span className="font-mono text-[11px]">{item.count}</span>
               </button>
             );
@@ -138,8 +137,7 @@ export function ArrivalDeparturePanel() {
                       {guest.fullName}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {room?.name ?? "Room"} · {guestCount}
-                      {""}
+                      {room?.name ?? "Room"} · {guestCount}{" "}
                       {guestCount === 1 ? "guest" : "guests"}
                     </p>
                   </div>

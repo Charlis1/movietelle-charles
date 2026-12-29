@@ -252,9 +252,8 @@ export function CalendarView() {
             >
               <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
               <span className="tabular-nums">
-                {conflicts.length}
-                {""}
-                {conflicts.length === 1 ? "overlap" : "overlaps"} ·{""}
+                {conflicts.length}{" "}
+                {conflicts.length === 1 ? "overlap" : "overlaps"} ·{" "}
                 {overlapRibbonOpen ? "Hide" : "Show"}
               </span>
               {overlapRibbonOpen ? (
@@ -288,7 +287,7 @@ export function CalendarView() {
               const roomProperty = [room?.name, property?.name]
                 .map((value) => value?.trim())
                 .filter(Boolean)
-                .join(" ·");
+                .join(" · ");
 
               return (
                 <div
@@ -517,7 +516,7 @@ export function CalendarView() {
                 ]
                   .map((value) => value?.trim())
                   .filter(Boolean)
-                  .join(" ·");
+                  .join(" · ");
 
                 return (
                   <Tr key={reservation.id}>
@@ -580,16 +579,20 @@ export function CalendarView() {
         open={Boolean(selectedDate)}
         onClose={() => setSelectedDate(null)}
         title={selectedDate ? formatDate(selectedDate) : "Date"}
+        titleClassName="font-heading text-xl font-normal"
         description="Reservations touching the selected date."
         size="lg"
+        bodyClassName={
+          selectedEntries.length ? "overflow-y-auto p-0" : undefined
+        }
       >
         {selectedEntries.length ? (
-          <div className="space-y-2">
+          <div className="divide-y divide-line">
             {selectedEntries.map(({ reservation, guest, property, room }) => {
               const propertyRoom = [property?.name, room?.name]
                 .map((value) => value?.trim())
                 .filter(Boolean)
-                .join(" ·");
+                .join(" · ");
               const isOverlap = selectedDate
                 ? isOverlappingOnDate(reservation.id, selectedDate)
                 : false;
@@ -600,17 +603,15 @@ export function CalendarView() {
                   href={deskHref(`/reservations?reservation=${reservation.id}`)}
                   onClick={() => setSelectedDate(null)}
                   className={cn(
-                    "flex items-center justify-between gap-3 rounded-control border p-3 transition-colors hover:bg-canvas/70",
-                    isOverlap
-                      ? "border-danger/40 bg-danger/5"
-                      : "border-line bg-surface",
+                    "flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-canvas/70",
+                    isOverlap ? "bg-danger/5" : "bg-surface",
                   )}
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink">
-                      {guest.fullName} ·{""}
-                      <span className="font-mono text-xs tabular-nums">
-                        {reservation.code}
+                    <p className="truncate text-[13px] font-medium text-ink">
+                      {guest.fullName}{" "}
+                      <span className="font-mono text-xs text-muted tabular-nums">
+                        · {reservation.code}
                       </span>
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted tabular-nums">
@@ -628,7 +629,7 @@ export function CalendarView() {
                         : stayKind(
                             reservation,
                             selectedDate ?? reservation.checkIn,
-                          ).replace("_", "")}
+                          ).replaceAll("_", " ")}
                     </p>
                   </div>
                 </Link>

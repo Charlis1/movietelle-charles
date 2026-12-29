@@ -51,8 +51,7 @@ export function StaffOperations() {
           Room &amp; staff readiness
         </h2>
         <p className="font-mono text-xs tabular-nums text-muted">
-          {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} ·
-          {""}
+          {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} ·{" "}
           {readyRooms} {readyRooms === 1 ? "room" : "rooms"} ready
         </p>
       </div>

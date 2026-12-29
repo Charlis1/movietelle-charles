@@ -33,6 +33,7 @@ export function ConfirmationDialog({
       open={open}
       onClose={onClose}
       title={title}
+      titleClassName="font-heading text-lg font-normal"
       description={description}
       size="sm"
       footer={
@@ -53,7 +54,7 @@ export function ConfirmationDialog({
     >
       {children ?? (
         <Alert tone={tone === "danger" ? "danger" : "info"}>
-          <span className="flex items-start gap-2">
+          <span className="flex items-start gap-2 text-xs leading-5">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             This action updates live workspace data immediately.
           </span>

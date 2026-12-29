@@ -240,7 +240,7 @@ function HostProfileSection() {
           </Field>
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
             <span>
-              Public URL slug:{""}
+              Public URL slug:{" "}
               <span className="font-mono font-medium text-ink">
                 @{listingQuery.data.slug}
               </span>

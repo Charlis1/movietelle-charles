@@ -211,11 +211,10 @@ export function PlatformListingsView() {
           title="Marketplace listing reviews"
         />
         <div className="border-b border-line bg-surface px-6 py-8 text-sm text-muted sm:px-7">
-          Platform administrator access is required. Set{""}
+          Platform administrator access is required. Set{" "}
           <code className="font-mono text-xs text-ink">
             PLATFORM_ADMIN_USER_IDS
-          </code>
-          {""}
+          </code>{" "}
           on the API for your Neon Auth user id.
         </div>
       </div>
@@ -333,7 +332,7 @@ export function PlatformListingsView() {
                     `${listing.inventory.roomCount} rooms`,
                   ]
                     .filter(Boolean)
-                    .join(" ·");
+                    .join(" · ");
                   const hostName = listing.hostName?.trim() ?? "";
                   const hostSlug = listing.hostSlug?.trim() ?? "";
                   const noteText = listing.listingReviewNote?.trim() ?? "";
@@ -382,10 +381,10 @@ export function PlatformListingsView() {
                           </p>
                         ) : hasIssues ? (
                           <p
-                            title={listing.readiness.issues.join(" ·")}
+                            title={listing.readiness.issues.join(" · ")}
                             className="max-w-[260px] truncate text-[13px] text-warning tabular-nums"
                           >
-                            {listing.readiness.issues.length} readiness{""}
+                            {listing.readiness.issues.length} readiness{" "}
                             {listing.readiness.issues.length === 1
                               ? "issue"
                               : "issues"}
@@ -623,7 +622,12 @@ function PropertyReviewDrawer({
         open
         onClose={onClose}
         title={listing.propertyName}
+        titleClassName="font-heading text-xl font-normal"
+        titleBadge={
+          <StatusBadge status={listing.listingStatus} variant="flat" />
+        }
         description={`${listing.hostName} · @${listing.hostSlug}`}
+        footerClassName="justify-end"
         footer={
           showReviewActions ? (
             <>
@@ -652,32 +656,33 @@ function PropertyReviewDrawer({
         }
       >
         <div className="space-y-5">
-          <div className="flex items-center gap-2">
-            <StatusBadge status={listing.listingStatus} variant="flat" />
-          </div>
-
-          <section className="rounded-control border border-line bg-canvas/40 p-4">
-            <DetailList>
-              <DetailRow label="Property" value={listing.propertyName} />
-              <DetailRow
-                label="Host workspace"
-                value={`${listing.hostName} (@${listing.hostSlug})`}
-              />
-              <DetailRow label="City" value={listing.city || "—"} />
-              <DetailRow
-                label="Inventory"
-                value={`${listing.inventory.roomTypeCount} room types · ${listing.inventory.roomCount} rooms`}
-              />
-              <DetailRow
-                label="Submitted"
-                value={formatSubmittedAt(listing.submittedAt)}
-              />
-            </DetailList>
+          <section>
+            <h3 className="mb-2 font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+              Listing details
+            </h3>
+            <div className="rounded-control border border-line bg-canvas/40 p-4">
+              <DetailList>
+                <DetailRow label="Property" value={listing.propertyName} />
+                <DetailRow
+                  label="Host workspace"
+                  value={`${listing.hostName} (@${listing.hostSlug})`}
+                />
+                <DetailRow label="City" value={listing.city || "—"} />
+                <DetailRow
+                  label="Inventory"
+                  value={`${listing.inventory.roomTypeCount} room types · ${listing.inventory.roomCount} rooms`}
+                />
+                <DetailRow
+                  label="Submitted"
+                  value={formatSubmittedAt(listing.submittedAt)}
+                />
+              </DetailList>
+            </div>
           </section>
 
           {!listing.readiness.ready ? (
-            <section className="rounded-control border border-line bg-canvas/40 p-4">
-              <p className="mb-2 text-xs font-semibold text-ink">
+            <section className="rounded-control border border-dashed border-line bg-canvas/40 p-4">
+              <p className="mb-2 font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
                 Readiness issues
               </p>
               <ul className="list-inside list-disc space-y-1 text-xs text-muted">
@@ -713,7 +718,7 @@ function PropertyReviewDrawer({
           onReject();
         }}
         title="Reject property listing?"
-        description={`Reject"${listing.propertyName}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
+        description={`Reject "${listing.propertyName}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
         confirmLabel="Reject property"
         tone="danger"
         loading={pending && activeAction === "rejected"}
@@ -751,7 +756,12 @@ function HostReviewDrawer({
         open
         onClose={onClose}
         title={listing.name}
+        titleClassName="font-heading text-xl font-normal"
+        titleBadge={
+          <StatusBadge status={listing.listingStatus} variant="flat" />
+        }
         description={`@${listing.slug}`}
+        footerClassName="justify-end"
         footer={
           showReviewActions ? (
             <>
@@ -780,20 +790,21 @@ function HostReviewDrawer({
         }
       >
         <div className="space-y-5">
-          <div className="flex items-center gap-2">
-            <StatusBadge status={listing.listingStatus} variant="flat" />
-          </div>
-
-          <section className="rounded-control border border-line bg-canvas/40 p-4">
-            <DetailList>
-              <DetailRow label="Host workspace" value={listing.name} />
-              <DetailRow label="Slug" value={`@${listing.slug}`} />
-              <DetailRow label="Tagline" value={listing.tagline || "—"} />
-              <DetailRow
-                label="Submitted"
-                value={formatSubmittedAt(listing.submittedAt)}
-              />
-            </DetailList>
+          <section>
+            <h3 className="mb-2 font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+              Host workspace details
+            </h3>
+            <div className="rounded-control border border-line bg-canvas/40 p-4">
+              <DetailList>
+                <DetailRow label="Host workspace" value={listing.name} />
+                <DetailRow label="Slug" value={`@${listing.slug}`} />
+                <DetailRow label="Tagline" value={listing.tagline || "—"} />
+                <DetailRow
+                  label="Submitted"
+                  value={formatSubmittedAt(listing.submittedAt)}
+                />
+              </DetailList>
+            </div>
           </section>
 
           {showReviewActions ? (
@@ -821,7 +832,7 @@ function HostReviewDrawer({
           onReject();
         }}
         title="Reject host listing?"
-        description={`Reject"${listing.name}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
+        description={`Reject "${listing.name}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
         confirmLabel="Reject listing"
         tone="danger"
         loading={pending && activeAction === "rejected"}

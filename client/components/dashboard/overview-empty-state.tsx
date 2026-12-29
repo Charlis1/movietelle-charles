@@ -51,7 +51,7 @@ export function OverviewEmptyState() {
         <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <h1 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[30px]">
-              Set up your host{""}
+              Set up your host{" "}
               <span className="font-heading font-normal italic">workspace</span>
             </h1>
             <p className="mt-1.5 max-w-xl text-sm text-muted">
