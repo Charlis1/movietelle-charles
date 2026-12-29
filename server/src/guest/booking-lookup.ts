@@ -1,4 +1,4 @@
-import { pool } from "../db.js";
+import { findReservationByCodeAndEmailRow } from "../repositories/guest-booking-lookup.js";
 import { isReservationExpired } from "./booking-errors.js";
 
 export type BookingLookupResult =
@@ -19,27 +19,12 @@ export async function findReservationByCodeAndEmail(input: {
   email: string;
   propertyId?: string;
 }): Promise<BookingLookupResult> {
-  const result = await pool.query<{
-    payload: Record<string, unknown>;
-    booking_status: string;
-    operational_status: string;
-  }>(
-    `SELECT r.payload, r.booking_status, r.operational_status
-     FROM reservations r
-     JOIN guests g ON g.id = r.guest_id
-     JOIN properties p ON p.id = r.property_id
-       AND g.organization_id = p.organization_id
-     WHERE lower(r.payload->>'code') = $1
-       AND lower(g.payload->>'email') = $2
-       AND ($3::text IS NULL OR r.property_id = $3)`,
-    [
-      normalizeReference(input.reference),
-      normalizeEmail(input.email),
-      input.propertyId ?? null,
-    ],
-  );
+  const row = await findReservationByCodeAndEmailRow({
+    reference: normalizeReference(input.reference),
+    email: normalizeEmail(input.email),
+    propertyId: input.propertyId,
+  });
 
-  const row = result.rows[0];
   if (!row) {
     return { kind: "not_found" };
   }

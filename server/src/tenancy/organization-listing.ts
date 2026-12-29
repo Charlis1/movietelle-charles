@@ -1,5 +1,9 @@
-import { pool } from "../db.js";
 import { asRecord } from "../lib/unknown.js";
+import {
+  findOrganizationPayloadById,
+  findOrganizationSlugAndPayloadById,
+  updateOrganizationPayload,
+} from "../repositories/tenancy-organizations.js";
 import {
   isVisibleOnMarketplace,
   listingStatusFromPayload,
@@ -18,11 +22,7 @@ export type OrganizationListingView = {
 export async function getOrganizationListing(
   organizationId: string,
 ): Promise<OrganizationListingView | null> {
-  const row = await pool.query<{ slug: string; payload: unknown }>(
-    `SELECT slug, payload FROM organizations WHERE id = $1`,
-    [organizationId],
-  );
-  const organization = row.rows[0];
+  const organization = await findOrganizationSlugAndPayloadById(organizationId);
   if (!organization) {
     return null;
   }
@@ -57,29 +57,20 @@ export type ResubmitOrganizationListingResult =
 export async function resubmitOrganizationListing(
   organizationId: string,
 ): Promise<ResubmitOrganizationListingResult> {
-  const row = await pool.query<{ payload: unknown }>(
-    `SELECT payload FROM organizations WHERE id = $1`,
-    [organizationId],
-  );
-  const payload = asRecord(row.rows[0]?.payload);
+  const row = await findOrganizationPayloadById(organizationId);
+  const payload = asRecord(row?.payload);
   if (listingStatusFromPayload(payload) !== "rejected") {
     return { kind: "not_rejected" };
   }
-  const updated = await pool.query<{ payload: unknown }>(
-    `UPDATE organizations
-     SET payload = payload || $2::jsonb
-     WHERE id = $1
-     RETURNING payload`,
-    [
-      organizationId,
-      JSON.stringify({
-        listingStatus: "pending",
-        listed: false,
-        listingReviewNote: "",
-      }),
-    ],
+  const updated = await updateOrganizationPayload(
+    organizationId,
+    JSON.stringify({
+      listingStatus: "pending",
+      listed: false,
+      listingReviewNote: "",
+    }),
   );
-  const nextPayload = asRecord(updated.rows[0]?.payload);
+  const nextPayload = asRecord(updated?.payload);
   return {
     kind: "resubmitted",
     listingStatus: listingStatusFromPayload(nextPayload),

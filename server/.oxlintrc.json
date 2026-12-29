@@ -5,7 +5,13 @@
   "ignorePatterns": ["**/node_modules/**", "dist/**"],
   "overrides": [
     {
-      "files": ["src/routes/**/*.ts"],
+      "files": ["src/**/*.ts"],
+      "excludeFiles": [
+        "src/repositories/**",
+        "src/db/**",
+        "src/test/**",
+        "src/**/*.test.ts"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",

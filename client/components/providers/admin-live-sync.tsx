@@ -6,7 +6,7 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import {
   httpSealAdminQueuesLiveQuery,
   type AdminQueueLiveRow,
-} from "@/services/http/admin-realtime-api";
+} from "@/services/repositories/admin-realtime-api";
 
 import {
   createRealtimeClient,

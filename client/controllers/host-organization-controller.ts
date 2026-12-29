@@ -1,12 +1,12 @@
 import {
   httpCreateHostOrganization,
   type CreateHostOrganizationInput,
-} from "@/services/http/organizations-api";
+} from "@/services/repositories/organizations-api";
 import {
   httpGetHostListingSummary,
   httpResubmitHostListing,
   type HostListingSummary,
-} from "@/services/http/organization-listing-api";
+} from "@/services/repositories/organization-listing-api";
 import {
   httpGetHostOrganizationTeam,
   httpInviteHostOrganizationMember,
@@ -16,7 +16,7 @@ import {
   httpUpdateHostOrganizationMemberRole,
   type HostOrganizationTeam,
   type OrganizationMemberRole,
-} from "@/services/http/organization-members-api";
+} from "@/services/repositories/organization-members-api";
 
 export type {
   CreateHostOrganizationInput,

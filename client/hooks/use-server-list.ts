@@ -1,6 +1,6 @@
 "use client";
 
-import type { PaginatedList } from "@/services/http/admin-lists-api";
+import type { PaginatedList } from "@/services/repositories/admin-lists-api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 

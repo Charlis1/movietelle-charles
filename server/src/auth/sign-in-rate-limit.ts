@@ -4,9 +4,16 @@ import {
   randomUUID,
   timingSafeEqual,
 } from "node:crypto";
-import type { PoolClient } from "pg";
-import { pool } from "../db.js";
-import { withTransaction } from "../db/with-transaction.js";
+import {
+  deleteExpiredRateLimitRows,
+  findRateLimitRow,
+  findRateLimitStatusRow,
+  finishRateLimitRow,
+  insertRateLimitRow,
+  reserveRateLimitRow,
+  type RateLimitRow,
+} from "../repositories/auth-rate-limits.js";
+import { runInTransaction } from "../repositories/shared-transaction.js";
 
 export const SIGN_IN_MAX_ATTEMPTS = 3;
 export const SIGN_IN_COOLDOWN_MS = 5 * 60_000;
@@ -54,14 +61,6 @@ export type SignInReservation =
   | { allowed: true; token: string }
   | { allowed: false; retryAfterSeconds: number };
 
-type RateLimitRow = {
-  failed_attempts: number;
-  window_started_at: Date;
-  locked_until: Date | null;
-  in_flight_token: string | null;
-  in_flight_until: Date | null;
-};
-
 function emailHash(email: string): string {
   return createHash("sha256").update(email.trim().toLowerCase()).digest("hex");
 }
@@ -91,50 +90,19 @@ function statusFromRow(row: RateLimitRow | undefined, now: number) {
   };
 }
 
-async function selectRateLimitRow(
-  client: PoolClient,
-  hash: string,
-  lock: boolean,
-): Promise<RateLimitRow | undefined> {
-  const result = await client.query<RateLimitRow>(
-    `SELECT failed_attempts, window_started_at, locked_until,
-            in_flight_token, in_flight_until
-       FROM sign_in_rate_limits
-      WHERE email_hash = $1${lock ? " FOR UPDATE" : ""}`,
-    [hash],
-  );
-  return result.rows[0];
-}
-
 export async function getSignInRateLimitStatus(
   email: string,
 ): Promise<SignInRateLimitStatus> {
-  const result = await pool.query<RateLimitRow>(
-    `SELECT failed_attempts, window_started_at, locked_until,
-            in_flight_token, in_flight_until
-       FROM sign_in_rate_limits
-      WHERE email_hash = $1`,
-    [emailHash(email)],
-  );
-  return statusFromRow(result.rows[0], Date.now());
+  const row = await findRateLimitStatusRow(emailHash(email));
+  return statusFromRow(row, Date.now());
 }
 
 export async function reserveSignIn(email: string): Promise<SignInReservation> {
   const hash = emailHash(email);
-  return withTransaction(async (client) => {
-    await client.query(
-      `DELETE FROM sign_in_rate_limits
-        WHERE updated_at < now() - interval '24 hours'
-          AND (locked_until IS NULL OR locked_until <= now())
-          AND (in_flight_until IS NULL OR in_flight_until <= now())`,
-    );
-    await client.query(
-      `INSERT INTO sign_in_rate_limits (email_hash)
-       VALUES ($1)
-       ON CONFLICT (email_hash) DO NOTHING`,
-      [hash],
-    );
-    const row = await selectRateLimitRow(client, hash, true);
+  return runInTransaction(async (client) => {
+    await deleteExpiredRateLimitRows(client);
+    await insertRateLimitRow(client, hash);
+    const row = await findRateLimitRow(client, hash, true);
     if (!row) {
       throw new Error("Sign-in rate-limit record could not be loaded.");
     }
@@ -166,16 +134,12 @@ export async function reserveSignIn(email: string): Promise<SignInReservation> {
     }
 
     const token = randomUUID();
-    await client.query(
-      `UPDATE sign_in_rate_limits
-          SET failed_attempts = CASE WHEN $2 THEN 0 ELSE failed_attempts END,
-              window_started_at = CASE WHEN $2 THEN now() ELSE window_started_at END,
-              locked_until = NULL,
-              in_flight_token = $3,
-              in_flight_until = now() + ($4 * interval '1 millisecond'),
-              updated_at = now()
-        WHERE email_hash = $1`,
-      [hash, windowExpired, token, RESERVATION_TTL_MS],
+    await reserveRateLimitRow(
+      client,
+      hash,
+      windowExpired,
+      token,
+      RESERVATION_TTL_MS,
     );
     return { allowed: true, token };
   });
@@ -187,8 +151,8 @@ export async function finishSignIn(
   outcome: "failure" | "success" | "neutral",
 ): Promise<SignInRateLimitStatus> {
   const hash = emailHash(email);
-  return withTransaction(async (client) => {
-    const row = await selectRateLimitRow(client, hash, true);
+  return runInTransaction(async (client) => {
+    const row = await findRateLimitRow(client, hash, true);
     if (!row || row.in_flight_token !== token) {
       return statusFromRow(row, Date.now());
     }
@@ -207,23 +171,13 @@ export async function finishSignIn(
         ? new Date(now + SIGN_IN_COOLDOWN_MS)
         : null;
 
-    await client.query(
-      `UPDATE sign_in_rate_limits
-          SET failed_attempts = CASE WHEN $2 = 'success' THEN 0 ELSE $3 END,
-              window_started_at = CASE
-                WHEN $2 = 'success' OR $4 THEN now()
-                ELSE window_started_at
-              END,
-              locked_until = CASE
-                WHEN $2 = 'success' THEN NULL
-                ELSE $5::timestamptz
-              END,
-              in_flight_token = NULL,
-              in_flight_until = NULL,
-              updated_at = now()
-        WHERE email_hash = $1`,
-      [hash, outcome, failures, windowExpired, lockedUntil],
-    );
+    await finishRateLimitRow(client, {
+      hash,
+      outcome,
+      failures,
+      windowExpired,
+      lockedUntil,
+    });
 
     if (outcome === "success") {
       return { lockedUntil: null, attemptsRemaining: SIGN_IN_MAX_ATTEMPTS };

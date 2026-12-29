@@ -1,5 +1,5 @@
-import { pool } from "../db.js";
 import { asRecord } from "../lib/unknown.js";
+import { findHostAndPropertyPayload } from "../repositories/tenancy-properties.js";
 import {
   isPropertyVisibleOnMarketplace,
   isVisibleOnMarketplace,
@@ -9,17 +9,7 @@ export async function assertHostAndPropertyBookable(
   organizationId: string,
   propertyId: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  const row = await pool.query<{
-    org_payload: Record<string, unknown>;
-    property_payload: Record<string, unknown> | null;
-  }>(
-    `SELECT o.payload AS org_payload, p.payload AS property_payload
-     FROM organizations o
-     LEFT JOIN properties p ON p.id = $2 AND p.organization_id = o.id
-     WHERE o.id = $1`,
-    [organizationId, propertyId],
-  );
-  const entry = row.rows[0];
+  const entry = await findHostAndPropertyPayload(organizationId, propertyId);
   if (!entry?.property_payload) {
     return {
       ok: false,

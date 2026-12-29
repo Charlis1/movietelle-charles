@@ -14,7 +14,7 @@ import type {
   BeginBookingInput,
   BookingConfirmPayload,
 } from "@/services/booking/checkout-types";
-import { organizationRequestHeaders } from "@/services/http/organization-headers";
+import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??

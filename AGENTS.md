@@ -22,35 +22,36 @@ Browser (Next.js client)
 
 ## MVC Layering (strict)
 
-Dependencies flow one way: **View → Controller → Model**. No layer imports upward.
+Dependencies flow one way: **View → Controller → Model** (Model contains a **Repository** sublayer for data access). No layer imports upward.
 
-| Layer          | Client                                                                                                                                                            | Server                                                                                                                                                     |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Model**      | `types/domain.ts` (types), `services/contracts.ts` + `services/http/*` (API data access), `services/app-data/*` (client state), `services/selectors.ts` (queries) | `db/*`, `snapshot/*`, and domain services in `booking/`, `tenancy/`, `guest/`, `public/`, `admin/`, `settings/`, `staff/` (SQL + business rules live here) |
-| **Controller** | `controllers/*` (request functions), `hooks/*` (React Query/list hooks), `components/providers/*` (AppDataProvider, live sync, org scope)                         | `routes/*` (thin: parse/validate input → call a service → map result to HTTP status/body), `middleware/*`                                                  |
-| **View**       | `components/**` (except `providers/`), `app/**/page.tsx` composition                                                                                              | — (JSON responses only)                                                                                                                                    |
+| Layer          | Client                                                                                                                                                                   | Server                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Model**      | `types/domain.ts` (types), `services/contracts.ts`, `services/repositories/*` (API data access), `services/app-data/*` (client state), `services/selectors.ts` (queries) | `repositories/*` (SQL/persistence), `db/*`, and domain services in `booking/`, `tenancy/`, `guest/`, `public/`, `admin/`, `settings/`, `staff/` (business rules) |
+| **Controller** | `controllers/*` (request functions), `hooks/*` (React Query/list hooks), `components/providers/*` (AppDataProvider, live sync, org scope)                                | `routes/*` (thin: parse/validate input → call a service → map result to HTTP status/body), `middleware/*`                                                        |
+| **View**       | `components/**` (except `providers/`), `app/**/page.tsx` composition                                                                                                     | — (JSON responses only)                                                                                                                                          |
 
 Rules:
 
 - Views never import the model layer directly: no `@/services/**` or `@/types/**` from `client/components/**` (except `components/providers/**`) or `client/app/**/*.tsx` (enforced by oxlint `no-restricted-imports` in `client/.oxlintrc.json`). Views call controllers (`@/controllers/*`, `@/hooks/*`, hooks/context from providers) and receive data via props/context.
-- Server routes contain no SQL and no business rules: routes cannot import `../db*` persistence primitives (enforced by oxlint `no-restricted-imports` in `server/.oxlintrc.json`). Persistence lives in the model services above, policy helpers with their domain (e.g. role checks in `tenancy/organization-members.ts`, ownership in `tenancy/resource-ownership.ts`). Services return typed result unions; routes map them to status codes and messages.
+- **Repository layer owns data access.** On the server, `repositories/*` owns all SQL, `pool.query`, `client.query`, and `withTransaction`; routes and domain services never import `../db*` or issue SQL (enforced by oxlint `no-restricted-imports` in `server/.oxlintrc.json`). On the client, controllers, hooks, and providers call `services/repositories/*` (never `services/http/*`, enforced by oxlint). Policy helpers stay with their domain (e.g. role checks in `tenancy/organization-members.ts`, ownership in `tenancy/resource-ownership.ts`). Services return typed result unions; routes map them to status codes and messages.
 - Cross-layer calls use the contract boundary (`contracts.ts` ↔ Express routes), never ad hoc fetches from views.
 
 ## Key Directories
 
-| Path                     | Purpose                                                                                             |
-| ------------------------ | --------------------------------------------------------------------------------------------------- |
-| `client/app/`            | App Router pages (Server Components by default)                                                     |
-| `client/components/`     | Client UI views: feature views, `ui/` primitives (no shadcn), layouts; `providers/` are controllers |
-| `client/controllers/`    | Client controllers: request functions views call instead of `services/http/*` directly              |
-| `client/hooks/`          | Controller hooks (React Query, lists, org slug, today)                                              |
-| `client/services/`       | Model: `contracts.ts`, `app-data/`, `http/`, `booking/`, `selectors.ts`                             |
-| `client/types/domain.ts` | Canonical domain types (`AppData`, reservations, registrations)                                     |
-| `server/src/routes/`     | Express routers (guest, public, admin, org/membership, staff, snapshot)                             |
-| `server/src/tenancy/`    | Organization resolution, membership roles, listing status, ownership                                |
-| `server/src/db/`         | Pool, migrations runner, startup `prepare.ts`                                                       |
-| `server/migrations/`     | Numbered SQL schema (`001_*`…`018_*`)                                                               |
-| `server/neon.ts`         | Neon IaC — deploy only from `server/`                                                               |
+| Path                       | Purpose                                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| `client/app/`              | App Router pages (Server Components by default)                                                     |
+| `client/components/`       | Client UI views: feature views, `ui/` primitives (no shadcn), layouts; `providers/` are controllers |
+| `client/controllers/`      | Client controllers: request functions views call instead of `services/repositories/*` directly      |
+| `client/hooks/`            | Controller hooks (React Query, lists, org slug, today)                                              |
+| `client/services/`         | Model: `contracts.ts`, `repositories/` (API data access), `app-data/`, `booking/`, `selectors.ts`   |
+| `client/types/domain.ts`   | Canonical domain types (`AppData`, reservations, registrations)                                     |
+| `server/src/routes/`       | Express routers (guest, public, admin, org/membership, staff, snapshot)                             |
+| `server/src/repositories/` | SQL/persistence repositories called by domain services                                              |
+| `server/src/tenancy/`      | Organization resolution, membership roles, listing status, ownership                                |
+| `server/src/db/`           | Pool, migrations runner, startup `prepare.ts`                                                       |
+| `server/migrations/`       | Numbered SQL schema (`001_*`…`018_*`)                                                               |
+| `server/neon.ts`           | Neon IaC — deploy only from `server/`                                                               |
 
 ## Development Commands
 

@@ -1,5 +1,5 @@
 import { movietelleApi } from "@/services/api";
-import { uploadRegistrationIdDocument } from "@/services/http/id-document-upload";
+import { uploadRegistrationIdDocument } from "@/services/repositories/id-document-upload";
 
 export function verifyGuestBooking(
   input: Parameters<typeof movietelleApi.verifyBooking>[0],

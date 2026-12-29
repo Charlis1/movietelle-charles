@@ -2,12 +2,12 @@ import {
   httpGetMarketplaceHost,
   httpListMarketplaceHosts,
   type MarketplaceHost,
-} from "@/services/http/marketplace-api";
+} from "@/services/repositories/marketplace-api";
 import {
   httpSearchMarketplaceStays,
   type MarketplaceSearchResult,
-} from "@/services/http/marketplace-search-api";
-import { organizationRequestHeaders } from "@/services/http/organization-headers";
+} from "@/services/repositories/marketplace-search-api";
+import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
 
 export type { MarketplaceHost, MarketplaceSearchResult };
 

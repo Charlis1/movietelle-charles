@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { pool } from "../db.js";
+import { findOrganizationBySlug } from "../repositories/tenancy-organizations.js";
 
 export type Organization = {
   id: string;
@@ -38,11 +38,7 @@ export async function resolveOrganizationBySlug(
   if (!slug) {
     return null;
   }
-  const result = await pool.query<{ id: string; slug: string }>(
-    `SELECT id, slug FROM organizations WHERE slug = $1`,
-    [slug],
-  );
-  return result.rows[0] ?? null;
+  return findOrganizationBySlug(slug);
 }
 
 type OrganizationMiddlewareOptions = {

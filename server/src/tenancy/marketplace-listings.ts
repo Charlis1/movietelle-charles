@@ -1,5 +1,14 @@
-import { pool } from "../db.js";
 import { asRecord } from "../lib/unknown.js";
+import {
+  findOrganizationListingsByStatus,
+  findPropertyListingsByStatus,
+  updateOrganizationListingPayload,
+} from "../repositories/tenancy-listings.js";
+import {
+  findRoomTypesByProperty,
+  findRoomsByProperty,
+  updatePendingPropertyListingPayload,
+} from "../repositories/tenancy-properties.js";
 import {
   listingStatusFromPayload,
   propertyListingStatusFromPayload,
@@ -7,6 +16,32 @@ import {
   type PropertyListingStatus,
 } from "./listing-status.js";
 import { assessPropertyPublicationReadiness } from "./property-publication-readiness.js";
+
+export function parseListingStatusFilter(value: unknown): ListingStatus {
+  const statusParam = String(value ?? "pending").toLowerCase();
+  return statusParam === "approved" ||
+    statusParam === "rejected" ||
+    statusParam === "pending"
+    ? statusParam
+    : "pending";
+}
+
+export function parseListingReviewInput(body: Record<string, unknown>): {
+  listingStatus: "approved" | "rejected";
+  reviewNote: string;
+} | null {
+  const nextStatus = body.listingStatus;
+  if (nextStatus !== "approved" && nextStatus !== "rejected") {
+    return null;
+  }
+  return {
+    listingStatus: nextStatus,
+    reviewNote:
+      typeof body.listingReviewNote === "string"
+        ? body.listingReviewNote.trim().slice(0, 500)
+        : "",
+  };
+}
 
 export type OrganizationListingView = {
   organizationId: string;
@@ -20,25 +55,9 @@ export type OrganizationListingView = {
 export async function listOrganizationListings(
   statusFilter: ListingStatus,
 ): Promise<OrganizationListingView[]> {
-  const result = await pool.query<{
-    id: string;
-    slug: string;
-    payload: Record<string, unknown>;
-    created_hint: string | null;
-  }>(
-    `SELECT o.id, o.slug, o.payload, m.created_at::text AS created_hint
-     FROM organizations o
-     LEFT JOIN LATERAL (
-       SELECT MIN(created_at) AS created_at
-       FROM organization_members
-       WHERE organization_id = o.id
-     ) m ON true
-     WHERE o.payload->>'listingStatus' = $1
-     ORDER BY m.created_at NULLS LAST, o.slug`,
-    [statusFilter],
-  );
+  const rows = await findOrganizationListingsByStatus(statusFilter);
 
-  return result.rows.map((row) => {
+  return rows.map((row) => {
     const payload = asRecord(row.payload);
     return {
       organizationId: row.id,
@@ -66,14 +85,10 @@ export async function updateOrganizationListingStatus(input: {
     listingReviewNote:
       input.listingStatus === "rejected" ? input.reviewNote : "",
   };
-  const updated = await pool.query<{ slug: string; payload: unknown }>(
-    `UPDATE organizations
-     SET payload = payload || $2::jsonb
-     WHERE id = $1
-     RETURNING slug, payload`,
-    [input.organizationId, JSON.stringify(patch)],
+  const row = await updateOrganizationListingPayload(
+    input.organizationId,
+    JSON.stringify(patch),
   );
-  const row = updated.rows[0];
   if (!row) {
     return null;
   }
@@ -84,41 +99,16 @@ export async function updateOrganizationListingStatus(input: {
 }
 
 export async function listPropertyListings(statusFilter: ListingStatus) {
-  const result = await pool.query<{
-    property_id: string;
-    property_payload: Record<string, unknown>;
-    organization_id: string;
-    org_slug: string;
-    org_payload: Record<string, unknown>;
-    submitted_at: string | null;
-  }>(
-    `SELECT p.id AS property_id,
-            p.payload AS property_payload,
-            o.id AS organization_id,
-            o.slug AS org_slug,
-            o.payload AS org_payload,
-            p.payload->>'listingSubmittedAt' AS submitted_at
-     FROM properties p
-     JOIN organizations o ON o.id = p.organization_id
-     WHERE p.payload->>'listingStatus' = $1
-     ORDER BY p.payload->>'listingSubmittedAt' NULLS LAST, p.id`,
-    [statusFilter],
-  );
+  const rows = await findPropertyListingsByStatus(statusFilter);
 
   return Promise.all(
-    result.rows.map(async (row) => {
+    rows.map(async (row) => {
       const propertyPayload = asRecord(row.property_payload);
       const orgPayload = asRecord(row.org_payload);
       const propertyId = row.property_id;
       const [roomTypes, rooms] = await Promise.all([
-        pool.query<{ id: string; payload: Record<string, unknown> }>(
-          `SELECT id, payload FROM room_types WHERE property_id = $1`,
-          [propertyId],
-        ),
-        pool.query<{ id: string; payload: Record<string, unknown> }>(
-          `SELECT id, payload FROM rooms WHERE property_id = $1`,
-          [propertyId],
-        ),
+        findRoomTypesByProperty(propertyId),
+        findRoomsByProperty(propertyId),
       ]);
       const readiness = assessPropertyPublicationReadiness({
         property: { ...propertyPayload, id: propertyId },
@@ -159,8 +149,8 @@ export async function listPropertyListings(statusFilter: ListingStatus) {
         submittedAt: row.submitted_at,
         readiness,
         inventory: {
-          roomTypeCount: roomTypes.rowCount ?? 0,
-          roomCount: rooms.rowCount ?? 0,
+          roomTypeCount: roomTypes.count,
+          roomCount: rooms.count,
         },
       };
     }),
@@ -178,15 +168,10 @@ export async function updatePropertyListingStatus(input: {
     listingReviewNote:
       input.listingStatus === "rejected" ? input.reviewNote : "",
   };
-  const updated = await pool.query<{ payload: unknown }>(
-    `UPDATE properties
-     SET payload = payload || $2::jsonb
-     WHERE id = $1
-       AND payload->>'listingStatus' = 'pending'
-     RETURNING payload`,
-    [input.propertyId, JSON.stringify(patch)],
+  const row = await updatePendingPropertyListingPayload(
+    input.propertyId,
+    JSON.stringify(patch),
   );
-  const row = updated.rows[0];
   if (!row) {
     return null;
   }

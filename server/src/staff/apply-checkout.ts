@@ -1,6 +1,5 @@
-import { syncReservationStayLock } from "../booking/room-stay-locks.js";
-import { withTransaction } from "../db/with-transaction.js";
-import type { StaffReservationRow } from "./reservation-query.js";
+import { completeReservationCheckout } from "../repositories/shared-reservation-checkout.js";
+import type { StaffReservationRow } from "../repositories/staff-reservations.js";
 
 export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
   reservation: Record<string, unknown>;
@@ -27,33 +26,14 @@ export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
     readinessNote: "Awaiting housekeeping after guest departure",
   };
 
-  await withTransaction(async (client) => {
-    await syncReservationStayLock(client, {
-      reservationId: row.reservation_id,
-      roomId: row.room_id,
-      checkIn: String(row.reservation_payload.checkIn ?? ""),
-      checkOut: String(row.reservation_payload.checkOut ?? ""),
-      active: false,
-    });
-    const updated = await client.query(
-      `UPDATE reservations
-       SET operational_status = $1, payload = $2::jsonb
-       WHERE id = $3 AND operational_status = $4
-       RETURNING id`,
-      [
-        "checked_out",
-        JSON.stringify(reservation),
-        row.reservation_id,
-        row.operational_status,
-      ],
-    );
-    if (updated.rowCount === 0) {
-      throw new Error("RESERVATION_TRANSITION_CONFLICT");
-    }
-    await client.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
-      JSON.stringify(roomPayload),
-      row.room_id,
-    ]);
+  await completeReservationCheckout({
+    reservationId: row.reservation_id,
+    roomId: row.room_id,
+    expectedOperationalStatus: row.operational_status,
+    checkIn: String(row.reservation_payload.checkIn ?? ""),
+    checkOut: String(row.reservation_payload.checkOut ?? ""),
+    reservation,
+    roomPayload,
   });
 
   return { reservation, checkOut };

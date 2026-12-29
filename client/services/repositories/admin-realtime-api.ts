@@ -1,5 +1,5 @@
 import type { SealedLiveQuery } from "@neon/realtime/client";
-import { adminApiFetch } from "@/services/http/admin-fetch";
+import { adminApiFetch } from "@/services/repositories/admin-fetch";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??

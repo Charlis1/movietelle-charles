@@ -12,6 +12,14 @@
     "node"
   ],
   "ignorePatterns": ["**/node_modules/**", ".next/**", "next-env.d.ts"],
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": ["@/services/http/**"]
+      }
+    ]
+  },
   "overrides": [
     {
       "files": ["components/**/*.{ts,tsx}", "app/**/*.tsx"],

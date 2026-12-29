@@ -1,5 +1,11 @@
-import { pool } from "../db.js";
 import { asRecord } from "../lib/unknown.js";
+import { findOrganizationPayloadById } from "../repositories/tenancy-organizations.js";
+import {
+  findPropertyByIdAndOrganization,
+  findRoomTypesByProperty,
+  findRoomsByProperty,
+  updatePendingPropertyPayload,
+} from "../repositories/tenancy-properties.js";
 import {
   isPropertyVisibleOnMarketplace,
   isVisibleOnMarketplace,
@@ -22,33 +28,20 @@ export async function loadPropertyListingContext(
   organizationId: string,
   propertyId: string,
 ): Promise<PropertyListingContext | null> {
-  const propertyRow = await pool.query<{
-    id: string;
-    payload: Record<string, unknown>;
-  }>(
-    `SELECT id, payload FROM properties WHERE id = $1 AND organization_id = $2`,
-    [propertyId, organizationId],
+  const property = await findPropertyByIdAndOrganization(
+    propertyId,
+    organizationId,
   );
-  const property = propertyRow.rows[0];
   if (!property) {
     return null;
   }
 
-  const orgRow = await pool.query<{ payload: Record<string, unknown> }>(
-    `SELECT payload FROM organizations WHERE id = $1`,
-    [organizationId],
-  );
-  const orgPayload = asRecord(orgRow.rows[0]?.payload);
+  const orgRow = await findOrganizationPayloadById(organizationId);
+  const orgPayload = asRecord(orgRow?.payload);
 
   const [roomTypes, rooms] = await Promise.all([
-    pool.query<{ id: string; payload: Record<string, unknown> }>(
-      `SELECT id, payload FROM room_types WHERE property_id = $1`,
-      [propertyId],
-    ),
-    pool.query<{ id: string; payload: Record<string, unknown> }>(
-      `SELECT id, payload FROM rooms WHERE property_id = $1`,
-      [propertyId],
-    ),
+    findRoomTypesByProperty(propertyId),
+    findRoomsByProperty(propertyId),
   ]);
 
   const propertyPayload = { ...property.payload, id: property.id };
@@ -80,8 +73,8 @@ export async function loadPropertyListingContext(
     hostMarketplaceListed: isVisibleOnMarketplace(orgPayload),
     readiness,
     inventory: {
-      roomTypeCount: roomTypes.rowCount ?? 0,
-      roomCount: rooms.rowCount ?? 0,
+      roomTypeCount: roomTypes.count,
+      roomCount: rooms.count,
     },
   };
 }
@@ -93,23 +86,17 @@ async function markPropertyPending(input: {
   listingStatus: PropertyListingStatus;
   marketplaceListed: boolean;
 }> {
-  const updated = await pool.query<{ payload: unknown }>(
-    `UPDATE properties
-     SET payload = payload || $3::jsonb
-     WHERE id = $1 AND organization_id = $2
-     RETURNING payload`,
-    [
-      input.propertyId,
-      input.organizationId,
-      JSON.stringify({
-        listingStatus: "pending",
-        listed: false,
-        listingReviewNote: "",
-        listingSubmittedAt: new Date().toISOString(),
-      }),
-    ],
+  const updated = await updatePendingPropertyPayload(
+    input.propertyId,
+    input.organizationId,
+    JSON.stringify({
+      listingStatus: "pending",
+      listed: false,
+      listingReviewNote: "",
+      listingSubmittedAt: new Date().toISOString(),
+    }),
   );
-  const payload = asRecord(updated.rows[0]?.payload);
+  const payload = asRecord(updated?.payload);
   return {
     listingStatus: propertyListingStatusFromPayload(payload),
     marketplaceListed: isPropertyVisibleOnMarketplace(payload),

@@ -1,18 +1,18 @@
 import { isReservationExpired } from "../guest/booking-errors.js";
-import { withTransaction } from "../db/with-transaction.js";
+import { loadPropertyPayload } from "../repositories/staff-properties.js";
+import {
+  loadStaffReservation,
+  ReservationTransitionConflict,
+  saveConfirmArrival,
+  saveReservationAndRegistration,
+  type StaffReservationRow,
+} from "../repositories/staff-reservations.js";
 import {
   createRegistrationDownloadUrl,
   isRegistrationDocumentKeyForToken,
 } from "../storage.js";
-import {
-  evaluateAccessEligibility,
-  loadPropertyPayload,
-} from "./access-eligibility.js";
+import { evaluateAccessEligibility } from "./access-eligibility.js";
 import { applyStaffCheckout } from "./apply-checkout.js";
-import {
-  loadStaffReservation,
-  type StaffReservationRow,
-} from "./reservation-query.js";
 
 export type TransitionResult<T> =
   | { ok: true; data: T }
@@ -62,51 +62,21 @@ function registrationStatus(row: StaffReservationRow): string {
     : (row.registration_status ?? "not_started");
 }
 
-class ReservationTransitionConflict extends Error {}
-
-async function saveReservationAndRegistration(input: {
+async function persistTransition(input: {
   row: StaffReservationRow;
   reservation: Record<string, unknown>;
   operationalStatus: string;
   registration?: Record<string, unknown> | null;
   registrationStatus?: string;
 }) {
-  await withTransaction(async (client) => {
-    // Optimistic guard: only apply the transition if the row is still in the
-    // state this request loaded. Concurrent desk actions otherwise overwrite
-    // each other.
-    const updated = await client.query(
-      `UPDATE reservations
-       SET operational_status = $1, payload = $2::jsonb
-       WHERE id = $3 AND operational_status = $4
-       RETURNING id`,
-      [
-        input.operationalStatus,
-        JSON.stringify(input.reservation),
-        input.row.reservation_id,
-        input.row.operational_status,
-      ],
-    );
-    if (updated.rowCount === 0) {
-      throw new ReservationTransitionConflict();
-    }
-    if (input.registration && input.row.registration_id) {
-      const registration = await client.query(
-        `UPDATE registrations
-         SET status = $1, payload = $2::jsonb, updated_at = now()
-         WHERE id = $3 AND status = $4
-         RETURNING id`,
-        [
-          input.registrationStatus ?? "submitted",
-          JSON.stringify(input.registration),
-          input.row.registration_id,
-          input.row.registration_status ?? registrationStatus(input.row),
-        ],
-      );
-      if (registration.rowCount === 0) {
-        throw new ReservationTransitionConflict();
-      }
-    }
+  await saveReservationAndRegistration({
+    row: input.row,
+    reservation: input.reservation,
+    operationalStatus: input.operationalStatus,
+    registration: input.registration,
+    registrationStatusToSet: input.registrationStatus ?? "submitted",
+    expectedRegistrationStatus:
+      input.row.registration_status ?? registrationStatus(input.row),
   });
 }
 
@@ -141,7 +111,7 @@ export async function markUnderReview(
         }
       : null;
 
-    await saveReservationAndRegistration({
+    await persistTransition({
       row,
       reservation,
       operationalStatus: "under_review",
@@ -191,7 +161,7 @@ export async function approveIdentification(
         }
       : null;
 
-    await saveReservationAndRegistration({
+    await persistTransition({
       row,
       reservation,
       operationalStatus: "under_review",
@@ -265,7 +235,7 @@ export async function releaseAccess(
       accessReleasedAt: releasedAt,
     };
 
-    await saveReservationAndRegistration({
+    await persistTransition({
       row,
       reservation,
       operationalStatus: "ready_for_arrival",
@@ -326,7 +296,7 @@ export async function rejectIdentity(
         }
       : null;
 
-    await saveReservationAndRegistration({
+    await persistTransition({
       row,
       reservation,
       operationalStatus: "in_progress",
@@ -386,26 +356,11 @@ export async function confirmArrival(
       notes: "Arrival confirmed from the operations queue.",
     };
 
-    await withTransaction(async (client) => {
-      const updated = await client.query(
-        `UPDATE reservations
-         SET operational_status = $1, payload = $2::jsonb
-         WHERE id = $3 AND operational_status = $4
-         RETURNING id`,
-        [
-          "checked_in",
-          JSON.stringify(reservation),
-          row.reservation_id,
-          row.operational_status,
-        ],
-      );
-      if (updated.rowCount === 0) {
-        throw new ReservationTransitionConflict();
-      }
-      await client.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
-        JSON.stringify(roomPayload),
-        row.room_id,
-      ]);
+    await saveConfirmArrival({
+      row,
+      operationalStatus: "checked_in",
+      reservation,
+      roomPayload,
     });
 
     return { ok: true, data: { reservation, checkIn } };

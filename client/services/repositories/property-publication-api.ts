@@ -1,5 +1,5 @@
 import { throwApiError } from "@/lib/api-error";
-import { adminApiFetch } from "@/services/http/admin-fetch";
+import { adminApiFetch } from "@/services/repositories/admin-fetch";
 import type { PropertyListingStatus } from "@/types/domain";
 
 const API_BASE =

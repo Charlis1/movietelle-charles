@@ -1,4 +1,4 @@
-import { organizationRequestHeaders } from "@/services/http/organization-headers";
+import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 

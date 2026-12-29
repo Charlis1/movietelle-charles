@@ -1,7 +1,7 @@
 "use client";
 
 import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
-import { setOrganizationSlugOverride } from "@/services/http/organization-headers";
+import { setOrganizationSlugOverride } from "@/services/repositories/organization-headers";
 import {
   createContext,
   useContext,

@@ -1,5 +1,9 @@
-import { syncReservationStayLock } from "../booking/room-stay-locks.js";
-import { withTransaction } from "../db/with-transaction.js";
+import { completeReservationCheckout } from "../repositories/shared-reservation-checkout.js";
+import {
+  loadCheckInRow,
+  type CheckInRow,
+} from "../repositories/guest-check-in.js";
+import { saveSubmittedRegistration } from "../repositories/guest-registrations.js";
 import { insertHostReview } from "../public/host-reviews.js";
 import { propertyForGuest } from "../public/property-access.js";
 import {
@@ -12,7 +16,6 @@ import {
   normalizeToken,
   type BookingErrorCode,
 } from "./booking-errors.js";
-import { loadCheckInRow, type CheckInRow } from "./check-in-query.js";
 import { parseRegistrationInput } from "./registration-input.js";
 
 export type ServiceResult<T> =
@@ -214,51 +217,24 @@ export async function submitRegistration(
       operationalStatus: "submitted",
     };
 
-    await withTransaction(async (client) => {
-      await client.query(
-        `INSERT INTO registrations (
-         id, reservation_id, token, status, payload, submitted_at, updated_at
-       ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::timestamptz, $7::timestamptz)
-       ON CONFLICT (reservation_id) DO UPDATE SET
-         token = EXCLUDED.token,
-         status = EXCLUDED.status,
-         payload = EXCLUDED.payload,
-         submitted_at = EXCLUDED.submitted_at,
-         updated_at = EXCLUDED.updated_at`,
-        [
-          registrationId,
-          row.reservation_id,
-          token,
-          "submitted",
-          JSON.stringify(confirmed),
-          submittedAt,
-          submittedAt,
-        ],
-      );
-      await client.query(
-        `UPDATE reservations
-       SET operational_status = $1, payload = $2::jsonb
-       WHERE id = $3`,
-        ["submitted", JSON.stringify(updatedReservation), row.reservation_id],
-      );
-      await client.query(
-        `UPDATE guests
-       SET payload = payload || $1::jsonb
-       WHERE id = (SELECT guest_id FROM reservations WHERE id = $2)
-         AND organization_id = $3`,
-        [
-          JSON.stringify({
-            fullName: input.primaryGuest.fullName,
-            email: input.primaryGuest.email,
-            phone: input.primaryGuest.phone,
-            address: input.primaryGuest.address,
-            city: input.primaryGuest.city,
-            country: input.primaryGuest.country,
-          }),
-          row.reservation_id,
-          row.organization_id,
-        ],
-      );
+    await saveSubmittedRegistration({
+      registrationId,
+      reservationId: row.reservation_id,
+      token,
+      registrationStatus: "submitted",
+      registration: confirmed,
+      submittedAt,
+      reservationStatus: "submitted",
+      reservation: updatedReservation,
+      guestFields: {
+        fullName: input.primaryGuest.fullName,
+        email: input.primaryGuest.email,
+        phone: input.primaryGuest.phone,
+        address: input.primaryGuest.address,
+        city: input.primaryGuest.city,
+        country: input.primaryGuest.country,
+      },
+      organizationId: row.organization_id,
     });
 
     return { ok: true, data: confirmed };
@@ -390,33 +366,14 @@ export async function completeGuestCheckout(
       readinessNote: "Awaiting housekeeping after guest departure",
     };
 
-    await withTransaction(async (client) => {
-      await syncReservationStayLock(client, {
-        reservationId: row.reservation_id,
-        roomId: row.room_id,
-        checkIn: String(row.reservation_payload.checkIn ?? ""),
-        checkOut: String(row.reservation_payload.checkOut ?? ""),
-        active: false,
-      });
-      const updated = await client.query(
-        `UPDATE reservations
-       SET operational_status = $1, payload = $2::jsonb
-       WHERE id = $3 AND operational_status = $4
-       RETURNING id`,
-        [
-          "checked_out",
-          JSON.stringify(updatedReservation),
-          row.reservation_id,
-          "checked_in",
-        ],
-      );
-      if (updated.rowCount === 0) {
-        throw new Error("RESERVATION_TRANSITION_CONFLICT");
-      }
-      await client.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
-        JSON.stringify(roomPayload),
-        row.room_id,
-      ]);
+    await completeReservationCheckout({
+      reservationId: row.reservation_id,
+      roomId: row.room_id,
+      expectedOperationalStatus: "checked_in",
+      checkIn: String(row.reservation_payload.checkIn ?? ""),
+      checkOut: String(row.reservation_payload.checkOut ?? ""),
+      reservation: updatedReservation,
+      roomPayload,
     });
 
     if (

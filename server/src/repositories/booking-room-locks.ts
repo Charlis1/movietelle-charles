@@ -1,5 +1,9 @@
 import type { PoolClient } from "pg";
-import { bookingId } from "./records.js";
+import { withTransaction } from "../db/with-transaction.js";
+import { bookingId } from "../booking/records.js";
+
+/** Serialize sweeps across API instances (booking flows use row-level updates). */
+const HOLD_SWEEP_ADVISORY_LOCK_KEY = 714_932_111;
 
 export function isExclusionViolation(error: unknown): boolean {
   return (
@@ -221,4 +225,17 @@ export async function syncReservationStayLock(
     }
     throw error;
   }
+}
+
+export async function runHoldExpirySweep(): Promise<string[]> {
+  return withTransaction(async (client) => {
+    const lock = await client.query<{ acquired: boolean }>(
+      `SELECT pg_try_advisory_xact_lock($1) AS acquired`,
+      [HOLD_SWEEP_ADVISORY_LOCK_KEY],
+    );
+    if (!lock.rows[0]?.acquired) {
+      return [];
+    }
+    return expireStaleHoldLocks(client);
+  });
 }

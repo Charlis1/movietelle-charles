@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { pool } from "../db.js";
-import { withTransaction } from "../db/with-transaction.js";
+import {
+  insertOrganizationWithSettingsAndOwner,
+  organizationSlugExists,
+} from "../repositories/tenancy-organizations.js";
 import { defaultWorkspaceSettings } from "../settings/workspace-defaults.js";
 import type { ListingStatus } from "./listing-status.js";
 import {
@@ -36,11 +38,8 @@ export async function createOrganization(input: {
     return { kind: "invalid_name" };
   }
 
-  const existing = await pool.query(
-    "SELECT 1 FROM organizations WHERE slug = $1",
-    [slug],
-  );
-  if (existing.rowCount) {
+  const existing = await organizationSlugExists(slug);
+  if (existing) {
     return { kind: "slug_taken" };
   }
 
@@ -69,22 +68,12 @@ export async function createOrganization(input: {
   };
 
   try {
-    await withTransaction(async (client) => {
-      await client.query(
-        `INSERT INTO organizations (id, slug, payload) VALUES ($1, $2, $3::jsonb)`,
-        [id, slug, JSON.stringify(organizationPayload)],
-      );
-      await client.query(
-        `INSERT INTO app_settings (id, payload) VALUES ($1, $2::jsonb)`,
-        [id, JSON.stringify(settings)],
-      );
-      if (input.creatorUserId) {
-        await client.query(
-          `INSERT INTO organization_members (user_id, organization_id, role)
-           VALUES ($1, $2, 'owner')`,
-          [input.creatorUserId, id],
-        );
-      }
+    await insertOrganizationWithSettingsAndOwner({
+      id,
+      slug,
+      organizationPayloadJson: JSON.stringify(organizationPayload),
+      settingsJson: JSON.stringify(settings),
+      creatorUserId: input.creatorUserId,
     });
   } catch (error) {
     // Another request can take the slug between the check and the insert.

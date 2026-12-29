@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import {
   organizationSlug,
   subscribeOrganizationSlug,
-} from "@/services/http/organization-headers";
+} from "@/services/repositories/organization-headers";
 
 /**
  * Reactive subscription to the active X-Organization-Slug value.

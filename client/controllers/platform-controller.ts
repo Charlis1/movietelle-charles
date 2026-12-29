@@ -6,7 +6,7 @@ import {
   httpReviewMarketplacePropertyListing,
   type MarketplaceListingReview,
   type MarketplacePropertyListingReview,
-} from "@/services/http/platform-marketplace-api";
+} from "@/services/repositories/platform-marketplace-api";
 
 export type { MarketplaceListingReview, MarketplacePropertyListingReview };
 

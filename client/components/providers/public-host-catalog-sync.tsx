@@ -3,7 +3,7 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { hostSlugFromPathname } from "@/lib/public-site-path";
-import { organizationSlug } from "@/services/http/organization-headers";
+import { organizationSlug } from "@/services/repositories/organization-headers";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 

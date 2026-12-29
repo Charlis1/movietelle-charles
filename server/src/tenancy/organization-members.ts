@@ -1,6 +1,24 @@
 import { randomUUID } from "node:crypto";
-import { pool } from "../db.js";
 import { asRecord } from "../lib/unknown.js";
+import {
+  deleteOrganizationMemberInvite as deleteInviteRecord,
+  findOrganizationInvites,
+  insertOrganizationMemberInvite,
+} from "../repositories/tenancy-member-invites.js";
+import {
+  countOrganizationOwners,
+  deleteOrganizationMember,
+  findOrganizationMembersWithProfiles,
+  findUserMembershipRows,
+  organizationMemberExistsByEmail,
+  updateOrganizationMemberRole,
+} from "../repositories/tenancy-organization-members.js";
+import {
+  findAppSettingsPayloadById,
+  findOrganizationPayloadById,
+  updateOrganizationPayload,
+  upsertAppSettingsPayload,
+} from "../repositories/tenancy-organizations.js";
 import {
   isOrganizationMemberRole,
   normalizeInviteEmail,
@@ -58,16 +76,6 @@ export function canManageMember(
   return actorRole === "owner" || actorRole === "admin";
 }
 
-async function countOwners(organizationId: string): Promise<number> {
-  const result = await pool.query<{ count: string }>(
-    `SELECT count(*)::text AS count
-     FROM organization_members
-     WHERE organization_id = $1 AND role = 'owner'`,
-    [organizationId],
-  );
-  return Number(result.rows[0]?.count ?? 0);
-}
-
 export type UpdateHostProfileResult =
   | { kind: "updated"; slug: string; name: string; tagline: string }
   | { kind: "not_found" }
@@ -78,11 +86,8 @@ export async function updateHostProfile(
   organizationId: string,
   body: Record<string, unknown>,
 ): Promise<UpdateHostProfileResult> {
-  const row = await pool.query<{ payload: unknown }>(
-    `SELECT payload FROM organizations WHERE id = $1`,
-    [organizationId],
-  );
-  if (!row.rows[0]) {
+  const row = await findOrganizationPayloadById(organizationId);
+  if (!row) {
     return { kind: "not_found" };
   }
 
@@ -102,14 +107,10 @@ export async function updateHostProfile(
     return { kind: "empty_patch" };
   }
 
-  const updated = await pool.query<{ slug: string; payload: unknown }>(
-    `UPDATE organizations
-     SET payload = payload || $2::jsonb
-     WHERE id = $1
-     RETURNING slug, payload`,
-    [organizationId, JSON.stringify(patch)],
-  );
-  const organization = updated.rows[0]!;
+  const organization = (await updateOrganizationPayload(
+    organizationId,
+    JSON.stringify(patch),
+  ))!;
   const payload = asRecord(organization.payload);
   const name =
     typeof payload.name === "string" && payload.name.trim()
@@ -119,18 +120,11 @@ export async function updateHostProfile(
     typeof payload.tagline === "string" ? payload.tagline.trim() : "";
 
   if (typeof patch.name === "string") {
-    const settingsRow = await pool.query<{ payload: unknown }>(
-      `SELECT payload FROM app_settings WHERE id = $1`,
-      [organizationId],
-    );
-    const settingsPayload = asRecord(settingsRow.rows[0]?.payload);
-    await pool.query(
-      `INSERT INTO app_settings (id, payload) VALUES ($1, $2::jsonb)
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
-      [
-        organizationId,
-        JSON.stringify({ ...settingsPayload, propertyName: patch.name }),
-      ],
+    const settingsRow = await findAppSettingsPayloadById(organizationId);
+    const settingsPayload = asRecord(settingsRow?.payload);
+    await upsertAppSettingsPayload(
+      organizationId,
+      JSON.stringify({ ...settingsPayload, propertyName: patch.name }),
     );
   }
 
@@ -141,41 +135,11 @@ export async function listOrganizationMembers(organizationId: string): Promise<{
   members: OrganizationMemberView[];
   pendingInvites: PendingInviteView[];
 }> {
-  const membersResult = await pool.query<{
-    user_id: string;
-    role: OrganizationMemberRole;
-    member_email: string | null;
-    created_at: Date;
-    staff_payload: unknown;
-  }>(
-    `SELECT m.user_id, m.role, m.member_email, m.created_at, sp.payload AS staff_payload
-     FROM organization_members m
-     LEFT JOIN staff_profiles sp ON sp.user_id = m.user_id
-     WHERE m.organization_id = $1
-     ORDER BY
-       CASE m.role
-         WHEN 'owner' THEN 0
-         WHEN 'admin' THEN 1
-         ELSE 2
-       END,
-       m.created_at`,
-    [organizationId],
-  );
+  const membersResult =
+    await findOrganizationMembersWithProfiles(organizationId);
+  const invitesResult = await findOrganizationInvites(organizationId);
 
-  const invitesResult = await pool.query<{
-    id: string;
-    email: string;
-    role: OrganizationMemberRole;
-    created_at: Date;
-  }>(
-    `SELECT id, email, role, created_at
-     FROM organization_member_invites
-     WHERE organization_id = $1
-     ORDER BY created_at`,
-    [organizationId],
-  );
-
-  const members = membersResult.rows.map((row) => ({
+  const members = membersResult.map((row) => ({
     userId: row.user_id,
     role: row.role,
     email: row.member_email?.trim() || null,
@@ -183,7 +147,7 @@ export async function listOrganizationMembers(organizationId: string): Promise<{
     joinedAt: row.created_at.toISOString(),
   }));
 
-  const pendingInvites = invitesResult.rows.map((row) => ({
+  const pendingInvites = invitesResult.map((row) => ({
     id: row.id,
     email: row.email,
     role: row.role,
@@ -222,37 +186,23 @@ export async function inviteOrganizationMember(input: {
     return { kind: "forbidden_role" };
   }
 
-  const existingMember = await pool.query(
-    `SELECT 1
-     FROM organization_members m
-     WHERE m.organization_id = $1
-       AND (
-         lower(m.member_email) = $2
-         OR m.user_id IN (
-           SELECT user_id FROM staff_profiles
-           WHERE lower(payload->>'email') = $2
-         )
-       )`,
-    [input.organizationId, email],
+  const existingMember = await organizationMemberExistsByEmail(
+    input.organizationId,
+    email,
   );
-  if (existingMember.rowCount) {
+  if (existingMember) {
     return { kind: "already_member" };
   }
 
   const inviteId = `ominv_${randomUUID()}`;
   try {
-    await pool.query(
-      `INSERT INTO organization_member_invites
-       (id, organization_id, email, role, created_by_user_id)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [
-        inviteId,
-        input.organizationId,
-        email,
-        input.roleRaw,
-        input.createdByUserId,
-      ],
-    );
+    await insertOrganizationMemberInvite({
+      id: inviteId,
+      organizationId: input.organizationId,
+      email,
+      role: input.roleRaw,
+      createdByUserId: input.createdByUserId,
+    });
   } catch (error) {
     const code =
       error && typeof error === "object" && "code" in error
@@ -303,16 +253,16 @@ export async function changeOrganizationMemberRole(input: {
   }
 
   if (currentRole === "owner" && input.roleRaw !== "owner") {
-    const owners = await countOwners(input.organizationId);
+    const owners = await countOrganizationOwners(input.organizationId);
     if (owners <= 1) {
       return { kind: "last_owner" };
     }
   }
 
-  await pool.query(
-    `UPDATE organization_members SET role = $3
-     WHERE user_id = $1 AND organization_id = $2`,
-    [input.targetUserId, input.organizationId, input.roleRaw],
+  await updateOrganizationMemberRole(
+    input.targetUserId,
+    input.organizationId,
+    input.roleRaw,
   );
 
   return { kind: "updated", userId: input.targetUserId, role: input.roleRaw };
@@ -347,17 +297,13 @@ export async function removeOrganizationMember(input: {
   }
 
   if (currentRole === "owner") {
-    const owners = await countOwners(input.organizationId);
+    const owners = await countOrganizationOwners(input.organizationId);
     if (owners <= 1) {
       return { kind: "last_owner" };
     }
   }
 
-  await pool.query(
-    `DELETE FROM organization_members
-     WHERE user_id = $1 AND organization_id = $2`,
-    [input.targetUserId, input.organizationId],
-  );
+  await deleteOrganizationMember(input.targetUserId, input.organizationId);
 
   return { kind: "removed" };
 }
@@ -366,12 +312,7 @@ export async function deleteOrganizationMemberInvite(input: {
   organizationId: string;
   inviteId: string;
 }): Promise<boolean> {
-  const result = await pool.query(
-    `DELETE FROM organization_member_invites
-     WHERE id = $1 AND organization_id = $2`,
-    [input.inviteId, input.organizationId],
-  );
-  return (result.rowCount ?? 0) > 0;
+  return deleteInviteRecord(input);
 }
 
 export type UserMembershipView = {
@@ -384,21 +325,9 @@ export type UserMembershipView = {
 export async function listUserMemberships(
   userId: string,
 ): Promise<UserMembershipView[]> {
-  const result = await pool.query<{
-    organization_id: string;
-    slug: string;
-    role: string;
-    payload: { name?: string };
-  }>(
-    `SELECT m.organization_id, m.role, o.slug, o.payload
-     FROM organization_members m
-     JOIN organizations o ON o.id = m.organization_id
-     WHERE m.user_id = $1
-     ORDER BY o.slug`,
-    [userId],
-  );
+  const rows = await findUserMembershipRows(userId);
 
-  return result.rows.map((row) => ({
+  return rows.map((row) => ({
     organizationId: row.organization_id,
     slug: row.slug,
     role: row.role,

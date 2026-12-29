@@ -1,7 +1,7 @@
 import {
   httpCreateRoomBlock,
   httpRemoveRoomBlock,
-} from "@/services/http/admin-resources-api";
+} from "@/services/repositories/admin-resources-api";
 import type { RoomBlock } from "@/types/domain";
 
 export function createRoomBlock(block: Omit<RoomBlock, "id">) {

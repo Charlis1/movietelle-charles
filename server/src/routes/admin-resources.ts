@@ -10,7 +10,7 @@ import {
   upsertRoomTypeRow,
   upsertSettingsRow,
   upsertTaskRow,
-} from "../admin/resource-store.js";
+} from "../repositories/admin-resources.js";
 import { todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { paymentSummary } from "../admin/payment-summary.js";

@@ -1,5 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
-import { pool } from "../db.js";
+import {
+  findOrganizationMemberRole,
+  upsertOrganizationMember,
+} from "../repositories/tenancy-organization-members.js";
 import { applyPendingMemberInvites } from "./member-invites.js";
 
 export type OrganizationMemberRole = "owner" | "admin" | "staff";
@@ -16,12 +19,7 @@ export async function getOrganizationMemberRole(
   userId: string,
   organizationId: string,
 ): Promise<OrganizationMemberRole | null> {
-  const result = await pool.query<{ role: OrganizationMemberRole }>(
-    `SELECT role FROM organization_members
-     WHERE user_id = $1 AND organization_id = $2`,
-    [userId, organizationId],
-  );
-  return result.rows[0]?.role ?? null;
+  return findOrganizationMemberRole(userId, organizationId);
 }
 
 export async function addOrganizationMember(
@@ -29,12 +27,7 @@ export async function addOrganizationMember(
   organizationId: string,
   role: OrganizationMemberRole = "owner",
 ): Promise<void> {
-  await pool.query(
-    `INSERT INTO organization_members (user_id, organization_id, role)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (user_id, organization_id) DO UPDATE SET role = EXCLUDED.role`,
-    [userId, organizationId, role],
-  );
+  await upsertOrganizationMember(userId, organizationId, role);
 }
 
 export async function userHasOrganizationMembership(

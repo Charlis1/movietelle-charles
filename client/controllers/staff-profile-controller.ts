@@ -1,8 +1,8 @@
-import { clearAdminAccessTokenCache } from "@/services/http/admin-fetch";
+import { clearAdminAccessTokenCache } from "@/services/repositories/admin-fetch";
 import {
   httpGetStaffProfile,
   httpUpsertStaffProfile,
-} from "@/services/http/staff-profile-api";
+} from "@/services/repositories/staff-profile-api";
 
 export function fetchStaffProfile() {
   return httpGetStaffProfile();

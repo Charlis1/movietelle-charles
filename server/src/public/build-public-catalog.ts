@@ -1,7 +1,10 @@
-import { pool } from "../db.js";
 import { mergeWorkspaceSettings } from "../settings/workspace-defaults.js";
 import { isPropertyVisibleOnMarketplace } from "../tenancy/listing-status.js";
 import { withoutAccessInstructions } from "./property-access.js";
+import {
+  loadOrganizationIds,
+  loadPublicCatalogRows,
+} from "../repositories/public-catalog.js";
 import {
   type AppData,
   type Identified,
@@ -35,7 +38,7 @@ export async function buildPublicCatalog(
   const orgId = organizationId;
   const snapshot = emptyCatalog();
 
-  const [
+  const {
     properties,
     roomTypes,
     rooms,
@@ -43,97 +46,19 @@ export async function buildPublicCatalog(
     reservations,
     bookingHolds,
     settingsRows,
-  ] = await Promise.all([
-    pool.query<{ id: string; payload: Record<string, unknown> }>(
-      "SELECT id, payload FROM properties WHERE organization_id = $1",
-      [orgId],
-    ),
-    pool.query<{
-      id: string;
-      property_id: string;
-      payload: Record<string, unknown>;
-    }>(
-      `SELECT rt.id, rt.property_id, rt.payload
-       FROM room_types rt
-       JOIN properties p ON p.id = rt.property_id
-       WHERE p.organization_id = $1
-       ORDER BY rt.id`,
-      [orgId],
-    ),
-    pool.query<{
-      id: string;
-      property_id: string;
-      payload: Record<string, unknown>;
-    }>(
-      `SELECT r.id, r.property_id, r.payload
-       FROM rooms r
-       JOIN properties p ON p.id = r.property_id
-       WHERE p.organization_id = $1`,
-      [orgId],
-    ),
-    pool.query<Identified>(
-      `SELECT rb.id,
-              rb.room_id AS "roomId",
-              rb.starts_on::text AS "from",
-              rb.ends_on::text AS "to",
-              rb.reason
-       FROM room_blocks rb
-       JOIN rooms r ON r.id = rb.room_id
-       JOIN properties p ON p.id = r.property_id
-       WHERE p.organization_id = $1
-       ORDER BY rb.starts_on`,
-      [orgId],
-    ),
-    // Occupancy only: never publish guest, payment, or registration data.
-    pool.query<Identified>(
-      `SELECT r.id,
-                r.property_id AS "propertyId",
-                r.room_id AS "roomId",
-                r.check_in::text AS "checkIn",
-                r.check_out::text AS "checkOut",
-                r.operational_status AS "operationalStatus"
-         FROM reservations r
-         JOIN properties p ON p.id = r.property_id
-         WHERE p.organization_id = $1
-           AND r.booking_status <> 'cancelled'
-           AND r.operational_status NOT IN ('cancelled', 'expired')`,
-      [orgId],
-    ),
-    pool.query<Identified>(
-      `SELECT bh.id,
-                bh.payload->>'propertyId' AS "propertyId",
-                bh.payload->>'roomId' AS "roomId",
-                bh.payload->>'checkIn' AS "checkIn",
-                bh.payload->>'checkOut' AS "checkOut",
-                bh.payload->>'status' AS "status",
-                bh.payload->>'expiresAt' AS "expiresAt"
-         FROM booking_holds bh
-         WHERE bh.payload->>'status' = 'active'
-           AND (bh.payload->>'expiresAt')::timestamptz > now()
-           AND EXISTS (
-             SELECT 1 FROM properties p
-             WHERE p.organization_id = $1
-               AND p.id = bh.payload->>'propertyId'
-           )`,
-      [orgId],
-    ),
-    pool.query<{ payload: Record<string, unknown> }>(
-      "SELECT payload FROM app_settings WHERE id = $1",
-      [orgId],
-    ),
-  ]);
+  } = await loadPublicCatalogRows(orgId);
 
   let next: AppData = { ...snapshot };
-  next.roomBlocks = roomBlocks.rows;
+  next.roomBlocks = roomBlocks;
 
-  next.roomTypes = roomTypes.rows.map((row) => ({
+  next.roomTypes = roomTypes.map((row) => ({
     ...row.payload,
     id: row.id,
     propertyId: row.property_id,
   }));
 
   const publishedPropertyIds = new Set<string>();
-  for (const row of properties.rows) {
+  for (const row of properties) {
     if (!isPropertyVisibleOnMarketplace(row.payload)) {
       continue;
     }
@@ -148,7 +73,7 @@ export async function buildPublicCatalog(
     (roomType) => publishedPropertyIds.has(String(roomType.propertyId)),
   ) as typeof next.roomTypes;
 
-  for (const row of rooms.rows) {
+  for (const row of rooms) {
     if (!publishedPropertyIds.has(row.property_id)) {
       continue;
     }
@@ -164,16 +89,16 @@ export async function buildPublicCatalog(
     const roomId = typeof record.roomId === "string" ? record.roomId : "";
     return publishedRoomIds.has(roomId);
   });
-  next.reservations = reservations.rows.filter((row) => {
+  next.reservations = reservations.filter((row) => {
     const record = row as Identified & { roomId?: string };
     return publishedRoomIds.has(String(record.roomId ?? ""));
   });
-  next.bookingHolds = bookingHolds.rows.filter((row) => {
+  next.bookingHolds = bookingHolds.filter((row) => {
     const record = row as Identified & { roomId?: string };
     return publishedRoomIds.has(String(record.roomId ?? ""));
   });
 
-  const settingsPayload = settingsRows.rows[0]?.payload;
+  const settingsPayload = settingsRows[0]?.payload;
   next.settings = mergeWorkspaceSettings(settingsPayload);
 
   return next;
@@ -187,9 +112,7 @@ export async function buildPublicCatalog(
  * always computed server-side from the owning host's settings.
  */
 export async function buildMarketplaceCatalog(): Promise<AppData> {
-  const orgs = await pool.query<{ id: string }>(
-    `SELECT id FROM organizations ORDER BY slug`,
-  );
+  const orgIds = await loadOrganizationIds();
   const merged = emptyCatalog();
   merged.settings = mergeWorkspaceSettings(undefined);
   const seen = new Set<string>();
@@ -216,8 +139,8 @@ export async function buildMarketplaceCatalog(): Promise<AppData> {
       target.push(entry);
     }
   };
-  for (const row of orgs.rows) {
-    const catalog = await buildPublicCatalog(row.id);
+  for (const orgId of orgIds) {
+    const catalog = await buildPublicCatalog(orgId);
     for (const key of collections) {
       mergeCollection(key, catalog);
     }

@@ -3,7 +3,7 @@ import {
   httpResubmitPropertyPublication,
   httpSubmitPropertyPublication,
   type PropertyPublicationSummary,
-} from "@/services/http/property-publication-api";
+} from "@/services/repositories/property-publication-api";
 
 export type { PropertyPublicationSummary };
 

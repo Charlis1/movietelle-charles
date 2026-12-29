@@ -6,12 +6,17 @@ import {
   type SnapshotForAvailability,
 } from "../booking/availability.js";
 import { calculateStayPricing } from "../booking/pricing.js";
-import { syncReservationStayLock } from "../booking/room-stay-locks.js";
-import { pool } from "../db.js";
-import { withTransaction } from "../db/with-transaction.js";
 import { todayISO } from "../lib/dates.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { netPaid, summarizePaidAmount } from "./payment-summary.js";
+import {
+  findReservationStayForOrganization,
+  findRoomForStay,
+  findRoomTypePayload,
+  updateReservationRow,
+} from "../repositories/admin-reservation-stay.js";
+import { syncReservationStayLock } from "../repositories/booking-room-locks.js";
+import { runInTransaction } from "../repositories/shared-transaction.js";
 
 function snapshotForAvailability(
   data: Awaited<ReturnType<typeof buildAppSnapshot>>,
@@ -96,35 +101,22 @@ export async function mergeReservationStayPatch(
   | { ok: true; reservation: Record<string, unknown> }
   | { ok: false; status: number; message: string }
 > {
-  const row = await pool.query<{
-    payload: Record<string, unknown>;
-    booking_status: string;
-    operational_status: string;
-    property_id: string;
-    room_id: string;
-    check_in: string;
-    check_out: string;
-  }>(
-    `SELECT r.payload, r.booking_status, r.operational_status,
-            r.property_id, r.room_id, r.check_in, r.check_out
-     FROM reservations r
-     JOIN properties p ON p.id = r.property_id
-     WHERE r.id = $1 AND p.organization_id = $2`,
-    [reservationId, organizationId],
+  const row = await findReservationStayForOrganization(
+    reservationId,
+    organizationId,
   );
-  if (!row.rows[0]) {
+  if (!row) {
     return { ok: false, status: 404, message: "Reservation not found." };
   }
 
   const currentPayload: Record<string, unknown> = {
-    ...row.rows[0].payload,
+    ...row.payload,
     id: reservationId,
-    propertyId: row.rows[0].payload.propertyId ?? row.rows[0].property_id,
-    roomId: row.rows[0].payload.roomId ?? row.rows[0].room_id,
-    checkIn: row.rows[0].payload.checkIn ?? row.rows[0].check_in,
-    checkOut: row.rows[0].payload.checkOut ?? row.rows[0].check_out,
-    operationalStatus:
-      row.rows[0].payload.operationalStatus ?? row.rows[0].operational_status,
+    propertyId: row.payload.propertyId ?? row.property_id,
+    roomId: row.payload.roomId ?? row.room_id,
+    checkIn: row.payload.checkIn ?? row.check_in,
+    checkOut: row.payload.checkOut ?? row.check_out,
+    operationalStatus: row.payload.operationalStatus ?? row.operational_status,
   };
 
   const operational = String(currentPayload.operationalStatus);
@@ -211,14 +203,11 @@ export async function mergeReservationStayPatch(
     };
   }
 
-  const roomRow = await pool.query<{
-    property_id: string;
-    payload: Record<string, unknown>;
-  }>(`SELECT property_id, payload FROM rooms WHERE id = $1`, [roomId]);
-  if (!roomRow.rows[0]) {
+  const roomRow = await findRoomForStay(roomId);
+  if (!roomRow) {
     return { ok: false, status: 400, message: "Room not found." };
   }
-  if (roomRow.rows[0].property_id !== propertyId) {
+  if (roomRow.property_id !== propertyId) {
     return {
       ok: false,
       status: 400,
@@ -248,14 +237,12 @@ export async function mergeReservationStayPatch(
     };
   }
 
-  const roomPayload = roomRow.rows[0].payload;
+  const roomPayload = roomRow.payload;
   // The public checkout sells the room type, so stay edits must price from
   // the same rate instead of the physical room's override.
-  const roomTypeRow = await pool.query<{ payload: Record<string, unknown> }>(
-    `SELECT payload FROM room_types WHERE id = $1`,
-    [String(roomPayload.roomTypeId ?? "")],
+  const roomTypePayload = asRecord(
+    await findRoomTypePayload(String(roomPayload.roomTypeId ?? "")),
   );
-  const roomTypePayload = asRecord(roomTypeRow.rows[0]?.payload);
   const nightlyRate = Number(
     roomTypePayload.baseRate ?? roomPayload.ratePerNight ?? 0,
   );
@@ -352,27 +339,11 @@ export async function persistReservationRow(
   bookingStatus: string,
   operationalStatus: string,
 ) {
-  const id = String(reservation.id);
-  await client.query(
-    `UPDATE reservations
-     SET booking_status = $1,
-         operational_status = $2,
-         check_in = $3::date,
-         check_out = $4::date,
-         room_id = $5,
-         property_id = $6,
-         payload = $7::jsonb
-     WHERE id = $8`,
-    [
-      bookingStatus,
-      operationalStatus,
-      String(reservation.checkIn),
-      String(reservation.checkOut),
-      String(reservation.roomId),
-      String(reservation.propertyId),
-      JSON.stringify(reservation),
-      id,
-    ],
+  await updateReservationRow(
+    client,
+    reservation,
+    bookingStatus,
+    operationalStatus,
   );
 }
 
@@ -405,7 +376,7 @@ export async function persistReservationStayUpdate(input: {
     operationalStatus === "cancelled" ||
     operationalStatus === "expired";
   try {
-    await withTransaction(async (client) => {
+    await runInTransaction(async (client) => {
       if (affectsInventory) {
         const lockOk = await syncReservationStayLock(client, {
           reservationId,

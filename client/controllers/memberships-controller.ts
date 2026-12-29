@@ -1,7 +1,7 @@
 import {
   httpListHostMemberships,
   type HostMembership,
-} from "@/services/http/memberships-api";
+} from "@/services/repositories/memberships-api";
 
 export type { HostMembership };
 

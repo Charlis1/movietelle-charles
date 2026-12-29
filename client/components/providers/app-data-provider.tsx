@@ -6,7 +6,7 @@ import { useToday } from "@/hooks/use-today";
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
 
-import { httpGetPublicCatalog } from "@/services/http/public-catalog-api";
+import { httpGetPublicCatalog } from "@/services/repositories/public-catalog-api";
 import {
   emptyAppData,
   mergeWorkspaceSettings,
@@ -28,12 +28,12 @@ import {
   httpUpsertProperty,
   httpUpsertRoom,
   httpUpsertRoomType,
-} from "@/services/http/admin-resources-api";
+} from "@/services/repositories/admin-resources-api";
 import {
   httpBeginBooking,
   httpProcessBookingPayment,
   httpReleaseBookingHold,
-} from "@/services/http/public-booking-api";
+} from "@/services/repositories/public-booking-api";
 import { accessEligibility } from "@/services/selectors";
 import type {
   Activity,

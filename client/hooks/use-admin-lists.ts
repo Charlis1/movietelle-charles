@@ -4,7 +4,7 @@ import {
   fetchGuestsList,
   fetchPaymentsList,
   fetchReservationsList,
-} from "@/services/http/admin-lists-api";
+} from "@/services/repositories/admin-lists-api";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useServerList } from "@/hooks/use-server-list";
 import { todayISO } from "@/lib/dates";
