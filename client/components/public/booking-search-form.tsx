@@ -30,11 +30,13 @@ function searchHref(values: BookingSearchValues): string {
 export function BookingSearchForm({
   initial,
   variant = "card",
+  layout = "horizontal",
   submitLabel = "Check availability",
   className,
 }: {
   initial?: Partial<BookingSearchValues>;
   variant?: "hero" | "card" | "inline";
+  layout?: "horizontal" | "stacked";
   submitLabel?: string;
   className?: string;
 }) {
@@ -133,6 +135,7 @@ export function BookingSearchForm({
       summaryNote={summaryNote}
       error={error}
       variant={variant}
+      layout={layout}
       className={className}
     />
   );

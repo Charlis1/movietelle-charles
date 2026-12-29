@@ -26,8 +26,26 @@ import Link from "next/link";
 
 function Gallery({ property }: { property: Property }) {
   const labels = [...property.photos, property.name].slice(0, 4);
+  if (labels.length === 1) {
+    return (
+      <PropertyBackdrop
+        accent={property.accent}
+        angle={140}
+        className="h-72 rounded-card border border-line sm:h-[360px]"
+      >
+        <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2">
+          <span className="text-[11px] font-medium text-white/75">
+            {labels[0]}
+          </span>
+          <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] tracking-widest text-white/60 uppercase">
+            Photo pending
+          </span>
+        </div>
+      </PropertyBackdrop>
+    );
+  }
   return (
-    <div className="grid gap-2 sm:grid-cols-3 sm:grid-rows-2">
+    <div className="grid gap-2 sm:h-[360px] sm:grid-cols-3 sm:grid-rows-2 lg:h-[420px]">
       {labels.map((label, index) => (
         <PropertyBackdrop
           key={`${label}-${index}`}
@@ -231,6 +249,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
           <BookingSearchForm
             initial={{ property: property.slug }}
             variant="card"
+            layout="stacked"
             submitLabel="See available rooms"
           />
           <p className="mt-3 px-1 text-[11px] leading-5 text-muted">

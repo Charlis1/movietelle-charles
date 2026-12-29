@@ -41,6 +41,7 @@ export interface StaySearchBarProps {
   summaryNote?: string;
   error?: string;
   variant?: "hero" | "card" | "inline";
+  layout?: "horizontal" | "stacked";
   className?: string;
 }
 
@@ -65,8 +66,10 @@ export function StaySearchBar({
   summaryNote,
   error,
   variant = "card",
+  layout = "horizontal",
   className,
 }: StaySearchBarProps) {
+  const isStacked = layout === "stacked";
   const nights =
     checkIn && checkOut && checkOut > checkIn
       ? nightsBetween(checkIn, checkOut)
@@ -82,7 +85,9 @@ export function StaySearchBar({
     >
       <div
         className={cn(
-          "grid gap-3 rounded-[12px] border border-mt-line bg-mt-surface p-3.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px_256px_144px] lg:items-end lg:gap-3",
+          "grid gap-3 rounded-[12px] border border-mt-line bg-mt-surface p-3.5",
+          !isStacked &&
+            "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px_256px_144px] lg:items-end lg:gap-3",
           variant === "hero" && "shadow-raised",
         )}
       >
@@ -113,7 +118,12 @@ export function StaySearchBar({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 lg:col-span-1">
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-2.5",
+            !isStacked && "sm:col-span-2 lg:col-span-1",
+          )}
+        >
           <div className="min-w-0">
             <label
               htmlFor={`${idPrefix}-adults`}
@@ -146,7 +156,7 @@ export function StaySearchBar({
           </div>
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-1">
+        <div className={cn(!isStacked && "sm:col-span-2 lg:col-span-1")}>
           <Button
             type="submit"
             variant="primary"
