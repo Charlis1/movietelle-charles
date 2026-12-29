@@ -15,6 +15,8 @@ import { requireAdminAuth } from "./middleware/admin-auth.js";
 import {
   bookingBeginRateLimit,
   bookingRateLimit,
+  guestGuessRateLimit,
+  guestRateLimit,
 } from "./middleware/public-rate-limit.js";
 import { requirePlatformAdmin } from "./middleware/require-platform-admin.js";
 import { guestBookingsRouter } from "./routes/guest-bookings.js";
@@ -40,6 +42,7 @@ app.use(
 );
 app.use(express.json());
 app.use("/api/internal/auth-rate-limit", internalAuthRateLimitRouter);
+app.use("/api/guest", guestRateLimit(), guestGuessRateLimit());
 app.use("/api/guest", guestCheckInRouter);
 app.use("/api/guest", guestBookingsRouter);
 app.use("/api/public/booking", bookingRateLimit());
