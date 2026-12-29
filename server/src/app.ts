@@ -17,6 +17,7 @@ import {
   bookingRateLimit,
   guestGuessRateLimit,
   guestRateLimit,
+  publicBrowseRateLimit,
 } from "./middleware/public-rate-limit.js";
 import { requirePlatformAdmin } from "./middleware/require-platform-admin.js";
 import { guestBookingsRouter } from "./routes/guest-bookings.js";
@@ -45,7 +46,10 @@ app.use("/api/internal/auth-rate-limit", internalAuthRateLimitRouter);
 app.use("/api/guest", guestRateLimit(), guestGuessRateLimit());
 app.use("/api/guest", guestCheckInRouter);
 app.use("/api/guest", guestBookingsRouter);
+app.use("/api/public/catalog", publicBrowseRateLimit());
+app.use("/api/public/marketplace", publicBrowseRateLimit());
 app.use("/api/public/booking", bookingRateLimit());
+app.use("/api/public/booking/confirmation", guestGuessRateLimit());
 app.post("/api/public/booking/begin", bookingBeginRateLimit());
 app.use("/api/public", publicBookingRouter);
 app.use("/api/public", publicMarketplaceRouter);
@@ -55,14 +59,13 @@ app.use("/api/admin/organization", adminOrganizationMembersRouter);
 app.use("/api/admin/organizations", adminOrganizationsRouter);
 app.use("/api/admin/marketplace", adminMarketplaceListingsRouter);
 app.use("/api", snapshotRouter);
-// Mounted before the /api/admin routers below, which require organization
-// membership for every /api/admin/* path. A new sign-up has no organization
-// yet but must still be able to save their own profile.
+// Mounted before the generic /api/admin routers below so each request runs
+// auth, organization, and membership middleware once instead of 2-3x.
 app.use("/api/admin/staff-profile", staffProfileRouter);
-app.use("/api/admin", adminPropertyListingRouter);
-app.use("/api/admin", adminResourcesRouter);
 app.use("/api/admin/lists", adminListsRouter);
 app.use("/api/admin/realtime", adminRealtimeRouter);
+app.use("/api/admin", adminPropertyListingRouter);
+app.use("/api/admin", adminResourcesRouter);
 app.use("/api/staff", staffReservationsRouter);
 
 app.get("/", (_req, res) => {

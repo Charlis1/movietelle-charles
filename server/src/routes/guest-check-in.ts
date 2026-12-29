@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
+import { bookingError } from "../guest/booking-errors.js";
 import {
   completeGuestCheckout,
   getCheckInContext,
@@ -14,7 +15,9 @@ guestCheckInRouter.get(
   asyncRoute(async (req, res) => {
     const result = await getCheckInContext(String(req.params.token ?? ""));
     if (!result.ok) {
-      return res.status(result.status).json(result.error);
+      return res
+        .status(result.status)
+        .json(bookingError(result.error.code, result.error.message));
     }
     return res.json(result.data);
   }),
@@ -28,7 +31,9 @@ guestCheckInRouter.post(
       req.body,
     );
     if (!result.ok) {
-      return res.status(result.status).json(result.error);
+      return res
+        .status(result.status)
+        .json(bookingError(result.error.code, result.error.message));
     }
     return res.status(201).json(result.data);
   }),
@@ -42,7 +47,9 @@ guestCheckInRouter.post(
       req.body,
     );
     if (!result.ok) {
-      return res.status(result.status).json(result.error);
+      return res
+        .status(result.status)
+        .json(bookingError(result.error.code, result.error.message));
     }
     return res.json(result.data);
   }),
@@ -56,7 +63,9 @@ guestCheckInRouter.post(
       req.body,
     );
     if (!result.ok) {
-      return res.status(result.status).json(result.error);
+      return res
+        .status(result.status)
+        .json(bookingError(result.error.code, result.error.message));
     }
     return res.json(result.data);
   }),

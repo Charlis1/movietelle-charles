@@ -18,6 +18,14 @@ const shared = {
   message: errorMessage("Too many requests. Try again in a few minutes."),
 } as const;
 
+/** Public catalog and marketplace browse/search requests. */
+export function publicBrowseRateLimit() {
+  return rateLimit({
+    ...shared,
+    limit: () => envInt("PUBLIC_BROWSE_LIMIT_PER_IP", 240),
+  });
+}
+
 /** Every step of the public checkout. */
 export function bookingRateLimit() {
   return rateLimit({ ...shared, limit: 120 });

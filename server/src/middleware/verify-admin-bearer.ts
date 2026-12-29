@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { createRemoteJWKSet, importSPKI, jwtVerify } from "jose";
 import { env } from "../env.js";
+import { errorMessage } from "../http-error.js";
 import { isHttpTestAuthActive } from "../http-test-auth.js";
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
@@ -113,7 +114,7 @@ export async function verifyAdminBearer(
 ): Promise<VerifiedAdminUser | null> {
   const admin = await tryVerifyAdminBearer(req);
   if (!admin) {
-    res.status(401).json({ error: "Admin authentication required." });
+    res.status(401).json(errorMessage("Admin authentication required."));
     return null;
   }
   return admin;
