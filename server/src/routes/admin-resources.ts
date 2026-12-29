@@ -2,6 +2,9 @@ import { Router } from "express";
 import { isCalendarDate } from "../booking/availability.js";
 import { asyncRoute } from "../async-route.js";
 import {
+  deletePropertyInOrganization,
+  deleteRoomInOrganization,
+  deleteRoomTypeInOrganization,
   persistPaymentUpdate,
   selectPropertyPayload,
   upsertGuestRow,
@@ -11,6 +14,10 @@ import {
   upsertSettingsRow,
   upsertTaskRow,
 } from "../repositories/admin-resources.js";
+import {
+  createManualReservationInOrganization,
+  parseManualReservationInput,
+} from "../admin/create-manual-reservation.js";
 import { todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { bookingId } from "../booking/records.js";
@@ -194,6 +201,26 @@ adminResourcesRouter.put(
   }),
 );
 
+adminResourcesRouter.delete(
+  "/properties/:id",
+  requireOrganizationRole("admin"),
+  asyncRoute(async (req, res) => {
+    const propertyId = String(req.params.id ?? "");
+    const result = await deletePropertyInOrganization({
+      propertyId,
+      organizationId: req.organization!.id,
+    });
+    switch (result.kind) {
+      case "deleted":
+        return res.status(204).end();
+      case "not_found":
+        return res.status(404).json(errorMessage("Property not found."));
+      case "conflict":
+        return res.status(409).json(errorMessage(result.message));
+    }
+  }),
+);
+
 adminResourcesRouter.put(
   "/room-types/:id",
   requireOrganizationRole("admin"),
@@ -253,6 +280,26 @@ adminResourcesRouter.put(
   }),
 );
 
+adminResourcesRouter.delete(
+  "/room-types/:id",
+  requireOrganizationRole("admin"),
+  asyncRoute(async (req, res) => {
+    const roomTypeId = String(req.params.id ?? "");
+    const result = await deleteRoomTypeInOrganization({
+      roomTypeId,
+      organizationId: req.organization!.id,
+    });
+    switch (result.kind) {
+      case "deleted":
+        return res.status(204).end();
+      case "not_found":
+        return res.status(404).json(errorMessage("Room category not found."));
+      case "conflict":
+        return res.status(409).json(errorMessage(result.message));
+    }
+  }),
+);
+
 adminResourcesRouter.put(
   "/rooms/:id",
   requireOrganizationRole("admin"),
@@ -286,6 +333,26 @@ adminResourcesRouter.put(
     } catch (err) {
       console.error("room upsert failed", err);
       return res.status(500).json(errorMessage("Unable to save room."));
+    }
+  }),
+);
+
+adminResourcesRouter.delete(
+  "/rooms/:id",
+  requireOrganizationRole("admin"),
+  asyncRoute(async (req, res) => {
+    const roomId = String(req.params.id ?? "");
+    const result = await deleteRoomInOrganization({
+      roomId,
+      organizationId: req.organization!.id,
+    });
+    switch (result.kind) {
+      case "deleted":
+        return res.status(204).end();
+      case "not_found":
+        return res.status(404).json(errorMessage("Room not found."));
+      case "conflict":
+        return res.status(409).json(errorMessage(result.message));
     }
   }),
 );
@@ -456,6 +523,32 @@ adminResourcesRouter.patch(
     } catch (err) {
       console.error("settings update failed", err);
       return res.status(500).json(errorMessage("Unable to save settings."));
+    }
+  }),
+);
+
+adminResourcesRouter.post(
+  "/reservations",
+  requireOrganizationRole("admin"),
+  asyncRoute(async (req, res) => {
+    const parsed = parseManualReservationInput(req.body);
+    if (!parsed.ok) {
+      return res.status(400).json(errorMessage(parsed.message));
+    }
+    try {
+      const result = await createManualReservationInOrganization({
+        organizationId: req.organization!.id,
+        booking: parsed.value,
+      });
+      if (!result.ok) {
+        return res.status(result.status).json(errorMessage(result.message));
+      }
+      return res.status(201).json(result.records);
+    } catch (err) {
+      console.error("manual reservation creation failed", err);
+      return res
+        .status(500)
+        .json(errorMessage("Unable to create reservation."));
     }
   }),
 );

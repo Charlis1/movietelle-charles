@@ -1,5 +1,10 @@
 import { pool } from "../db.js";
 import { withTransaction } from "../db/with-transaction.js";
+import {
+  expireStaleHoldLocks,
+  roomPassesInventorySoftChecks,
+  syncReservationStayLock,
+} from "./booking-room-locks.js";
 import { asRecord } from "../lib/unknown.js";
 
 export async function upsertGuestRow(input: {
@@ -186,4 +191,371 @@ export async function upsertSettingsRow(input: {
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`,
     [input.organizationId, JSON.stringify(input.settings)],
   );
+}
+
+export interface ManualBookingRoomContext {
+  roomId: string;
+  propertyId: string;
+  room: Record<string, unknown>;
+  property: Record<string, unknown>;
+  roomType: Record<string, unknown> | null;
+  settings: Record<string, unknown> | undefined;
+  existingRefs: Array<{ code?: string; confirmationToken?: string | null }>;
+}
+
+export interface ManualBookingRecords {
+  guest: Record<string, unknown>;
+  reservation: Record<string, unknown>;
+  payment: Record<string, unknown> | null;
+  transaction: Record<string, unknown> | null;
+  activity: Record<string, unknown>;
+}
+
+export type InsertManualReservationResult =
+  | { ok: true; records: ManualBookingRecords }
+  | { ok: false; status: 400 | 404 | 409; message: string };
+
+class ManualBookingAbortError extends Error {
+  status: 400 | 404 | 409;
+  constructor(status: 400 | 404 | 409, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function insertManualReservationTransaction(input: {
+  organizationId: string;
+  roomId: string;
+  checkIn: string;
+  checkOut: string;
+  build: (
+    ctx: ManualBookingRoomContext,
+  ) =>
+    | { ok: true; records: ManualBookingRecords }
+    | { ok: false; status: 400 | 409; message: string };
+}): Promise<InsertManualReservationResult> {
+  try {
+    const records = await withTransaction(async (client) => {
+      await expireStaleHoldLocks(client);
+
+      const roomRow = await client.query<{
+        id: string;
+        property_id: string;
+        room_payload: Record<string, unknown>;
+        property_payload: Record<string, unknown>;
+        room_type_payload: Record<string, unknown> | null;
+        settings_payload: Record<string, unknown> | null;
+      }>(
+        `SELECT r.id,
+                r.property_id,
+                r.payload AS room_payload,
+                p.payload AS property_payload,
+                rt.payload AS room_type_payload,
+                s.payload AS settings_payload
+         FROM rooms r
+         JOIN properties p ON p.id = r.property_id
+         LEFT JOIN room_types rt ON rt.id = r.payload->>'roomTypeId'
+         LEFT JOIN app_settings s ON s.id = p.organization_id
+         WHERE r.id = $1 AND p.organization_id = $2`,
+        [input.roomId, input.organizationId],
+      );
+      const row = roomRow.rows[0];
+      if (!row) {
+        throw new ManualBookingAbortError(
+          404,
+          "Room not found in this host workspace.",
+        );
+      }
+
+      const passesSoft = await roomPassesInventorySoftChecks(
+        client,
+        input.roomId,
+        input.checkIn,
+        input.checkOut,
+      );
+      if (!passesSoft) {
+        throw new ManualBookingAbortError(
+          409,
+          "This room is blocked, under maintenance, or has a date block overlapping the selected stay.",
+        );
+      }
+
+      const refsResult = await client.query<{
+        code: string | null;
+        confirmation_token: string | null;
+      }>(
+        `SELECT r.payload->>'code' AS code,
+                r.payload->>'confirmationToken' AS confirmation_token
+         FROM reservations r
+         JOIN properties p ON p.id = r.property_id
+         WHERE p.organization_id = $1`,
+        [input.organizationId],
+      );
+
+      const built = input.build({
+        roomId: row.id,
+        propertyId: row.property_id,
+        room: {
+          ...asRecord(row.room_payload),
+          id: row.id,
+          propertyId: row.property_id,
+        },
+        property: { ...asRecord(row.property_payload), id: row.property_id },
+        roomType: row.room_type_payload
+          ? asRecord(row.room_type_payload)
+          : null,
+        settings: row.settings_payload ?? undefined,
+        existingRefs: refsResult.rows.map((item) => ({
+          code: item.code ?? undefined,
+          confirmationToken: item.confirmation_token,
+        })),
+      });
+      if (!built.ok) {
+        throw new ManualBookingAbortError(built.status, built.message);
+      }
+
+      const { guest, reservation, payment, transaction, activity } =
+        built.records;
+      const guestId = String(guest.id);
+      const reservationId = String(reservation.id);
+      const token = String(reservation.token);
+
+      await client.query(
+        `INSERT INTO guests (id, organization_id, payload)
+         VALUES ($1, $2, $3::jsonb)`,
+        [guestId, input.organizationId, JSON.stringify(guest)],
+      );
+
+      await client.query(
+        `INSERT INTO reservations (
+           id, token, guest_id, property_id, room_id, check_in, check_out,
+           booking_status, operational_status, payload
+         ) VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10::jsonb)`,
+        [
+          reservationId,
+          token,
+          guestId,
+          row.property_id,
+          row.id,
+          input.checkIn,
+          input.checkOut,
+          String(reservation.bookingStatus ?? "confirmed"),
+          String(reservation.operationalStatus ?? "not_started"),
+          JSON.stringify(reservation),
+        ],
+      );
+
+      const locked = await syncReservationStayLock(client, {
+        reservationId,
+        roomId: row.id,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+        active: true,
+      });
+      if (!locked) {
+        throw new ManualBookingAbortError(
+          409,
+          "This room is already booked or held for the selected dates.",
+        );
+      }
+
+      if (payment && typeof payment.id === "string") {
+        await client.query(
+          `INSERT INTO payments (id, reservation_id, payload)
+           VALUES ($1, $2, $3::jsonb)`,
+          [payment.id, reservationId, JSON.stringify(payment)],
+        );
+      }
+      if (transaction && typeof transaction.id === "string") {
+        await client.query(
+          `INSERT INTO payment_transactions (id, payload)
+           VALUES ($1, $2::jsonb)`,
+          [transaction.id, JSON.stringify(transaction)],
+        );
+      }
+      if (typeof activity.id === "string") {
+        await client.query(
+          `INSERT INTO activities (id, payload)
+           VALUES ($1, $2::jsonb)`,
+          [activity.id, JSON.stringify(activity)],
+        );
+      }
+
+      return built.records;
+    });
+    return { ok: true, records };
+  } catch (error) {
+    if (error instanceof ManualBookingAbortError) {
+      return { ok: false, status: error.status, message: error.message };
+    }
+    throw error;
+  }
+}
+
+export type DeleteResourceResult =
+  | { kind: "deleted" }
+  | { kind: "not_found" }
+  | { kind: "conflict"; message: string };
+
+export async function deleteRoomInOrganization(input: {
+  roomId: string;
+  organizationId: string;
+}): Promise<DeleteResourceResult> {
+  return withTransaction(async (client) => {
+    await expireStaleHoldLocks(client);
+    const owned = await client.query<{ id: string }>(
+      `SELECT r.id
+       FROM rooms r
+       JOIN properties p ON p.id = r.property_id
+       WHERE r.id = $1 AND p.organization_id = $2`,
+      [input.roomId, input.organizationId],
+    );
+    if (!owned.rowCount) {
+      return { kind: "not_found" };
+    }
+
+    const reservations = await client.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM reservations WHERE room_id = $1`,
+      [input.roomId],
+    );
+    if ((reservations.rows[0]?.count ?? 0) > 0) {
+      return {
+        kind: "conflict",
+        message:
+          "This room has reservation records and cannot be deleted. Set its status to blocked instead.",
+      };
+    }
+
+    const activeHolds = await client.query<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM room_stay_locks
+       WHERE room_id = $1
+         AND lock_kind = 'hold'
+         AND status = 'active'
+         AND expires_at > now()`,
+      [input.roomId],
+    );
+    if ((activeHolds.rows[0]?.count ?? 0) > 0) {
+      return {
+        kind: "conflict",
+        message:
+          "This room has an active guest checkout hold. Try again after the hold expires.",
+      };
+    }
+
+    await client.query(`DELETE FROM room_blocks WHERE room_id = $1`, [
+      input.roomId,
+    ]);
+    await client.query(
+      `DELETE FROM staff_tasks WHERE payload->>'roomId' = $1`,
+      [input.roomId],
+    );
+    await client.query(`DELETE FROM rooms WHERE id = $1`, [input.roomId]);
+    return { kind: "deleted" };
+  });
+}
+
+export async function deleteRoomTypeInOrganization(input: {
+  roomTypeId: string;
+  organizationId: string;
+}): Promise<DeleteResourceResult> {
+  return withTransaction(async (client) => {
+    const owned = await client.query<{ id: string; property_id: string }>(
+      `SELECT rt.id, rt.property_id
+       FROM room_types rt
+       JOIN properties p ON p.id = rt.property_id
+       WHERE rt.id = $1 AND p.organization_id = $2`,
+      [input.roomTypeId, input.organizationId],
+    );
+    const row = owned.rows[0];
+    if (!row) {
+      return { kind: "not_found" };
+    }
+
+    const inUse = await client.query<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM rooms
+       WHERE property_id = $1 AND payload->>'roomTypeId' = $2`,
+      [row.property_id, input.roomTypeId],
+    );
+    const count = inUse.rows[0]?.count ?? 0;
+    if (count > 0) {
+      return {
+        kind: "conflict",
+        message: `Reassign or delete the ${count} ${count === 1 ? "room" : "rooms"} in this category before deleting it.`,
+      };
+    }
+
+    await client.query(`DELETE FROM room_types WHERE id = $1`, [
+      input.roomTypeId,
+    ]);
+    return { kind: "deleted" };
+  });
+}
+
+export async function deletePropertyInOrganization(input: {
+  propertyId: string;
+  organizationId: string;
+}): Promise<DeleteResourceResult> {
+  return withTransaction(async (client) => {
+    await expireStaleHoldLocks(client);
+    const owned = await client.query<{ id: string }>(
+      `SELECT id FROM properties WHERE id = $1 AND organization_id = $2`,
+      [input.propertyId, input.organizationId],
+    );
+    if (!owned.rowCount) {
+      return { kind: "not_found" };
+    }
+
+    const reservations = await client.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM reservations WHERE property_id = $1`,
+      [input.propertyId],
+    );
+    if ((reservations.rows[0]?.count ?? 0) > 0) {
+      return {
+        kind: "conflict",
+        message: "This property has reservation records and cannot be deleted.",
+      };
+    }
+
+    const activeHolds = await client.query<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM room_stay_locks rsl
+       JOIN rooms r ON r.id = rsl.room_id
+       WHERE r.property_id = $1
+         AND rsl.lock_kind = 'hold'
+         AND rsl.status = 'active'
+         AND rsl.expires_at > now()`,
+      [input.propertyId],
+    );
+    if ((activeHolds.rows[0]?.count ?? 0) > 0) {
+      return {
+        kind: "conflict",
+        message:
+          "A room in this property has an active guest checkout hold. Try again after it expires.",
+      };
+    }
+
+    await client.query(
+      `DELETE FROM room_blocks
+       WHERE room_id IN (SELECT id FROM rooms WHERE property_id = $1)`,
+      [input.propertyId],
+    );
+    await client.query(
+      `DELETE FROM staff_tasks
+       WHERE payload->>'roomId' IN (SELECT id FROM rooms WHERE property_id = $1)`,
+      [input.propertyId],
+    );
+    await client.query(`DELETE FROM rooms WHERE property_id = $1`, [
+      input.propertyId,
+    ]);
+    await client.query(`DELETE FROM room_types WHERE property_id = $1`, [
+      input.propertyId,
+    ]);
+    await client.query(
+      `DELETE FROM properties WHERE id = $1 AND organization_id = $2`,
+      [input.propertyId, input.organizationId],
+    );
+    return { kind: "deleted" };
+  });
 }
