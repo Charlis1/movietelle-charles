@@ -36,7 +36,7 @@ function splitName(name: string | null | undefined): {
   }
   return {
     firstName: parts[0],
-    lastName: parts.slice(1).join(""),
+    lastName: parts.slice(1).join(" "),
   };
 }
 
@@ -155,7 +155,11 @@ export function StaffProfileSettings() {
           </Alert>
         ) : null}
 
-        <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
+        <form
+          onSubmit={onSubmit}
+          noValidate
+          className="grid gap-4 sm:grid-cols-2"
+        >
           <Field
             label="First name"
             htmlFor="staff-first-name"
@@ -186,12 +190,47 @@ export function StaffProfileSettings() {
               value={profileQuery.data?.email ?? session.user.email ?? ""}
             />
           </Field>
+          {session.user.id ? (
+            <Field
+              label="Account user ID"
+              htmlFor="staff-user-id"
+              className="sm:col-span-2"
+              hint="Reference ID for workspace audits and PLATFORM_ADMIN_USER_IDS configuration."
+            >
+              <div className="flex items-center gap-2">
+                <Input
+                  id="staff-user-id"
+                  readOnly
+                  className="font-mono text-xs"
+                  value={session.user.id}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 text-xs"
+                  onClick={() => {
+                    void navigator.clipboard
+                      ?.writeText(session.user.id)
+                      .then(() => toast.success("User ID copied"))
+                      .catch(() =>
+                        toast.error("Could not copy user ID to clipboard"),
+                      );
+                  }}
+                >
+                  Copy
+                </Button>
+              </div>
+            </Field>
+          ) : null}
           <div className="flex items-center gap-2 pt-1 sm:col-span-2">
             <Button
               type="submit"
               variant="outline"
               size="sm"
-              disabled={isSubmitting || !isDirty}
+              disabled={
+                isSubmitting || (Boolean(profileQuery.data) && !isDirty)
+              }
               className="text-xs"
             >
               {isSubmitting ? "Saving…" : "Save profile"}

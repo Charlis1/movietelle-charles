@@ -24,6 +24,7 @@ import {
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { usePaymentsList } from "@/hooks/use-admin-lists";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
@@ -104,12 +105,17 @@ function PaymentEditDialog({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
+      const originalDate = manilaDateOf(entry.payment.paidAt);
+      const resolvedPaidAt =
+        values.paidAt === originalDate && entry.payment.paidAt
+          ? entry.payment.paidAt
+          : `${values.paidAt}T11:00:00.000Z`;
       await updatePayment(entry.payment.id, {
         reference: values.reference,
         amount: values.amount,
         method: values.method,
         status: values.status,
-        paidAt: `${values.paidAt}T11:00:00.000Z`,
+        paidAt: resolvedPaidAt,
         refundedAmount: values.refundedAmount,
       });
       await queryClient.invalidateQueries({
@@ -276,7 +282,12 @@ function PaymentEditDialog({
                   step={0.01}
                   className="pl-7 tabular-nums"
                   invalid={Boolean(errors.refundedAmount)}
-                  {...register("refundedAmount", { valueAsNumber: true })}
+                  {...register("refundedAmount", {
+                    setValueAs: (value: unknown) =>
+                      value === "" || value === null || value === undefined
+                        ? 0
+                        : Number(value),
+                  })}
                 />
               </div>
             </Field>
@@ -312,6 +323,7 @@ function PaymentEditDialog({
 
 export function PaymentsView() {
   const { data, ready, updatePayment } = useAppData();
+  const { isStaffOnly, isLoading: roleLoading } = useActiveOrganizationRole();
   const { selectedPropertyId } = usePropertyFilter();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -327,7 +339,7 @@ export function PaymentsView() {
   const [refunding, setRefunding] = useState(false);
 
   const list = usePaymentsList({
-    enabled: ready,
+    enabled: ready && !roleLoading && !isStaffOnly,
     query,
     status,
     method,
@@ -347,17 +359,25 @@ export function PaymentsView() {
     );
     return {
       collected: payments
-        .filter((payment) => payment.status === "paid")
-        .reduce((total, payment) => total + payment.amount, 0),
+        .filter(
+          (payment) =>
+            payment.status === "paid" || payment.status === "partial",
+        )
+        .reduce(
+          (total, payment) =>
+            total + Math.max(0, payment.amount - payment.refundedAmount),
+          0,
+        ),
       outstanding: reservations.reduce(
         (total, reservation) => total + reservation.balance,
         0,
       ),
       partialCount: payments.filter((payment) => payment.status === "partial")
         .length,
-      refunded: payments
-        .filter((payment) => payment.status === "refunded")
-        .reduce((total, payment) => total + payment.refundedAmount, 0),
+      refunded: payments.reduce(
+        (total, payment) => total + Math.max(0, payment.refundedAmount),
+        0,
+      ),
     };
   }, [data, selectedPropertyId]);
 
@@ -365,13 +385,42 @@ export function PaymentsView() {
     if (!editingId) {
       return undefined;
     }
-    return buildPaymentLedger(data, { propertyId: "all" }).find(
+    const fromSnapshot = buildPaymentLedger(data, { propertyId: "all" }).find(
       (entry) => entry.payment.id === editingId,
     );
-  }, [data, editingId]);
+    if (fromSnapshot) {
+      return fromSnapshot;
+    }
+    const fromList = list.items.find((item) => item.payment.id === editingId);
+    if (!fromList) {
+      return undefined;
+    }
+    return {
+      payment: fromList.payment,
+      reservation: fromList.reservation ?? undefined,
+      guest: fromList.guest ?? undefined,
+      property: fromList.property ?? undefined,
+      code: fromList.reservation?.code ?? fromList.payment.reservationId,
+    };
+  }, [data, editingId, list.items]);
 
-  if (!ready) {
+  if (!ready || roleLoading) {
     return <WorkspaceTableSkeleton label="Loading payments" statsCount={4} />;
+  }
+
+  if (isStaffOnly) {
+    return (
+      <div className="flex flex-1 flex-col bg-canvas">
+        <PageHeader variant="full-bleed" eyebrow="Portfolio" title="Payments" />
+        <div className="border-b border-line bg-surface px-6 py-12 sm:px-7">
+          <EmptyState
+            icon={<Receipt className="size-4" aria-hidden />}
+            title="Admin access required"
+            description="The payment ledger and refund controls are restricted to workspace admins and owners."
+          />
+        </div>
+      </div>
+    );
   }
 
   return (

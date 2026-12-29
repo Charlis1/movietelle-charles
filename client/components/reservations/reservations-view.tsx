@@ -21,6 +21,7 @@ import {
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useReservationsList } from "@/hooks/use-admin-lists";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/dates";
@@ -30,7 +31,7 @@ import {
   enrichReservation,
   stayNights,
 } from "@/controllers/app-data-queries";
-import type { Reservation, Room } from "@/controllers/domain-types";
+import type { Reservation, Room, RoomType } from "@/controllers/domain-types";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -102,12 +103,14 @@ function ReservationStayEditDialog({
   open,
   reservation,
   rooms,
+  roomTypes,
   onClose,
   onSave,
 }: {
   open: boolean;
   reservation: Reservation;
   rooms: Room[];
+  roomTypes: RoomType[];
   onClose: () => void;
   onSave: (input: {
     checkIn: string;
@@ -124,6 +127,38 @@ function ReservationStayEditDialog({
   const propertyRooms = rooms.filter(
     (room) => room.propertyId === reservation.propertyId,
   );
+  const isDirty =
+    checkIn !== reservation.checkIn ||
+    checkOut !== reservation.checkOut ||
+    roomId !== reservation.roomId;
+
+  const rateForRoom = (room: Room) => {
+    const rt = roomTypes.find((entry) => entry.id === room.roomTypeId);
+    return rt?.baseRate ?? room.ratePerNight;
+  };
+
+  const handleSave = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!isDirty || saving) {
+      return;
+    }
+    if (!checkIn || !checkOut) {
+      setError("Choose both check-in and check-out dates.");
+      return;
+    }
+    if (checkOut <= checkIn) {
+      setError("Check-out must be after check-in.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    void onSave({ checkIn, checkOut, roomId })
+      .then(() => onClose())
+      .catch((cause) => {
+        setError(userFacingError(cause, "Unable to save this stay."));
+      })
+      .finally(() => setSaving(false));
+  };
 
   return (
     <Dialog
@@ -140,7 +175,7 @@ function ReservationStayEditDialog({
           Required fields marked with <span className="text-danger">*</span>
         </span>
       }
-      description="Availability is re-checked on the server. Totals and balances update from the selected room rate."
+      description="Availability is re-checked on the server. Totals and balances update from the selected room category rate."
       footer={
         <>
           <Button
@@ -152,65 +187,66 @@ function ReservationStayEditDialog({
             Cancel
           </Button>
           <Button
+            type="submit"
+            form="stay-edit-form"
             variant="primary"
             size="sm"
             loading={saving}
-            disabled={saving}
-            onClick={() => {
-              setSaving(true);
-              setError(null);
-              void onSave({ checkIn, checkOut, roomId })
-                .then(() => onClose())
-                .catch((cause) => {
-                  setError(userFacingError(cause, "Unable to save this stay."));
-                })
-                .finally(() => setSaving(false));
-            }}
+            disabled={saving || !isDirty}
           >
             {saving ? "Saving…" : "Save stay"}
           </Button>
         </>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Check-in" htmlFor="stay-check-in" required>
-          <Input
-            id="stay-check-in"
-            type="date"
-            value={checkIn}
-            onChange={(event) => setCheckIn(event.target.value)}
-          />
-        </Field>
-        <Field label="Check-out" htmlFor="stay-check-out" required>
-          <Input
-            id="stay-check-out"
-            type="date"
-            value={checkOut}
-            onChange={(event) => setCheckOut(event.target.value)}
-          />
-        </Field>
-        <Field
-          label="Room"
-          htmlFor="stay-room"
-          className="sm:col-span-2"
-          required
-        >
-          <Select
-            id="stay-room"
-            value={roomId}
-            onChange={(event) => setRoomId(event.target.value)}
+      <form id="stay-edit-form" onSubmit={handleSave} noValidate>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Check-in" htmlFor="stay-check-in" required>
+            <Input
+              id="stay-check-in"
+              type="date"
+              value={checkIn}
+              onChange={(event) => setCheckIn(event.target.value)}
+            />
+          </Field>
+          <Field label="Check-out" htmlFor="stay-check-out" required>
+            <Input
+              id="stay-check-out"
+              type="date"
+              min={checkIn || undefined}
+              value={checkOut}
+              onChange={(event) => setCheckOut(event.target.value)}
+            />
+          </Field>
+          <Field
+            label="Room"
+            htmlFor="stay-room"
+            className="sm:col-span-2"
+            required
           >
-            {propertyRooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.name} · {formatCurrency(room.ratePerNight)}/night
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
-      {error ? (
-        <p className="mt-3 text-xs leading-5 text-danger">{error}</p>
-      ) : null}
+            <Select
+              id="stay-room"
+              value={roomId}
+              onChange={(event) => setRoomId(event.target.value)}
+            >
+              {propertyRooms.map((room) => {
+                const unavailable =
+                  room.id !== reservation.roomId &&
+                  (room.status === "maintenance" || room.status === "blocked");
+                return (
+                  <option key={room.id} value={room.id} disabled={unavailable}>
+                    {room.name} · {formatCurrency(rateForRoom(room))}/night
+                    {unavailable ? ` (${room.status})` : ""}
+                  </option>
+                );
+              })}
+            </Select>
+          </Field>
+        </div>
+        {error ? (
+          <p className="mt-3 text-xs leading-5 text-danger">{error}</p>
+        ) : null}
+      </form>
     </Dialog>
   );
 }
@@ -222,6 +258,7 @@ export function ReservationsView({
 }) {
   const { data, ready, cancelReservation, reassignReservationStay } =
     useAppData();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
   const deskHref = useHostDeskHref();
   const queryClient = useQueryClient();
   const { selectedPropertyId } = usePropertyFilter();
@@ -254,15 +291,30 @@ export function ReservationsView({
     todayValue,
   });
 
-  const selected = useMemo(
-    () =>
-      selectedId
-        ? data.reservations
-            .filter((reservation) => reservation.id === selectedId)
-            .map((reservation) => enrichReservation(data, reservation))[0]
-        : undefined,
-    [data, selectedId],
-  );
+  const selected = useMemo(() => {
+    if (!selectedId) {
+      return undefined;
+    }
+    const fromSnapshot = data.reservations
+      .filter((reservation) => reservation.id === selectedId)
+      .map((reservation) => enrichReservation(data, reservation))[0];
+    if (fromSnapshot) {
+      return fromSnapshot;
+    }
+    const fromList = list.items.find(
+      (item) => item.reservation.id === selectedId,
+    );
+    if (!fromList) {
+      return undefined;
+    }
+    return {
+      reservation: fromList.reservation,
+      guest: fromList.guest,
+      property: fromList.property,
+      room: fromList.room,
+      registration: fromList.registration,
+    };
+  }, [data, list.items, selectedId]);
 
   const copyGuestLink = async () => {
     if (!selected) {
@@ -549,7 +601,8 @@ export function ReservationsView({
                   <ExternalLink className="size-3.5" aria-hidden />
                 </Link>
               </div>
-              {!["cancelled", "checked_in", "checked_out", "expired"].includes(
+              {isAdminOrOwner &&
+              !["cancelled", "checked_in", "checked_out", "expired"].includes(
                 selected.reservation.operationalStatus,
               ) ? (
                 <Button
@@ -588,6 +641,7 @@ export function ReservationsView({
                 )
               }
               action={
+                isAdminOrOwner &&
                 canReassignStay(selected.reservation.operationalStatus) ? (
                   <Button
                     variant="ghost"
@@ -838,6 +892,7 @@ export function ReservationsView({
           open={editStayOpen}
           reservation={selected.reservation}
           rooms={data.rooms}
+          roomTypes={data.roomTypes}
           onClose={() => setEditStayOpen(false)}
           onSave={async (input) => {
             await reassignReservationStay(selected.reservation.id, input);

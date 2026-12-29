@@ -10,6 +10,7 @@ import { DataEmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { usePagination } from "@/hooks/use-pagination";
 import { formatCurrency, formatNumber } from "@/lib/format";
@@ -85,6 +86,7 @@ function PropertiesSkeleton() {
 
 export function PropertiesView() {
   const { data, ready } = useAppData();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
   const deskHref = useHostDeskHref();
   const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
   const [query, setQuery] = useState("");
@@ -134,15 +136,17 @@ export function PropertiesView() {
         eyebrow="Portfolio"
         title="Properties"
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            className="text-xs"
-          >
-            <Plus className="size-3.5" aria-hidden />
-            Add property
-          </Button>
+          isAdminOrOwner ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="text-xs"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Add property
+            </Button>
+          ) : undefined
         }
       />
 
@@ -360,14 +364,16 @@ export function PropertiesView() {
             emptyTitle="No properties yet"
             emptyDescription="Create your first property to start managing rooms and bookings."
             emptyAction={
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCreateOpen(true)}
-              >
-                <Plus className="size-3.5" aria-hidden />
-                Add property
-              </Button>
+              isAdminOrOwner ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCreateOpen(true)}
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                  Add property
+                </Button>
+              ) : undefined
             }
             filteredIcon={<Search className="size-4" aria-hidden />}
             filteredTitle="No properties found"

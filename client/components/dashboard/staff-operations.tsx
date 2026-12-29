@@ -3,7 +3,9 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { useToast } from "@/components/ui/toast";
 import type { StaffTask } from "@/controllers/domain-types";
+import { userFacingError } from "@/lib/api-error";
 import { CheckCircle2 } from "lucide-react";
 
 const taskStatusMeta: Record<
@@ -24,6 +26,7 @@ const taskStatusOrder: Record<StaffTask["status"], number> = {
 export function StaffOperations() {
   const { data, updateTask } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
+  const { toast } = useToast();
 
   const scopedRooms = data.rooms.filter(
     (room) =>
@@ -87,15 +90,22 @@ export function StaffOperations() {
                 {meta.next ? (
                   <button
                     type="button"
-                    onClick={() =>
-                      updateTask(task.id, {
+                    onClick={() => {
+                      void updateTask(task.id, {
                         status: meta.next as StaffTask["status"],
-                      })
-                    }
+                      }).catch((error) => {
+                        toast.error("Could not update task", {
+                          description: userFacingError(
+                            error,
+                            "Try again shortly.",
+                          ),
+                        });
+                      });
+                    }}
                     aria-label={
                       task.status === "pending"
-                        ? `Mark"${task.title}" as in progress`
-                        : `Mark"${task.title}" as ready`
+                        ? `Mark "${task.title}" as in progress`
+                        : `Mark "${task.title}" as ready`
                     }
                     title={
                       task.status === "pending"

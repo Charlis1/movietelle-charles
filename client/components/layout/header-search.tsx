@@ -54,7 +54,7 @@ export function HeaderSearch() {
           id: reservation.id,
           icon: <CalendarDays className="size-4 text-muted" aria-hidden />,
           title: `${reservation.code} · ${guestName(reservation.guestId)}`,
-          subtitle: `${formatCurrency(reservation.totalAmount)} · ${reservation.operationalStatus.replaceAll("_", "")}`,
+          subtitle: `${formatCurrency(reservation.totalAmount)} · ${reservation.operationalStatus.replaceAll("_", " ")}`,
           href: deskHref(`/reservations?reservation=${reservation.id}`),
         })),
       ...data.guests
@@ -78,7 +78,9 @@ export function HeaderSearch() {
           id: property.id,
           icon: <BedDouble className="size-4 text-muted" aria-hidden />,
           title: property.name,
-          subtitle: `${property.city}, ${property.province}`,
+          subtitle: [property.city, property.province]
+            .filter(Boolean)
+            .join(", "),
           href: deskHref(`/admin/properties/${property.id}`),
         })),
     ];

@@ -20,6 +20,11 @@ function deskPathFromPathname(
     return "/dashboard";
   }
   const rest = pathname.slice(prefix.length);
+  // Property IDs belong to a single host; switching workspaces from a detail
+  // page should land on the properties index instead of a guaranteed 404.
+  if (/^\/admin\/properties\/[^/]+/.test(rest)) {
+    return "/admin/properties";
+  }
   return rest.length > 0 ? rest : "/dashboard";
 }
 
@@ -33,8 +38,9 @@ export function HostWorkspaceSwitcher() {
   });
 
   const memberships = query.data ?? [];
-  const current =
-    memberships.find((entry) => entry.slug === hostSlug) ?? memberships[0];
+  const current = hostSlug
+    ? memberships.find((entry) => entry.slug === hostSlug)
+    : undefined;
 
   if (query.isPending || memberships.length === 0) {
     return null;
@@ -55,10 +61,10 @@ export function HostWorkspaceSwitcher() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-semibold text-ink">
-              {current?.name ?? "Host workspace"}
+              {current?.name ?? "Switch workspace"}
             </span>
             <span className="block truncate text-[11px] font-normal text-muted">
-              Host workspace
+              {current ? "Host workspace" : "Platform desk"}
             </span>
           </span>
         </span>

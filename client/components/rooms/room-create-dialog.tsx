@@ -49,7 +49,9 @@ const roomCreateSchema = z.object({
     .number({ error: "Enter a nightly rate." })
     .min(1, "Rate must be at least ₱1."),
   sizeSqm: z
-    .union([z.nan(), z.number().min(1, "Size must be at least 1 sqm.")])
+    .number({ error: "Enter a valid size." })
+    .min(1, "Size must be at least 1 sqm.")
+    .max(100_000, "Size is too large.")
     .optional(),
   amenities: z.array(z.string()).default([]),
   status: z.enum(["ready", "cleaning", "maintenance"]).default("ready"),
@@ -368,7 +370,12 @@ export function RoomCreateDialog({
                       placeholder="34"
                       className="pr-12 tabular-nums"
                       invalid={Boolean(errors.sizeSqm)}
-                      {...register("sizeSqm", { valueAsNumber: true })}
+                      {...register("sizeSqm", {
+                        setValueAs: (value: unknown) =>
+                          value === "" || value === null || value === undefined
+                            ? undefined
+                            : Number(value),
+                      })}
                     />
                     <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted">
                       sqm

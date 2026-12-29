@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
@@ -45,10 +46,12 @@ export function OverviewSetupRibbon() {
   const deskHref = useHostDeskHref();
   const queryClient = useQueryClient();
   const activeHostSlug = useActiveOrganizationSlug();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
 
   const listingQuery = useQuery({
     queryKey: ["host-listing-summary", activeHostSlug],
     queryFn: fetchHostListingSummary,
+    enabled: Boolean(activeHostSlug),
   });
 
   const resubmit = useMutation({
@@ -134,24 +137,26 @@ export function OverviewSetupRibbon() {
             Update your catalog, then request another review.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href={deskHref("/admin/properties")}
-            className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-          >
-            Edit catalog
-          </Link>
-          <Button
-            type="button"
-            size="sm"
-            variant="primary"
-            loading={resubmit.isPending}
-            onClick={() => resubmit.mutate()}
-            className="h-7 rounded-control px-3 text-xs"
-          >
-            Resubmit for review
-          </Button>
-        </div>
+        {isAdminOrOwner ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href={deskHref("/admin/properties")}
+              className="text-xs font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+            >
+              Edit catalog
+            </Link>
+            <Button
+              type="button"
+              size="sm"
+              variant="primary"
+              loading={resubmit.isPending}
+              onClick={() => resubmit.mutate()}
+              className="h-7 rounded-control px-3 text-xs"
+            >
+              Resubmit for review
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }

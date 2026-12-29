@@ -9,6 +9,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
@@ -75,6 +76,7 @@ function LedgerRow({
 
 export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   const { data, ready } = useAppData();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
   const deskHref = useHostDeskHref();
   const [editing, setEditing] = useState(false);
 
@@ -144,14 +146,16 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         title={property.name}
         description={property.description || undefined}
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setEditing(true)}
-          >
-            <SlidersHorizontal className="size-3.5" aria-hidden />
-            Edit settings
-          </Button>
+          isAdminOrOwner ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setEditing(true)}
+            >
+              <SlidersHorizontal className="size-3.5" aria-hidden />
+              Edit settings
+            </Button>
+          ) : undefined
         }
       />
 
@@ -365,12 +369,14 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
               title="No rooms yet"
               description="Add at least one room so guests can search availability and book this property."
               action={
-                <Link
-                  href={`${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(property.id)}`}
-                  className={buttonStyles({ variant: "primary", size: "sm" })}
-                >
-                  Add room
-                </Link>
+                isAdminOrOwner ? (
+                  <Link
+                    href={`${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(property.id)}`}
+                    className={buttonStyles({ variant: "primary", size: "sm" })}
+                  >
+                    Add room
+                  </Link>
+                ) : undefined
               }
             />
           </div>

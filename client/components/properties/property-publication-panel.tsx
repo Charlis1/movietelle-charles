@@ -1,5 +1,7 @@
 "use client";
 
+import { useAppData } from "@/components/providers/app-data-provider";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -52,10 +54,13 @@ export function PropertyPublicationPanel({
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { refreshSnapshotFromApi } = useAppData();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
   const activeHostSlug = useActiveOrganizationSlug();
   const query = useQuery({
     queryKey: ["property-publication", activeHostSlug, propertyId],
     queryFn: () => fetchPropertyPublication(propertyId),
+    enabled: Boolean(activeHostSlug),
   });
 
   const submitMutation = useMutation({
@@ -64,6 +69,7 @@ export function PropertyPublicationPanel({
       await queryClient.invalidateQueries({
         queryKey: ["property-publication", activeHostSlug, propertyId],
       });
+      void refreshSnapshotFromApi().catch(() => {});
       toast.success("Submitted for review", {
         description: "Platform administrators will review this property.",
       });
@@ -81,6 +87,7 @@ export function PropertyPublicationPanel({
       await queryClient.invalidateQueries({
         queryKey: ["property-publication", activeHostSlug, propertyId],
       });
+      void refreshSnapshotFromApi().catch(() => {});
       toast.success("Resubmitted for review");
     },
     onError: (error) => {
@@ -142,7 +149,9 @@ export function PropertyPublicationPanel({
           </div>
 
           <div className="flex shrink-0 flex-wrap gap-2">
-            {data.listingStatus === "draft" && data.hostMarketplaceListed ? (
+            {isAdminOrOwner &&
+            data.listingStatus === "draft" &&
+            data.hostMarketplaceListed ? (
               <Button
                 type="button"
                 size="sm"
@@ -153,7 +162,9 @@ export function PropertyPublicationPanel({
                 Submit for review
               </Button>
             ) : null}
-            {data.listingStatus === "rejected" ? (
+            {isAdminOrOwner &&
+            data.listingStatus === "rejected" &&
+            data.hostMarketplaceListed ? (
               <Button
                 type="button"
                 size="sm"

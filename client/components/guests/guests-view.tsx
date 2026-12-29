@@ -19,6 +19,7 @@ import {
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useGuestsList } from "@/hooks/use-admin-lists";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 
 import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
@@ -86,6 +87,7 @@ function GuestProfileDrawer({
   onClose: () => void;
 }) {
   const { data, updateGuest } = useAppData();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const {
@@ -104,7 +106,16 @@ function GuestProfileDrawer({
   }, [entry, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
+    if (!isAdminOrOwner) {
+      return;
+    }
     try {
+      const idType = values.idType || null;
+      const idNumber = values.idNumber || null;
+      const idSubmittedAt =
+        idType && idNumber
+          ? (entry.guest.idSubmittedAt ?? new Date().toISOString())
+          : null;
       await updateGuest({
         ...entry.guest,
         fullName: values.fullName,
@@ -113,8 +124,9 @@ function GuestProfileDrawer({
         address: values.address,
         city: values.city,
         country: values.country,
-        idType: values.idType || null,
-        idNumber: values.idNumber || null,
+        idType,
+        idNumber,
+        idSubmittedAt,
         tags: values.tags
           .split(",")
           .map((tag) => tag.trim())
@@ -159,25 +171,27 @@ function GuestProfileDrawer({
           <Button variant="ghost" size="sm" onClick={onClose}>
             Close
           </Button>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => reset(valuesFromGuest(entry))}
-              disabled={!isDirty}
-            >
-              Reset
-            </Button>
-            <Button
-              type="submit"
-              form="guest-profile-form"
-              size="sm"
-              loading={isSubmitting}
-              disabled={!isDirty}
-            >
-              Save profile
-            </Button>
-          </div>
+          {isAdminOrOwner ? (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => reset(valuesFromGuest(entry))}
+                disabled={!isDirty}
+              >
+                Reset
+              </Button>
+              <Button
+                type="submit"
+                form="guest-profile-form"
+                size="sm"
+                loading={isSubmitting}
+                disabled={!isDirty}
+              >
+                Save profile
+              </Button>
+            </div>
+          ) : null}
         </>
       }
     >
@@ -292,8 +306,9 @@ function GuestProfileDrawer({
         <div className="border-t border-line pt-5">
           <p className="text-sm font-semibold text-ink">Edit contact details</p>
           <p className="mt-1 text-xs leading-5 text-muted">
-            ID fields are profile metadata only. Uploaded documents remain in
-            the registration workflow and are never rendered in this panel.
+            {isAdminOrOwner
+              ? "ID fields are profile metadata only. Uploaded documents remain in the registration workflow and are never rendered in this panel."
+              : "View-only access. Only organization admins and owners can edit guest contact details."}
           </p>
           <form
             id="guest-profile-form"
@@ -301,123 +316,128 @@ function GuestProfileDrawer({
             noValidate
             className="mt-4 flex flex-col gap-4"
           >
-            <Field
-              label="Full name"
-              htmlFor="guest-full-name"
-              required
-              error={errors.fullName?.message}
+            <fieldset
+              disabled={!isAdminOrOwner}
+              className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
             >
-              <Input
-                id="guest-full-name"
-                invalid={Boolean(errors.fullName)}
-                {...register("fullName")}
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
               <Field
-                label="Email"
-                htmlFor="guest-email"
+                label="Full name"
+                htmlFor="guest-full-name"
                 required
-                error={errors.email?.message}
+                error={errors.fullName?.message}
               >
                 <Input
-                  id="guest-email"
-                  type="email"
-                  invalid={Boolean(errors.email)}
-                  {...register("email")}
+                  id="guest-full-name"
+                  invalid={Boolean(errors.fullName)}
+                  {...register("fullName")}
                 />
               </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Email"
+                  htmlFor="guest-email"
+                  required
+                  error={errors.email?.message}
+                >
+                  <Input
+                    id="guest-email"
+                    type="email"
+                    invalid={Boolean(errors.email)}
+                    {...register("email")}
+                  />
+                </Field>
+                <Field
+                  label="Phone"
+                  htmlFor="guest-phone"
+                  required
+                  error={errors.phone?.message}
+                >
+                  <Input
+                    id="guest-phone"
+                    invalid={Boolean(errors.phone)}
+                    {...register("phone")}
+                  />
+                </Field>
+              </div>
               <Field
-                label="Phone"
-                htmlFor="guest-phone"
+                label="Address"
+                htmlFor="guest-address"
                 required
-                error={errors.phone?.message}
+                error={errors.address?.message}
               >
                 <Input
-                  id="guest-phone"
-                  invalid={Boolean(errors.phone)}
-                  {...register("phone")}
+                  id="guest-address"
+                  invalid={Boolean(errors.address)}
+                  {...register("address")}
                 />
               </Field>
-            </div>
-            <Field
-              label="Address"
-              htmlFor="guest-address"
-              required
-              error={errors.address?.message}
-            >
-              <Input
-                id="guest-address"
-                invalid={Boolean(errors.address)}
-                {...register("address")}
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="City"
+                  htmlFor="guest-city"
+                  required
+                  error={errors.city?.message}
+                >
+                  <Input
+                    id="guest-city"
+                    invalid={Boolean(errors.city)}
+                    {...register("city")}
+                  />
+                </Field>
+                <Field
+                  label="Country"
+                  htmlFor="guest-country"
+                  required
+                  error={errors.country?.message}
+                >
+                  <Input
+                    id="guest-country"
+                    invalid={Boolean(errors.country)}
+                    {...register("country")}
+                  />
+                </Field>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="ID type"
+                  htmlFor="guest-id-type"
+                  hint="Optional reference only"
+                  error={errors.idType?.message}
+                >
+                  <Input
+                    id="guest-id-type"
+                    placeholder="Passport, Philippine ID…"
+                    invalid={Boolean(errors.idType)}
+                    {...register("idType")}
+                  />
+                </Field>
+                <Field
+                  label="ID number"
+                  htmlFor="guest-id-number"
+                  hint="Use a masked value"
+                  error={errors.idNumber?.message}
+                >
+                  <Input
+                    id="guest-id-number"
+                    placeholder="**** 4821"
+                    invalid={Boolean(errors.idNumber)}
+                    {...register("idNumber")}
+                  />
+                </Field>
+              </div>
               <Field
-                label="City"
-                htmlFor="guest-city"
-                required
-                error={errors.city?.message}
+                label="Tags"
+                htmlFor="guest-tags"
+                hint="Comma-separated"
+                error={errors.tags?.message}
               >
                 <Input
-                  id="guest-city"
-                  invalid={Boolean(errors.city)}
-                  {...register("city")}
+                  id="guest-tags"
+                  invalid={Boolean(errors.tags)}
+                  {...register("tags")}
                 />
               </Field>
-              <Field
-                label="Country"
-                htmlFor="guest-country"
-                required
-                error={errors.country?.message}
-              >
-                <Input
-                  id="guest-country"
-                  invalid={Boolean(errors.country)}
-                  {...register("country")}
-                />
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="ID type"
-                htmlFor="guest-id-type"
-                hint="Optional reference only"
-                error={errors.idType?.message}
-              >
-                <Input
-                  id="guest-id-type"
-                  placeholder="Passport, Philippine ID…"
-                  invalid={Boolean(errors.idType)}
-                  {...register("idType")}
-                />
-              </Field>
-              <Field
-                label="ID number"
-                htmlFor="guest-id-number"
-                hint="Use a masked value"
-                error={errors.idNumber?.message}
-              >
-                <Input
-                  id="guest-id-number"
-                  placeholder="**** 4821"
-                  invalid={Boolean(errors.idNumber)}
-                  {...register("idNumber")}
-                />
-              </Field>
-            </div>
-            <Field
-              label="Tags"
-              htmlFor="guest-tags"
-              hint="Comma-separated"
-              error={errors.tags?.message}
-            >
-              <Input
-                id="guest-tags"
-                invalid={Boolean(errors.tags)}
-                {...register("tags")}
-              />
-            </Field>
+            </fieldset>
           </form>
         </div>
       </div>
@@ -455,7 +475,9 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
     return <WorkspaceTableSkeleton label="Loading guests" />;
   }
 
-  const profileEntry = scoped.find((entry) => entry.guest.id === profileId);
+  const profileEntry =
+    scoped.find((entry) => entry.guest.id === profileId) ??
+    list.items.find((entry) => entry.guest.id === profileId);
 
   return (
     <div className="flex flex-1 flex-col bg-canvas">

@@ -3,6 +3,7 @@
 import { formatAccessPolicySummary } from "@/components/properties/access-policy-summary";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Alert } from "@/components/ui/alert";
+import { AmenityChipGroup } from "@/components/ui/amenity-chip-group";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
@@ -10,15 +11,36 @@ import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { userFacingError } from "@/lib/api-error";
 import type { Property } from "@/controllers/domain-types";
+import { userFacingError } from "@/lib/api-error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
+const PROPERTY_AMENITY_OPTIONS = [
+  "Wi-Fi",
+  "Self check-in",
+  "Air conditioning",
+  "Parking",
+  "Workspace",
+  "Kitchenette",
+  "Pool",
+  "24/7 security",
+  "Elevator",
+  "Laundry",
+] as const;
+
 const propertySchema = z.object({
+  name: z.string().trim().min(2, "Enter a property name."),
+  city: z.string().trim().min(2, "Enter the city."),
+  province: z.string().trim().optional().default(""),
+  address: z.string().trim().min(4, "Enter the street address."),
+  description: z.string().trim().optional().default(""),
+  amenities: z.array(z.string()).default([]),
+  accessLabel: z.string().trim().optional().default(""),
+  accessDetails: z.string().trim().optional().default(""),
   managerName: z.string().trim().min(2, "Enter the manager's name."),
   managerPhone: z.string().trim().min(7, "Enter a reachable phone number."),
   checkInTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
@@ -38,7 +60,16 @@ type PropertyFormInput = z.input<typeof propertySchema>;
 type PropertyFormValues = z.output<typeof propertySchema>;
 
 function valuesFromProperty(property: Property): PropertyFormValues {
+  const firstStep = property.accessInstructions[0];
   return {
+    name: property.name,
+    city: property.city,
+    province: property.province ?? "",
+    address: property.address,
+    description: property.description ?? "",
+    amenities: property.amenities ?? [],
+    accessLabel: firstStep?.label ?? "Check-in & door access",
+    accessDetails: firstStep?.details ?? "",
     managerName: property.managerName,
     managerPhone: property.managerPhone,
     checkInTime: property.checkInTime,
@@ -117,8 +148,31 @@ export function PropertyEditDialog({
 
   const onSubmit = handleSubmit(async (values) => {
     try {
+      const existingInstructions = property.accessInstructions ?? [];
+      const nextAccessDetails = values.accessDetails.trim();
+      const nextAccessLabel =
+        values.accessLabel.trim() || "Check-in & door access";
+      const accessInstructions = nextAccessDetails
+        ? [
+            {
+              id: existingInstructions[0]?.id ?? crypto.randomUUID(),
+              label: nextAccessLabel,
+              type: existingInstructions[0]?.type ?? "door_code",
+              details: nextAccessDetails,
+            },
+            ...existingInstructions.slice(1),
+          ]
+        : existingInstructions.slice(1);
+
       await upsertProperty({
         ...property,
+        name: values.name,
+        city: values.city,
+        province: values.province,
+        address: values.address,
+        description: values.description,
+        amenities: values.amenities,
+        accessInstructions,
         managerName: values.managerName,
         managerPhone: values.managerPhone,
         checkInTime: values.checkInTime,
@@ -134,8 +188,8 @@ export function PropertyEditDialog({
           hoursBeforeArrival: values.hoursBeforeArrival,
         },
       });
-      toast.success("Property settings saved", {
-        description: `${property.name} now uses the updated release conditions.`,
+      toast.success("Property updated", {
+        description: `${values.name} saved with updated details and policies.`,
       });
       onClose();
     } catch (error) {
@@ -144,6 +198,10 @@ export function PropertyEditDialog({
       });
     }
   });
+
+  const amenityOptions = Array.from(
+    new Set([...PROPERTY_AMENITY_OPTIONS, ...(property.amenities ?? [])]),
+  );
 
   return (
     <>
@@ -157,7 +215,7 @@ export function PropertyEditDialog({
             Required fields marked with <span className="text-danger">*</span>
           </span>
         }
-        description="Update contact details, house rules, and manual access release conditions."
+        description="Update listing identity, arrival instructions, house rules, and access release conditions."
         size="lg"
         bodyClassName="overflow-y-auto p-0"
         footer={
@@ -187,7 +245,96 @@ export function PropertyEditDialog({
         >
           <section className="space-y-4 px-5 py-5 sm:px-6">
             <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-              Operations &amp; contact
+              Listing details
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Property name"
+                htmlFor="property-name"
+                required
+                error={errors.name?.message}
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="property-name"
+                  invalid={Boolean(errors.name)}
+                  {...register("name")}
+                />
+              </Field>
+              <Field
+                label="City"
+                htmlFor="property-city"
+                required
+                error={errors.city?.message}
+              >
+                <Input
+                  id="property-city"
+                  invalid={Boolean(errors.city)}
+                  {...register("city")}
+                />
+              </Field>
+              <Field
+                label="Province / region"
+                htmlFor="property-province"
+                hint="Required to publish on marketplace"
+                error={errors.province?.message}
+              >
+                <Input
+                  id="property-province"
+                  invalid={Boolean(errors.province)}
+                  {...register("province")}
+                />
+              </Field>
+              <Field
+                label="Street address"
+                htmlFor="property-address"
+                required
+                error={errors.address?.message}
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="property-address"
+                  invalid={Boolean(errors.address)}
+                  {...register("address")}
+                />
+              </Field>
+              <Field
+                label="Description"
+                htmlFor="property-description"
+                hint="At least 12 characters required to publish"
+                error={errors.description?.message}
+                className="sm:col-span-2"
+              >
+                <Textarea
+                  id="property-description"
+                  className="min-h-24"
+                  invalid={Boolean(errors.description)}
+                  {...register("description")}
+                />
+              </Field>
+              <Field
+                label="Amenities"
+                hint="Select at least one amenity to publish"
+                className="sm:col-span-2"
+              >
+                <Controller
+                  control={control}
+                  name="amenities"
+                  render={({ field }) => (
+                    <AmenityChipGroup
+                      options={amenityOptions}
+                      selected={field.value ?? []}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              </Field>
+            </div>
+          </section>
+
+          <section className="space-y-4 px-5 py-5 sm:px-6">
+            <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+              Operations, contact &amp; arrival access
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
@@ -243,6 +390,31 @@ export function PropertyEditDialog({
                   {...register("checkOutTime")}
                 />
               </Field>
+              <Field
+                label="Access step heading"
+                htmlFor="property-access-label"
+                hint="Shown only after access is released"
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="property-access-label"
+                  placeholder="Smart lock & lobby instructions"
+                  {...register("accessLabel")}
+                />
+              </Field>
+              <Field
+                label="Arrival & door access details"
+                htmlFor="property-access-details"
+                hint="Hidden from guests until staff release access"
+                className="sm:col-span-2"
+              >
+                <Textarea
+                  id="property-access-details"
+                  className="min-h-20"
+                  placeholder="Enter lockbox location, keypad instructions, or reception check-in steps…"
+                  {...register("accessDetails")}
+                />
+              </Field>
             </div>
 
             <Field
@@ -253,7 +425,7 @@ export function PropertyEditDialog({
             >
               <Textarea
                 id="property-rules"
-                className="min-h-28"
+                className="min-h-24"
                 invalid={Boolean(errors.houseRules)}
                 {...register("houseRules")}
               />

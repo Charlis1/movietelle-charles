@@ -5,8 +5,11 @@ import { AdminLiveSync } from "@/components/providers/admin-live-sync";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { OrganizationScopeProvider } from "@/components/providers/organization-provider";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { parseHostSlugFromPathname } from "@/lib/host-desk-path";
+import { ShieldAlert } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminHeader } from "./admin-header";
 import { AdminSidebar } from "./admin-sidebar";
@@ -15,7 +18,7 @@ import { MobileNavigation } from "./mobile-navigation";
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const { error, refreshSnapshotFromApi } = useAppData();
+  const { error, workspaceAccessError, refreshSnapshotFromApi } = useAppData();
   const pathname = usePathname();
   // The shell renders above the /hosts/[slug] layout, so it must derive the
   // host scope from the pathname itself or sidebar links fall back to the
@@ -89,7 +92,32 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 </Alert>
               </div>
             ) : null}
-            {children}
+            {workspaceAccessError ? (
+              <div className="flex flex-1 items-center justify-center p-6 sm:p-10">
+                <EmptyState
+                  icon={<ShieldAlert className="size-5" aria-hidden />}
+                  title={
+                    workspaceAccessError.status === 403
+                      ? "Workspace access denied"
+                      : "Host workspace not found"
+                  }
+                  description={workspaceAccessError.message}
+                  action={
+                    <Link
+                      href="/dashboard"
+                      className={buttonStyles({
+                        variant: "primary",
+                        size: "sm",
+                      })}
+                    >
+                      Switch host workspace
+                    </Link>
+                  }
+                />
+              </div>
+            ) : (
+              children
+            )}
           </main>
         </div>
       </div>

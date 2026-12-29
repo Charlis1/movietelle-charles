@@ -33,6 +33,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -50,9 +51,11 @@ const roomSchema = z.object({
     .max(20, "Capacity cannot exceed 20."),
   ratePerNight: z
     .number({ error: "Enter a nightly rate." })
-    .min(0, "Rate cannot be negative."),
+    .min(1, "Rate must be at least ₱1."),
   sizeSqm: z
-    .union([z.nan(), z.number().min(0, "Size cannot be negative.")])
+    .number({ error: "Enter a valid size." })
+    .min(1, "Size must be at least 1 sqm.")
+    .max(100_000, "Size is too large.")
     .optional(),
   status: z.enum(["ready", "occupied", "cleaning", "maintenance", "blocked"]),
   readinessNote: z.string().trim().max(200, "Keep notes under 200 characters."),
@@ -85,7 +88,7 @@ function RoomEditDialog({
   propertyName: string;
   onClose: () => void;
 }) {
-  const { data, upsertRoom } = useAppData();
+  const { data, upsertRoom, upsertRoomType } = useAppData();
   const { toast } = useToast();
   const {
     register,
@@ -105,13 +108,54 @@ function RoomEditDialog({
           item.propertyId === room.propertyId &&
           item.name.toLowerCase() === normalizedType.toLowerCase(),
       );
+      const currentRoomType = data.roomTypes.find(
+        (item) => item.id === room.roomTypeId,
+      );
       const resolvedSizeSqm =
         typeof values.sizeSqm === "number" && Number.isFinite(values.sizeSqm)
           ? values.sizeSqm
           : 0;
+      const amenities = values.amenities
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+      let targetRoomTypeId = matchedRoomType?.id ?? room.roomTypeId;
+      if (!matchedRoomType) {
+        const newTypeId = crypto.randomUUID();
+        await upsertRoomType({
+          id: newTypeId,
+          propertyId: room.propertyId,
+          name: normalizedType,
+          description:
+            currentRoomType?.description ??
+            `${normalizedType} units at this property.`,
+          capacity: values.capacity,
+          bedConfiguration:
+            currentRoomType?.bedConfiguration ??
+            "Contact property for bed setup.",
+          sizeSqm: resolvedSizeSqm,
+          baseRate: values.ratePerNight,
+          amenities,
+          photos: currentRoomType?.photos ?? [],
+        });
+        targetRoomTypeId = newTypeId;
+      } else if (
+        matchedRoomType.baseRate !== values.ratePerNight ||
+        matchedRoomType.capacity !== values.capacity ||
+        matchedRoomType.sizeSqm !== resolvedSizeSqm
+      ) {
+        await upsertRoomType({
+          ...matchedRoomType,
+          baseRate: values.ratePerNight,
+          capacity: values.capacity,
+          sizeSqm: resolvedSizeSqm,
+        });
+      }
+
       await upsertRoom({
         ...room,
-        roomTypeId: matchedRoomType?.id ?? room.roomTypeId,
+        roomTypeId: targetRoomTypeId,
         name: values.name,
         type: normalizedType,
         floor: values.floor,
@@ -120,13 +164,10 @@ function RoomEditDialog({
         sizeSqm: resolvedSizeSqm,
         status: values.status,
         readinessNote: values.readinessNote,
-        amenities: values.amenities
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
+        amenities,
       });
       toast.success("Room updated", {
-        description: `${values.name} now shows the saved details.`,
+        description: `${values.name} and its storefront pricing were updated.`,
       });
       onClose();
     } catch (error) {
@@ -270,7 +311,7 @@ function RoomEditDialog({
                   <Input
                     id="room-rate"
                     type="number"
-                    min={0}
+                    min={1}
                     className="pl-7 tabular-nums"
                     invalid={Boolean(errors.ratePerNight)}
                     {...register("ratePerNight", { valueAsNumber: true })}
@@ -287,10 +328,15 @@ function RoomEditDialog({
                   <Input
                     id="room-size"
                     type="number"
-                    min={0}
+                    min={1}
                     className="pr-12 tabular-nums"
                     invalid={Boolean(errors.sizeSqm)}
-                    {...register("sizeSqm", { valueAsNumber: true })}
+                    {...register("sizeSqm", {
+                      setValueAs: (value: unknown) =>
+                        value === "" || value === null || value === undefined
+                          ? undefined
+                          : Number(value),
+                    })}
                   />
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted">
                     sqm
@@ -392,7 +438,8 @@ export function RoomsView({
   initialPropertyId?: string;
   initialCreateOpen?: boolean;
 } = {}) {
-  const { data, ready, upsertRoom } = useAppData();
+  const { data, ready, updateRoomReadiness } = useAppData();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
   const { selectedPropertyId } = usePropertyFilter();
   const { toast } = useToast();
   const [query, setQuery] = useState("");
@@ -472,16 +519,18 @@ export function RoomsView({
         eyebrow="Portfolio"
         title="Rooms"
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCreateOpen(true)}
-            disabled={!data.properties.length}
-            className="text-xs"
-          >
-            <Plus className="size-3.5" aria-hidden />
-            Add room
-          </Button>
+          isAdminOrOwner ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              disabled={!data.properties.length}
+              className="text-xs"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Add room
+            </Button>
+          ) : undefined
         }
       />
 
@@ -552,7 +601,8 @@ export function RoomsView({
                   room.type?.trim(),
                   room.floor?.trim(),
                   typeof room.sizeSqm === "number" &&
-                  Number.isFinite(room.sizeSqm)
+                  Number.isFinite(room.sizeSqm) &&
+                  room.sizeSqm > 0
                     ? `${room.sizeSqm} sqm`
                     : "",
                 ]
@@ -621,20 +671,24 @@ export function RoomsView({
                     </Td>
                     <Td className="text-right whitespace-nowrap">
                       <div className="inline-flex items-center justify-end gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setBlockRoom(room)}
-                          className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
-                        >
-                          Block dates
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(room.id)}
-                          className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
-                        >
-                          Edit
-                        </button>
+                        {isAdminOrOwner ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setBlockRoom(room)}
+                              className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+                            >
+                              Block dates
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(room.id)}
+                              className="cursor-pointer text-xs font-medium text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/45"
+                            >
+                              Edit
+                            </button>
+                          </>
+                        ) : null}
                         <DropdownMenu
                           label="Status"
                           size="sm"
@@ -646,8 +700,7 @@ export function RoomsView({
                               icon: item.icon,
                               disabled: room.status === item.value,
                               onSelect: () => {
-                                void upsertRoom({
-                                  ...room,
+                                void updateRoomReadiness(room.id, {
                                   status: item.value,
                                 })
                                   .then(() => {
@@ -672,8 +725,7 @@ export function RoomsView({
                               ),
                               disabled: room.status === "occupied",
                               onSelect: () => {
-                                void upsertRoom({
-                                  ...room,
+                                void updateRoomReadiness(room.id, {
                                   status: "occupied",
                                 })
                                   .then(() => {
@@ -724,7 +776,7 @@ export function RoomsView({
             emptyTitle="No rooms yet"
             emptyDescription="Add a room to a property to track readiness and nightly rates."
             emptyAction={
-              data.properties.length ? (
+              isAdminOrOwner && data.properties.length ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -766,6 +818,7 @@ export function RoomsViewFromLocation() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const deskHref = useHostDeskHref();
+  const { setSelectedPropertyId } = usePropertyFilter();
   // Capture deep-link params once so clearing the URL with router.replace()
   // does not remount RoomsView and immediately close the modal.
   const [initialLaunch] = useState(() => ({
@@ -777,8 +830,17 @@ export function RoomsViewFromLocation() {
     if (!initialLaunch.openCreate && !initialLaunch.propertyId) {
       return;
     }
+    if (initialLaunch.propertyId) {
+      setSelectedPropertyId(initialLaunch.propertyId);
+    }
     router.replace(deskHref("/rooms"), { scroll: false });
-  }, [deskHref, initialLaunch.openCreate, initialLaunch.propertyId, router]);
+  }, [
+    deskHref,
+    initialLaunch.openCreate,
+    initialLaunch.propertyId,
+    router,
+    setSelectedPropertyId,
+  ]);
 
   return (
     <RoomsView

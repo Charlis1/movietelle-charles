@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -72,16 +73,19 @@ function memberLabel(member: {
 function HostProfileSection() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { refreshSnapshotFromApi } = useAppData();
   const { publicBasePath, hostSlug } = useOrganizationScope();
 
   const listingQuery = useQuery({
     queryKey: ["host-listing-summary", hostSlug],
     queryFn: fetchHostListingSummary,
+    enabled: Boolean(hostSlug),
   });
 
   const membershipsQuery = useQuery({
     queryKey: ["host-memberships"],
     queryFn: listHostMemberships,
+    enabled: Boolean(hostSlug),
   });
 
   const canEdit =
@@ -117,6 +121,7 @@ function HostProfileSection() {
         queryKey: ["host-listing-summary", hostSlug],
       });
       await queryClient.invalidateQueries({ queryKey: ["host-memberships"] });
+      void refreshSnapshotFromApi().catch(() => {});
       toast.success("Host profile saved", {
         description: "Your storefront name and tagline were updated.",
       });
@@ -310,11 +315,13 @@ function HostTeamSection() {
   const teamQuery = useQuery({
     queryKey: ["host-organization-team", hostSlug],
     queryFn: fetchHostOrganizationTeam,
+    enabled: Boolean(hostSlug),
   });
 
   const membershipsQuery = useQuery({
     queryKey: ["host-memberships"],
     queryFn: listHostMemberships,
+    enabled: Boolean(hostSlug),
   });
 
   const myMembership = membershipsQuery.data?.find(
@@ -323,6 +330,8 @@ function HostTeamSection() {
   const myRole = myMembership?.role as OrganizationMemberRole | undefined;
   const canManageTeam = myRole === "owner" || myRole === "admin";
   const canAssignOwner = myRole === "owner";
+  const canManageTargetRole = (targetRole: OrganizationMemberRole) =>
+    myRole === "owner" || (myRole === "admin" && targetRole === "staff");
 
   const inviteForm = useForm<InviteFormValues>({
     resolver: zodResolver(inviteSchema),
@@ -527,13 +536,9 @@ function HostTeamSection() {
                 (sessionUserId && member.userId === sessionUserId) ||
                 (sessionEmail.length > 0 &&
                   member.email?.trim().toLowerCase() === sessionEmail);
-              const showRoleSelect =
-                canManageTeam && !isSelf && member.role !== "owner"
-                  ? true
-                  : canManageTeam &&
-                    !isSelf &&
-                    member.role === "owner" &&
-                    canAssignOwner;
+              const canManageMemberRow =
+                !isSelf && canManageTargetRole(member.role);
+              const showRoleSelect = canManageMemberRow;
               return (
                 <li
                   key={member.userId}
@@ -592,7 +597,7 @@ function HostTeamSection() {
                         {member.role}
                       </Badge>
                     )}
-                    {canManageTeam && !isSelf ? (
+                    {canManageMemberRow ? (
                       <Button
                         type="button"
                         size="sm"
@@ -638,7 +643,7 @@ function HostTeamSection() {
                       {invite.role} · waiting for sign-in
                     </p>
                   </div>
-                  {canManageTeam ? (
+                  {canManageTargetRole(invite.role) ? (
                     <Button
                       type="button"
                       size="sm"

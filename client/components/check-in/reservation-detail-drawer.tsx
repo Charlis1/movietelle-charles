@@ -146,11 +146,24 @@ export function ReservationDetailDrawer({
     reservation,
     today || reservation.checkIn,
   );
-  const canMarkUnderReview = reservation.registrationStatus === "submitted";
-  const inIdentityReview = reservation.registrationStatus === "under_review";
+  const isClosed =
+    ["cancelled", "expired", "checked_out"].includes(
+      reservation.operationalStatus,
+    ) || reservation.bookingStatus === "cancelled";
+  const canMarkUnderReview =
+    !isClosed && reservation.registrationStatus === "submitted";
+  const inIdentityReview =
+    !isClosed && reservation.registrationStatus === "under_review";
   const identityApproved = reservation.registrationStatus === "approved";
+  const requireIdReview = property.releaseConditions.requireIdentityReviewed;
   const awaitingRelease =
-    identityApproved && reservation.operationalStatus === "under_review";
+    !isClosed &&
+    !unlocked &&
+    reservation.operationalStatus !== "ready_for_arrival" &&
+    reservation.operationalStatus !== "checked_in" &&
+    (requireIdReview
+      ? identityApproved && reservation.operationalStatus === "under_review"
+      : eligibility.allowed);
   const canRelease = awaitingRelease && eligibility.allowed;
   const canArrive = reservation.operationalStatus === "ready_for_arrival";
   const canCheckout = reservation.operationalStatus === "checked_in";
@@ -258,16 +271,27 @@ export function ReservationDetailDrawer({
         <div className="mt-3 rounded-control border border-dashed border-line bg-canvas/50 p-3.5">
           <div className="flex items-center gap-2 text-ink">
             <Lock className="size-3.5 shrink-0 text-muted" aria-hidden />
-            <p className="text-xs font-medium">Release conditions not met</p>
+            <p className="text-xs font-medium">
+              {eligibility.allowed
+                ? "Ready for manual release"
+                : "Release conditions not met"}
+            </p>
           </div>
-          <ul className="mt-2 space-y-1 text-xs leading-5 text-muted">
-            {eligibility.reasons.map((reason) => (
-              <li key={reason} className="flex items-start gap-1.5">
-                <span aria-hidden>•</span>
-                <span>{reason}</span>
-              </li>
-            ))}
-          </ul>
+          {eligibility.reasons.length ? (
+            <ul className="mt-2 space-y-1 text-xs leading-5 text-muted">
+              {eligibility.reasons.map((reason) => (
+                <li key={reason} className="flex items-start gap-1.5">
+                  <span aria-hidden>•</span>
+                  <span>{reason}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-xs leading-5 text-muted">
+              All property conditions are satisfied. Click Release access below
+              to unlock room instructions for the guest.
+            </p>
+          )}
         </div>
       )}
     </section>

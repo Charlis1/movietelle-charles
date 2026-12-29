@@ -6,6 +6,7 @@ import { Shield } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { fetchPlatformSession } from "@/controllers/platform-controller";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import {
   hostDeskBaseFromSlug,
   isPlatformOnlyDeskPathname,
@@ -27,6 +28,7 @@ export function AdminNavigation({
 }) {
   const pathname = usePathname();
   const { hostSlug } = useOrganizationScope();
+  const { isStaffOnly } = useActiveOrganizationRole();
   const deskBase = hostDeskBaseFromSlug(hostSlug);
   const platformSession = useQuery({
     queryKey: ["platform-session"],
@@ -50,12 +52,27 @@ export function AdminNavigation({
     if (platformOnlyDesk) {
       return [platformSection];
     }
-    const sections = adminNavSectionsForBase(deskBase);
+    const baseSections = adminNavSectionsForBase(deskBase);
+    const sections = isStaffOnly
+      ? baseSections
+          .map((section) => ({
+            ...section,
+            items: section.items.filter(
+              (item) => !item.href.endsWith("/payments"),
+            ),
+          }))
+          .filter((section) => section.items.length > 0)
+      : baseSections;
     if (!platformSession.data?.platformAdmin) {
       return sections;
     }
     return [...sections, platformSection];
-  }, [deskBase, platformOnlyDesk, platformSession.data?.platformAdmin]);
+  }, [
+    deskBase,
+    isStaffOnly,
+    platformOnlyDesk,
+    platformSession.data?.platformAdmin,
+  ]);
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const pendingCount = filterReservations(data, {

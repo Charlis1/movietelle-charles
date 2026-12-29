@@ -4,7 +4,11 @@ import { HeaderSearch } from "@/components/layout/header-search";
 import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
-import { hostDeskBaseFromSlug, hostDeskHref } from "@/lib/host-desk-path";
+import {
+  hostDeskBaseFromSlug,
+  hostDeskHref,
+  isPlatformOnlyDeskPathname,
+} from "@/lib/host-desk-path";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { Bell, ChevronRight, DoorOpen, Menu } from "lucide-react";
@@ -129,6 +133,7 @@ export function AdminHeader({
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const { hostSlug } = useOrganizationScope();
+  const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
   const checkInHref = hostDeskHref(hostSlug, "/admin/check-in");
   const isCheckInPage =
     pathname === checkInHref || pathname.startsWith(`${checkInHref}/`);
@@ -165,25 +170,27 @@ export function AdminHeader({
           </Suspense>
         </div>
       ) : null}
-      <div className="ml-auto flex items-center gap-2">
-        <Suspense fallback={null}>
-          <HeaderSearch />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Notifications />
-        </Suspense>
-        {!isCheckInPage ? (
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => router.push(checkInHref)}
-            className="hidden sm:inline-flex"
-          >
-            <DoorOpen className="size-3.5" aria-hidden />
-            Check-in desk
-          </Button>
-        ) : null}
-      </div>
+      {!platformOnlyDesk ? (
+        <div className="ml-auto flex items-center gap-2">
+          <Suspense fallback={null}>
+            <HeaderSearch />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Notifications />
+          </Suspense>
+          {!isCheckInPage ? (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => router.push(checkInHref)}
+              className="hidden sm:inline-flex"
+            >
+              <DoorOpen className="size-3.5" aria-hidden />
+              Check-in desk
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </header>
   );
 }
