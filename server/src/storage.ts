@@ -22,8 +22,11 @@ export function registrationDocumentKey(
   token: string,
   fileName: string,
 ): string {
-  const safeName = fileName.replace(/[^\w.-]+/g, "_").slice(0, 120);
-  return `registrations/${token}/${randomUUID()}-${safeName}`;
+  const safeName = fileName
+    .replace(/[^\w.-]+/g, "_")
+    .replace(/\.{2,}/g, "_")
+    .slice(0, 120);
+  return `registrations/${token}/${randomUUID()}-${safeName || "document"}`;
 }
 
 export function isRegistrationDocumentKey(key: string): boolean {
@@ -54,6 +57,7 @@ export async function createRegistrationDownloadUrl(
   const command = new GetObjectCommand({
     Bucket: BUCKET,
     Key: key,
+    ResponseContentDisposition: "attachment",
   });
   return getSignedUrl(s3, command, { expiresIn: PRESIGN_SECONDS });
 }
@@ -64,6 +68,9 @@ export async function createRegistrationUploadUrl(input: {
 }): Promise<string> {
   if (!ALLOWED_UPLOAD_TYPES.has(input.contentType)) {
     throw new Error("Unsupported content type for ID upload.");
+  }
+  if (!isRegistrationDocumentKey(input.key)) {
+    throw new Error("Invalid registration document key.");
   }
   const command = new PutObjectCommand({
     Bucket: BUCKET,

@@ -68,7 +68,7 @@ export async function runNeonSmokeTests(): Promise<NeonSmokeResult> {
 
   try {
     const jwks = await pingAuthJwks();
-    result.auth = { ok: jwks.keys >= 0, detail: `jwks keys: ${jwks.keys}` };
+    result.auth = { ok: jwks.keys > 0, detail: `jwks keys: ${jwks.keys}` };
   } catch (error) {
     result.auth = { ok: false, detail: String(error) };
   }

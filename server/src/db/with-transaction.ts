@@ -11,15 +11,23 @@ export async function withTransaction<T>(
 ): Promise<T> {
   const poolToUse = connection ?? (await defaultPool());
   const client = await poolToUse.connect();
+  let releaseError: Error | undefined;
   try {
     await client.query("BEGIN");
     const result = await work(client);
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch (rollbackError) {
+      releaseError =
+        rollbackError instanceof Error
+          ? rollbackError
+          : new Error(String(rollbackError));
+    }
     throw error;
   } finally {
-    client.release();
+    client.release(releaseError);
   }
 }

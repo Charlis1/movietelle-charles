@@ -153,7 +153,11 @@ async function applyMigrationFile(
     ]);
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // Preserve original migration failure if rollback also fails on a closed socket.
+    }
     throw error;
   }
 }
