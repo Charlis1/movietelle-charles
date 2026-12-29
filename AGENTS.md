@@ -50,7 +50,7 @@ Rules:
 | `server/src/repositories/` | SQL/persistence repositories called by domain services                                              |
 | `server/src/tenancy/`      | Organization resolution, membership roles, listing status, ownership                                |
 | `server/src/db/`           | Pool, migrations runner, startup `prepare.ts`                                                       |
-| `server/migrations/`       | Numbered SQL schema (`001_*`…`018_*`)                                                               |
+| `server/migrations/`       | Numbered SQL schema (`001_*`…`021_*`)                                                               |
 | `server/neon.ts`           | Neon IaC — deploy only from `server/`                                                               |
 
 ## Development Commands

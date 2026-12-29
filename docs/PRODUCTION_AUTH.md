@@ -24,6 +24,23 @@ Set one random value of at least 32 characters as `AUTH_RATE_LIMIT_SECRET` in **
 
 This policy protects sign-ins that pass through the Movietelle Next.js auth proxy. Neon Auth's hosted URL remains independently reachable; this repository's documented Neon Auth management API does not expose a custom per-account rate-limit setting. For complete protection, enable upstream/provider or edge-level rate limiting as well, and ensure deployed clients use the app proxy.
 
+## Public booking and guest limits
+
+These routes need no sign-in, so the API limits them per IP address (IPv6 per /56 block) and answers `429` when a limit is reached.
+
+| Limit                                | Default        | Setting                      |
+| ------------------------------------ | -------------- | ---------------------------- |
+| Checkouts started                    | 10 per 15 min  | `BOOKING_BEGIN_LIMIT_PER_IP` |
+| All `/api/public/booking/*` requests | 120 per 15 min | fixed                        |
+| All `/api/guest/*` requests          | 300 per 15 min | fixed                        |
+| Wrong guest links or booking codes   | 20 per 15 min  | fixed                        |
+| Rooms on hold at once, per IP        | 2              | `BOOKING_MAX_HOLDS_PER_IP`   |
+| Rooms on hold at once, per email     | 2              | fixed                        |
+
+Hold caps are counted in Postgres and apply across all API instances. Request limits are kept in memory, so each instance counts separately and a restart resets them.
+
+Set `TRUST_PROXY_HOPS` to the number of reverse proxies in front of the API. If it is too low, all visitors share one limit; if it is too high, visitors can fake their address and avoid the limits.
+
 ## Organizations, roles, and platform admins
 
 Every admin request resolves an organization (tenant) and then checks the
@@ -87,11 +104,12 @@ team invites.
 2. Copy `NEON_AUTH_BASE_URL` to `client/.env.local`; set `NEON_AUTH_COOKIE_SECRET` (32+ chars).
 3. Generate one `AUTH_RATE_LIMIT_SECRET` and set the exact same value in the client and API service environments.
 4. Set `CORS_ORIGIN` to the live client URL and `NODE_ENV=production` on the API host.
-5. Set `PLATFORM_ADMIN_USER_IDS` only if platform operators need cross-tenant access.
-6. Register trusted domains for the client origin(s).
-7. Configure custom SMTP before relying on email verification or magic links.
-8. Smoke test: three failed sign-ins for one email should trigger 429 and a 5-minute countdown; the shared API status should survive Next.js restarts.
-9. Confirm upstream/edge protection also covers direct requests to the hosted Neon Auth URL.
+5. Set `TRUST_PROXY_HOPS` to the number of reverse proxies in front of the API.
+6. Set `PLATFORM_ADMIN_USER_IDS` only if platform operators need cross-tenant access.
+7. Register trusted domains for the client origin(s).
+8. Configure custom SMTP before relying on email verification or magic links.
+9. Smoke test: three failed sign-ins for one email should trigger 429 and a 5-minute countdown; the shared API status should survive Next.js restarts.
+10. Confirm upstream/edge protection also covers direct requests to the hosted Neon Auth URL.
 
 ## OAuth providers (optional)
 
