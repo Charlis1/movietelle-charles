@@ -4,13 +4,17 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PropertyEditDialog } from "@/components/properties/property-edit-dialog";
 import { PropertyPublicationPanel } from "@/components/properties/property-publication-panel";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
+import { useToast } from "@/components/ui/toast";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
+import { userFacingError } from "@/lib/api-error";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import {
@@ -20,8 +24,10 @@ import {
   KeyRound,
   MapPin,
   SlidersHorizontal,
+  Trash2,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 const PREVIEW_LIMIT = 5;
@@ -75,10 +81,15 @@ function LedgerRow({
 }
 
 export function PropertyDetailView({ propertyId }: { propertyId: string }) {
-  const { data, ready } = useAppData();
+  const { data, ready, deleteProperty } = useAppData();
+  const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
   const { isAdminOrOwner } = useActiveOrganizationRole();
   const deskHref = useHostDeskHref();
+  const router = useRouter();
+  const { toast } = useToast();
   const [editing, setEditing] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (!ready) {
     return <PropertyDetailSkeleton />;
@@ -147,14 +158,25 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         description={property.description || undefined}
         actions={
           isAdminOrOwner ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setEditing(true)}
-            >
-              <SlidersHorizontal className="size-3.5" aria-hidden />
-              Edit settings
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditing(true)}
+              >
+                <SlidersHorizontal className="size-3.5" aria-hidden />
+                Edit settings
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-danger hover:bg-danger/8 hover:text-danger"
+                onClick={() => setConfirmDeleteOpen(true)}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+                Delete
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -478,6 +500,41 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         property={property}
         open={editing}
         onClose={() => setEditing(false)}
+      />
+
+      <ConfirmationDialog
+        open={confirmDeleteOpen}
+        onClose={() => {
+          if (!deleting) {
+            setConfirmDeleteOpen(false);
+          }
+        }}
+        onConfirm={() => {
+          setDeleting(true);
+          void deleteProperty(property.id)
+            .then(() => {
+              if (selectedPropertyId === property.id) {
+                setSelectedPropertyId("all");
+              }
+              toast.success("Property deleted", {
+                description: `${property.name} was removed from this workspace.`,
+              });
+              setConfirmDeleteOpen(false);
+              router.push(deskHref("/admin/properties"));
+            })
+            .catch((error) => {
+              toast.error("Could not delete property", {
+                description: userFacingError(error, "Try again shortly."),
+              });
+            })
+            .finally(() => setDeleting(false));
+        }}
+        title={`Delete ${property.name}?`}
+        description="This permanently deletes the property, its room categories, and its rooms. Properties with reservation records cannot be deleted."
+        confirmLabel={deleting ? "Deleting…" : "Delete property"}
+        cancelLabel="Cancel"
+        tone="danger"
+        loading={deleting}
       />
     </div>
   );
