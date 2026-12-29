@@ -35,6 +35,7 @@ adminListsRouter.get(
       status,
       today,
       organizationId: req.organization!.id,
+      role: req.organizationMemberRole ?? "staff",
     });
     return res.json({
       items,

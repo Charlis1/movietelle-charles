@@ -2,16 +2,16 @@ import { randomUUID } from "node:crypto";
 import { asRecord } from "../lib/unknown.js";
 import {
   deleteOrganizationMemberInvite as deleteInviteRecord,
+  findOrganizationInviteRole,
   findOrganizationInvites,
   insertOrganizationMemberInvite,
 } from "../repositories/tenancy-member-invites.js";
 import {
-  countOrganizationOwners,
-  deleteOrganizationMember,
+  deleteOrganizationMemberLocked,
   findOrganizationMembersWithProfiles,
   findUserMembershipRows,
   organizationMemberExistsByEmail,
-  updateOrganizationMemberRole,
+  updateOrganizationMemberRoleLocked,
 } from "../repositories/tenancy-organization-members.js";
 import {
   findAppSettingsPayloadById,
@@ -252,18 +252,17 @@ export async function changeOrganizationMemberRole(input: {
     return { kind: "forbidden_manage" };
   }
 
-  if (currentRole === "owner" && input.roleRaw !== "owner") {
-    const owners = await countOrganizationOwners(input.organizationId);
-    if (owners <= 1) {
-      return { kind: "last_owner" };
-    }
+  const outcome = await updateOrganizationMemberRoleLocked({
+    targetUserId: input.targetUserId,
+    organizationId: input.organizationId,
+    role: input.roleRaw,
+  });
+  if (outcome === "not_found") {
+    return { kind: "not_found" };
   }
-
-  await updateOrganizationMemberRole(
-    input.targetUserId,
-    input.organizationId,
-    input.roleRaw,
-  );
+  if (outcome === "last_owner") {
+    return { kind: "last_owner" };
+  }
 
   return { kind: "updated", userId: input.targetUserId, role: input.roleRaw };
 }
@@ -296,23 +295,45 @@ export async function removeOrganizationMember(input: {
     return { kind: "forbidden_manage" };
   }
 
-  if (currentRole === "owner") {
-    const owners = await countOrganizationOwners(input.organizationId);
-    if (owners <= 1) {
-      return { kind: "last_owner" };
-    }
+  const outcome = await deleteOrganizationMemberLocked({
+    targetUserId: input.targetUserId,
+    organizationId: input.organizationId,
+  });
+  if (outcome === "not_found") {
+    return { kind: "not_found" };
   }
-
-  await deleteOrganizationMember(input.targetUserId, input.organizationId);
+  if (outcome === "last_owner") {
+    return { kind: "last_owner" };
+  }
 
   return { kind: "removed" };
 }
 
+export type DeleteInviteResult =
+  | { kind: "deleted" }
+  | { kind: "not_found" }
+  | { kind: "forbidden_manage" };
+
 export async function deleteOrganizationMemberInvite(input: {
   organizationId: string;
+  actorRole: OrganizationMemberRole;
   inviteId: string;
-}): Promise<boolean> {
-  return deleteInviteRecord(input);
+}): Promise<DeleteInviteResult> {
+  const inviteRole = await findOrganizationInviteRole({
+    organizationId: input.organizationId,
+    inviteId: input.inviteId,
+  });
+  if (!inviteRole) {
+    return { kind: "not_found" };
+  }
+  if (!canManageMember(input.actorRole, inviteRole)) {
+    return { kind: "forbidden_manage" };
+  }
+  const deleted = await deleteInviteRecord({
+    organizationId: input.organizationId,
+    inviteId: input.inviteId,
+  });
+  return deleted ? { kind: "deleted" } : { kind: "not_found" };
 }
 
 export type UserMembershipView = {

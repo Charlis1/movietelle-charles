@@ -1,4 +1,5 @@
 import { pool } from "../db.js";
+import { withTransaction } from "../db/with-transaction.js";
 
 export type TenancyMemberRole = "owner" | "admin" | "staff";
 
@@ -79,6 +80,48 @@ export async function updateOrganizationMemberRole(
   );
 }
 
+/**
+ * Atomically checks owner count under a row lock so concurrent owner demotions
+ * cannot leave an organization with zero owners.
+ */
+export async function updateOrganizationMemberRoleLocked(input: {
+  targetUserId: string;
+  organizationId: string;
+  role: TenancyMemberRole;
+}): Promise<"updated" | "not_found" | "last_owner"> {
+  return withTransaction(async (client) => {
+    const owners = await client.query<{ user_id: string }>(
+      `SELECT user_id FROM organization_members
+       WHERE organization_id = $1 AND role = 'owner'
+       FOR UPDATE`,
+      [input.organizationId],
+    );
+    const target = await client.query<{ role: TenancyMemberRole }>(
+      `SELECT role FROM organization_members
+       WHERE user_id = $1 AND organization_id = $2
+       FOR UPDATE`,
+      [input.targetUserId, input.organizationId],
+    );
+    const currentRole = target.rows[0]?.role;
+    if (!currentRole) {
+      return "not_found";
+    }
+    if (
+      currentRole === "owner" &&
+      input.role !== "owner" &&
+      owners.rows.length <= 1
+    ) {
+      return "last_owner";
+    }
+    await client.query(
+      `UPDATE organization_members SET role = $3
+       WHERE user_id = $1 AND organization_id = $2`,
+      [input.targetUserId, input.organizationId, input.role],
+    );
+    return "updated";
+  });
+}
+
 export async function deleteOrganizationMember(
   targetUserId: string,
   organizationId: string,
@@ -88,6 +131,43 @@ export async function deleteOrganizationMember(
      WHERE user_id = $1 AND organization_id = $2`,
     [targetUserId, organizationId],
   );
+}
+
+/**
+ * Atomically checks owner count under a row lock before removing a member so
+ * concurrent owner removals cannot leave an organization with zero owners.
+ */
+export async function deleteOrganizationMemberLocked(input: {
+  targetUserId: string;
+  organizationId: string;
+}): Promise<"removed" | "not_found" | "last_owner"> {
+  return withTransaction(async (client) => {
+    const owners = await client.query<{ user_id: string }>(
+      `SELECT user_id FROM organization_members
+       WHERE organization_id = $1 AND role = 'owner'
+       FOR UPDATE`,
+      [input.organizationId],
+    );
+    const target = await client.query<{ role: TenancyMemberRole }>(
+      `SELECT role FROM organization_members
+       WHERE user_id = $1 AND organization_id = $2
+       FOR UPDATE`,
+      [input.targetUserId, input.organizationId],
+    );
+    const currentRole = target.rows[0]?.role;
+    if (!currentRole) {
+      return "not_found";
+    }
+    if (currentRole === "owner" && owners.rows.length <= 1) {
+      return "last_owner";
+    }
+    await client.query(
+      `DELETE FROM organization_members
+       WHERE user_id = $1 AND organization_id = $2`,
+      [input.targetUserId, input.organizationId],
+    );
+    return "removed";
+  });
 }
 
 export async function organizationMemberExistsByEmail(

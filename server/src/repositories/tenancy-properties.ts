@@ -49,7 +49,9 @@ export async function updatePendingPropertyPayload(
   const updated = await pool.query<{ payload: unknown }>(
     `UPDATE properties
      SET payload = payload || $3::jsonb
-     WHERE id = $1 AND organization_id = $2
+     WHERE id = $1
+       AND organization_id = $2
+       AND COALESCE(payload->>'listingStatus', 'draft') IN ('draft', 'rejected')
      RETURNING payload`,
     [propertyId, organizationId, patchJson],
   );

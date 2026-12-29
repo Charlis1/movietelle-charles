@@ -175,13 +175,22 @@ adminOrganizationMembersRouter.delete(
   "/members/invites/:inviteId",
   requireOrganizationRole("admin"),
   asyncRoute(async (req, res) => {
-    const deleted = await deleteOrganizationMemberInvite({
+    const result = await deleteOrganizationMemberInvite({
       organizationId: req.organization!.id,
+      actorRole: req.organizationMemberRole!,
       inviteId: String(req.params.inviteId ?? ""),
     });
-    if (!deleted) {
-      return res.status(404).json(errorMessage("Invite not found."));
+    switch (result.kind) {
+      case "deleted":
+        return res.status(204).end();
+      case "not_found":
+        return res.status(404).json(errorMessage("Invite not found."));
+      case "forbidden_manage":
+        return res
+          .status(403)
+          .json(
+            errorMessage("You cannot manage a team member with that role."),
+          );
     }
-    return res.status(204).end();
   }),
 );

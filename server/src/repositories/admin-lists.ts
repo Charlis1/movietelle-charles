@@ -35,6 +35,7 @@ export type GuestListRows = {
     reservation_count: string;
     active_count: string;
     completed_count: string;
+    total_spend: string;
     last_stay: string | null;
   }>;
   total: number;
@@ -61,65 +62,71 @@ export type ReservationListRows = {
   total: number;
 };
 
+function clampOffset(offset: number, total: number, pageSize: number): number {
+  if (total <= 0) {
+    return 0;
+  }
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const maxOffset = (totalPages - 1) * pageSize;
+  return Math.min(Math.max(0, offset), maxOffset);
+}
+
 export async function fetchGuestList(
   input: GuestListInput,
 ): Promise<GuestListRows> {
   const params: unknown[] = [input.organizationId];
-  const having: string[] = [];
+  const where: string[] = ["g.organization_id = $1"];
 
-  const propertyFilter =
-    input.propertyId !== "all"
-      ? `AND r.property_id = $${params.push(input.propertyId)}`
-      : "";
+  const scopedProperty = input.propertyId !== "all";
+  const propertyParam = scopedProperty ? params.push(input.propertyId) : null;
 
-  const base = `
-    FROM guests g
-    JOIN reservations r ON r.guest_id = g.id ${propertyFilter}
-    JOIN properties p ON p.id = r.property_id AND p.organization_id = $1
-    WHERE g.organization_id = $1
-  `;
+  const joins = scopedProperty
+    ? `JOIN reservations r ON r.guest_id = g.id AND r.property_id = $${propertyParam}
+       JOIN properties p ON p.id = r.property_id AND p.organization_id = $1`
+    : `LEFT JOIN reservations r ON r.guest_id = g.id
+       LEFT JOIN properties p ON p.id = r.property_id AND p.organization_id = $1`;
+
+  const verifiedSql = `(
+    NULLIF(btrim(COALESCE(g.payload->>'idType', '')), '') IS NOT NULL
+    AND NULLIF(btrim(COALESCE(g.payload->>'idNumber', '')), '') IS NOT NULL
+    AND NULLIF(btrim(COALESCE(g.payload->>'idSubmittedAt', '')), '') IS NOT NULL
+  )`;
 
   if (input.idStatus === "verified") {
-    having.push(
-      `(g.payload->>'idType') IS NOT NULL AND (g.payload->>'idNumber') IS NOT NULL AND (g.payload->>'idSubmittedAt') IS NOT NULL`,
-    );
+    where.push(verifiedSql);
   } else if (input.idStatus === "pending") {
-    having.push(
-      `NOT (
-        (g.payload->>'idType') IS NOT NULL
-        AND (g.payload->>'idNumber') IS NOT NULL
-        AND (g.payload->>'idSubmittedAt') IS NOT NULL
-      )`,
-    );
+    where.push(`NOT ${verifiedSql}`);
   }
 
   if (input.query) {
     const pattern = `%${input.query}%`;
     params.push(pattern);
     const i = params.length;
-    having.push(`(
+    where.push(`(
       g.payload->>'fullName' ILIKE $${i}
       OR g.payload->>'email' ILIKE $${i}
       OR g.payload->>'phone' ILIKE $${i}
       OR g.payload->>'city' ILIKE $${i}
       OR g.payload->>'country' ILIKE $${i}
+      OR COALESCE(g.payload->>'tags', '') ILIKE $${i}
     )`);
   }
 
-  const havingSql = having.length ? `HAVING ${having.join(" AND ")}` : "";
+  const base = `
+    FROM guests g
+    ${joins}
+    WHERE ${where.join(" AND ")}
+  `;
 
   const countResult = await pool.query<{ count: string }>(
-    `SELECT COUNT(*)::text AS count FROM (
-       SELECT g.id
-       ${base}
-       GROUP BY g.id, g.payload
-       ${havingSql}
-     ) counted`,
+    `SELECT COUNT(DISTINCT g.id)::text AS count
+     ${base}`,
     params,
   );
   const total = Number(countResult.rows[0]?.count ?? 0);
+  const safeOffset = clampOffset(input.offset, total, input.pageSize);
 
-  const listParams = [...params, input.pageSize, input.offset];
+  const listParams = [...params, input.pageSize, safeOffset];
   const limitIndex = listParams.length - 1;
   const offsetIndex = listParams.length;
 
@@ -128,22 +135,40 @@ export async function fetchGuestList(
     reservation_count: string;
     active_count: string;
     completed_count: string;
+    total_spend: string;
     last_stay: string | null;
   }>(
     `SELECT
        g.payload AS guest_payload,
-       COUNT(r.id)::text AS reservation_count,
-       COUNT(r.id) FILTER (
-         WHERE r.operational_status NOT IN ('checked_out', 'cancelled', 'expired')
+       COUNT(DISTINCT r.id)::text AS reservation_count,
+       COUNT(DISTINCT r.id) FILTER (
+         WHERE r.id IS NOT NULL
+           AND r.operational_status NOT IN ('checked_out', 'cancelled', 'expired')
        )::text AS active_count,
-       COUNT(r.id) FILTER (
+       COUNT(DISTINCT r.id) FILTER (
          WHERE r.operational_status = 'checked_out'
        )::text AS completed_count,
+       COALESCE((
+         SELECT SUM(
+           GREATEST(
+             0,
+             CASE WHEN COALESCE(pay.payload->>'amount', '') ~ '^[0-9]+(\\.[0-9]+)?$'
+               THEN (pay.payload->>'amount')::numeric ELSE 0 END
+             - CASE WHEN COALESCE(pay.payload->>'refundedAmount', '') ~ '^[0-9]+(\\.[0-9]+)?$'
+               THEN (pay.payload->>'refundedAmount')::numeric ELSE 0 END
+           )
+         )
+         FROM payments pay
+         JOIN reservations r2 ON r2.id = pay.reservation_id
+         JOIN properties p2 ON p2.id = r2.property_id AND p2.organization_id = $1
+         WHERE r2.guest_id = g.id
+           AND pay.payload->>'status' IN ('paid', 'partial')
+           ${scopedProperty ? `AND r2.property_id = $${propertyParam}` : ""}
+       ), 0)::text AS total_spend,
        MAX(r.check_in)::text AS last_stay
      ${base}
      GROUP BY g.id, g.payload
-     ${havingSql}
-     ORDER BY g.payload->>'fullName' ASC
+     ORDER BY g.payload->>'fullName' ASC, g.id ASC
      LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
     listParams,
   );
@@ -199,8 +224,9 @@ export async function fetchPaymentList(
     params,
   );
   const total = Number(countResult.rows[0]?.count ?? 0);
+  const safeOffset = clampOffset(input.offset, total, input.pageSize);
 
-  const listParams = [...params, input.pageSize, input.offset];
+  const listParams = [...params, input.pageSize, safeOffset];
   const limitIndex = listParams.length - 1;
   const offsetIndex = listParams.length;
 
@@ -221,7 +247,7 @@ export async function fetchPaymentList(
      LEFT JOIN guests g ON g.id = r.guest_id
        AND g.organization_id = p.organization_id
      ${whereSql}
-     ORDER BY pay.payload->>'paidAt' DESC NULLS LAST
+     ORDER BY pay.payload->>'paidAt' DESC NULLS LAST, pay.id DESC
      LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
     listParams,
   );
@@ -272,8 +298,8 @@ export async function fetchReservationList(
   const whereSql = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const order =
     input.status === "completed"
-      ? "ORDER BY r.check_in DESC"
-      : "ORDER BY r.check_in ASC";
+      ? "ORDER BY r.check_in DESC, r.id DESC"
+      : "ORDER BY r.check_in ASC, r.id ASC";
 
   const countResult = await pool.query<{ count: string }>(
     `SELECT COUNT(*)::text AS count
@@ -286,8 +312,9 @@ export async function fetchReservationList(
     params,
   );
   const total = Number(countResult.rows[0]?.count ?? 0);
+  const safeOffset = clampOffset(input.offset, total, input.pageSize);
 
-  const listParams = [...params, input.pageSize, input.offset];
+  const listParams = [...params, input.pageSize, safeOffset];
   const limitIndex = listParams.length - 1;
   const offsetIndex = listParams.length;
 

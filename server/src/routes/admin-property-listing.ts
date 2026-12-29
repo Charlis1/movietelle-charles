@@ -96,6 +96,13 @@ adminPropertyListingRouter.post(
         });
       case "not_found":
         return res.status(404).json(errorMessage("Property not found."));
+      case "host_not_approved":
+        return res.status(409).json({
+          error: {
+            message:
+              "Your host workspace must be approved on the marketplace before properties can be resubmitted.",
+          },
+        });
       case "not_rejected":
         return res
           .status(409)

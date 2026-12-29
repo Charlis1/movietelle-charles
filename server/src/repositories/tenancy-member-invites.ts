@@ -87,6 +87,18 @@ export async function insertOrganizationMemberInvite(input: {
   );
 }
 
+export async function findOrganizationInviteRole(input: {
+  organizationId: string;
+  inviteId: string;
+}): Promise<TenancyMemberRole | null> {
+  const result = await pool.query<{ role: TenancyMemberRole }>(
+    `SELECT role FROM organization_member_invites
+     WHERE id = $1 AND organization_id = $2`,
+    [input.inviteId, input.organizationId],
+  );
+  return result.rows[0]?.role ?? null;
+}
+
 export async function deleteOrganizationMemberInvite(input: {
   organizationId: string;
   inviteId: string;

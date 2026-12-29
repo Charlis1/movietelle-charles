@@ -156,6 +156,7 @@ export type ResubmitPropertyListingResult =
       marketplaceListed: boolean;
     }
   | { kind: "not_found" }
+  | { kind: "host_not_approved" }
   | { kind: "not_rejected" }
   | { kind: "not_ready"; issues: string[] };
 
@@ -169,6 +170,9 @@ export async function resubmitPropertyListing(input: {
   );
   if (!context) {
     return { kind: "not_found" };
+  }
+  if (!context.hostMarketplaceListed) {
+    return { kind: "host_not_approved" };
   }
   if (context.listingStatus !== "rejected") {
     return { kind: "not_rejected" };
