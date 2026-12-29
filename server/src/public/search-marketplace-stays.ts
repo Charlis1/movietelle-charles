@@ -1,10 +1,10 @@
-import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import {
   type CatalogProperty,
   type CatalogRoom,
   type CatalogRoomType,
   searchCatalogAvailability,
 } from "../booking/search-catalog-availability.js";
+import { loadMarketplaceCatalogRows } from "../repositories/public-catalog.js";
 import { isPropertyVisibleOnMarketplace } from "../tenancy/listing-status.js";
 import { listMarketplaceHosts } from "./list-marketplace-hosts.js";
 
@@ -25,20 +25,15 @@ export type MarketplaceStayResult = {
   total: number;
 };
 
-function asProperty(value: unknown): CatalogProperty | null {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-  const row = value as Record<string, unknown>;
-  if (
-    typeof row.id !== "string" ||
-    typeof row.name !== "string" ||
-    typeof row.slug !== "string"
-  ) {
+function asProperty(
+  id: string,
+  row: Record<string, unknown>,
+): CatalogProperty | null {
+  if (typeof row.name !== "string" || typeof row.slug !== "string") {
     return null;
   }
   return {
-    id: row.id,
+    id,
     slug: row.slug,
     name: row.name,
     city: typeof row.city === "string" ? row.city : "",
@@ -46,16 +41,12 @@ function asProperty(value: unknown): CatalogProperty | null {
   };
 }
 
-function asRoomType(value: unknown): CatalogRoomType | null {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-  const row = value as Record<string, unknown>;
-  if (
-    typeof row.id !== "string" ||
-    typeof row.propertyId !== "string" ||
-    typeof row.name !== "string"
-  ) {
+function asRoomType(
+  id: string,
+  propertyId: string,
+  row: Record<string, unknown>,
+): CatalogRoomType | null {
+  if (typeof row.name !== "string") {
     return null;
   }
   const capacity = Number(row.capacity);
@@ -64,34 +55,34 @@ function asRoomType(value: unknown): CatalogRoomType | null {
     return null;
   }
   return {
-    id: row.id,
-    propertyId: row.propertyId,
+    id,
+    propertyId,
     name: row.name,
     capacity,
     baseRate,
   };
 }
 
-function asRoom(value: unknown): CatalogRoom | null {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-  const row = value as Record<string, unknown>;
-  if (
-    typeof row.id !== "string" ||
-    typeof row.propertyId !== "string" ||
-    typeof row.roomTypeId !== "string"
-  ) {
+function asRoom(
+  id: string,
+  propertyId: string,
+  row: Record<string, unknown>,
+): CatalogRoom | null {
+  if (typeof row.roomTypeId !== "string") {
     return null;
   }
   return {
-    id: row.id,
-    propertyId: row.propertyId,
+    id,
+    propertyId,
     roomTypeId: row.roomTypeId,
-    status: typeof row.status === "string" ? row.status : "available",
+    status: typeof row.status === "string" ? row.status : "ready",
   };
 }
 
+/**
+ * Searches availability across all marketplace-approved hosts using a single
+ * batched public catalog load (zero PII tables, zero per-host N+1 loops).
+ */
 export async function searchMarketplaceStays(input: {
   checkIn: string;
   checkOut: string;
@@ -101,64 +92,104 @@ export async function searchMarketplaceStays(input: {
   maxTotal?: number | null;
   now: string;
 }): Promise<MarketplaceStayResult[]> {
-  const hosts = await listMarketplaceHosts();
-  const results: MarketplaceStayResult[] = [];
+  const [hosts, catalogRows] = await Promise.all([
+    listMarketplaceHosts(),
+    loadMarketplaceCatalogRows(input.checkIn),
+  ]);
+  if (!hosts.length) {
+    return [];
+  }
 
-  for (const host of hosts) {
-    const snapshot = await buildAppSnapshot(host.id);
-    const properties = snapshot.properties
-      .filter((row) => isPropertyVisibleOnMarketplace(row))
-      .map(asProperty)
-      .filter((entry): entry is CatalogProperty => entry !== null);
-    if (!properties.length) {
+  const hostsById = new Map(hosts.map((host) => [host.id, host]));
+  const propertyHostById = new Map<string, (typeof hosts)[number]>();
+  const properties: CatalogProperty[] = [];
+
+  for (const row of catalogRows.properties) {
+    if (!isPropertyVisibleOnMarketplace(row.payload)) {
       continue;
     }
-    const roomTypes = snapshot.roomTypes
-      .map(asRoomType)
-      .filter((entry): entry is CatalogRoomType => entry !== null);
-    const rooms = snapshot.rooms
-      .map(asRoom)
-      .filter((entry): entry is CatalogRoom => entry !== null);
-
-    const hits = searchCatalogAvailability(
-      {
-        properties,
-        roomTypes,
-        rooms,
-        reservations: snapshot.reservations as never[],
-        bookingHolds: snapshot.bookingHolds as never[],
-        roomBlocks: snapshot.roomBlocks as never[],
-      },
-      {
-        checkIn: input.checkIn,
-        checkOut: input.checkOut,
-        adults: input.adults,
-        children: input.children,
-        locationQuery: input.locationQuery,
-        now: input.now,
-      },
-    );
-
-    for (const hit of hits) {
-      if (
-        input.maxTotal !== null &&
-        input.maxTotal !== undefined &&
-        hit.total > input.maxTotal
-      ) {
-        continue;
-      }
-      results.push({
-        host: {
-          id: host.id,
-          slug: host.slug,
-          name: host.name,
-          reviewCount: host.reviewCount,
-          averageRating: host.averageRating,
-          verified: host.verified,
-        },
-        ...hit,
-      });
+    const host = row.organization_id
+      ? hostsById.get(row.organization_id)
+      : undefined;
+    if (!host) {
+      continue;
     }
+    const prop = asProperty(row.id, row.payload);
+    if (!prop) {
+      continue;
+    }
+    propertyHostById.set(prop.id, host);
+    properties.push(prop);
+  }
+  if (!properties.length) {
+    return [];
+  }
+
+  const roomTypes: CatalogRoomType[] = [];
+  for (const row of catalogRows.roomTypes) {
+    if (!propertyHostById.has(row.property_id)) {
+      continue;
+    }
+    const rt = asRoomType(row.id, row.property_id, row.payload);
+    if (rt) {
+      roomTypes.push(rt);
+    }
+  }
+
+  const rooms: CatalogRoom[] = [];
+  for (const row of catalogRows.rooms) {
+    if (!propertyHostById.has(row.property_id)) {
+      continue;
+    }
+    const room = asRoom(row.id, row.property_id, row.payload);
+    if (room) {
+      rooms.push(room);
+    }
+  }
+
+  const hits = searchCatalogAvailability(
+    {
+      properties,
+      roomTypes,
+      rooms,
+      reservations: catalogRows.reservations as never[],
+      bookingHolds: catalogRows.bookingHolds as never[],
+      roomBlocks: catalogRows.roomBlocks as never[],
+    },
+    {
+      checkIn: input.checkIn,
+      checkOut: input.checkOut,
+      adults: input.adults,
+      children: input.children,
+      locationQuery: input.locationQuery,
+      now: input.now,
+    },
+  );
+
+  const results: MarketplaceStayResult[] = [];
+  for (const hit of hits) {
+    if (
+      input.maxTotal !== null &&
+      input.maxTotal !== undefined &&
+      hit.total > input.maxTotal
+    ) {
+      continue;
+    }
+    const host = propertyHostById.get(hit.property.id);
+    if (!host) {
+      continue;
+    }
+    results.push({
+      host: {
+        id: host.id,
+        slug: host.slug,
+        name: host.name,
+        reviewCount: host.reviewCount,
+        averageRating: host.averageRating,
+        verified: host.verified,
+      },
+      ...hit,
+    });
   }
 
   return results.toSorted(

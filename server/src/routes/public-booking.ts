@@ -32,7 +32,13 @@ publicBookingRouter.get(
       // aggregate every host's approved listings. An explicit slug scopes
       // the catalog to that host's storefront; an unknown slug is a 404.
       if (req.organization) {
-        return res.json(await buildPublicCatalog(req.organization.id));
+        const catalog = await buildPublicCatalog(req.organization.id);
+        if (!catalog) {
+          return res
+            .status(404)
+            .json(errorMessage("Host is not listed on the marketplace."));
+        }
+        return res.json(catalog);
       }
       if (organizationSlugFromRequest(req)) {
         return res.status(404).json(errorMessage("Organization not found."));

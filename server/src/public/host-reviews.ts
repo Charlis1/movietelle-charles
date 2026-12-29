@@ -32,13 +32,14 @@ export async function getHostReviewSummary(
   organizationId: string,
   limit = 6,
 ): Promise<HostReviewSummary> {
-  const stats = await fetchHostReviewStats(organizationId);
+  const [stats, rows] = await Promise.all([
+    fetchHostReviewStats(organizationId),
+    fetchHostReviewRows(organizationId, limit),
+  ]);
   const reviewCount = Number.parseInt(stats?.review_count ?? "0", 10);
   const averageRaw = stats?.average_rating;
   const averageRating =
     averageRaw !== null && averageRaw !== undefined ? Number(averageRaw) : null;
-
-  const rows = await fetchHostReviewRows(organizationId, limit);
 
   return {
     reviewCount,

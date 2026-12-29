@@ -3,7 +3,10 @@ import { asyncRoute } from "../async-route.js";
 import { validateStayDates } from "../booking/availability.js";
 import { todayISO } from "../lib/dates.js";
 import { getHostReviewSummary } from "../public/host-reviews.js";
-import { listMarketplaceHosts } from "../public/list-marketplace-hosts.js";
+import {
+  getMarketplaceHostBySlug,
+  listMarketplaceHosts,
+} from "../public/list-marketplace-hosts.js";
 import { searchMarketplaceStays } from "../public/search-marketplace-stays.js";
 import { loadTenantProfile } from "../public/tenant-profile.js";
 import {
@@ -18,8 +21,11 @@ publicMarketplaceRouter.get(
   asyncRoute(async (req, res) => {
     const checkIn = String(req.query.checkIn ?? "").trim();
     const checkOut = String(req.query.checkOut ?? "").trim();
-    const adults = Math.max(1, Number(req.query.adults ?? 2) || 1);
-    const children = Math.max(0, Number(req.query.children ?? 0) || 0);
+    const adults = Math.max(1, Math.floor(Number(req.query.adults ?? 2)) || 1);
+    const children = Math.max(
+      0,
+      Math.floor(Number(req.query.children ?? 0)) || 0,
+    );
     const locationQuery = String(req.query.q ?? "").trim();
     const maxTotalRaw = Number(req.query.maxTotal);
     const maxTotal =
@@ -60,19 +66,13 @@ publicMarketplaceRouter.get(
     const slug = String(req.params.slug ?? "")
       .trim()
       .toLowerCase();
-    const organization = await resolveOrganizationBySlug(slug);
-    if (!organization) {
-      return res
-        .status(404)
-        .json({ error: { message: "Host not found on the marketplace." } });
-    }
-    const hosts = await listMarketplaceHosts();
-    if (!hosts.some((entry) => entry.slug === slug)) {
+    const host = await getMarketplaceHostBySlug(slug);
+    if (!host) {
       return res
         .status(404)
         .json({ error: { message: "Host is not listed on the marketplace." } });
     }
-    const summary = await getHostReviewSummary(organization.id);
+    const summary = await getHostReviewSummary(host.id);
     return res.json(summary);
   }),
 );
@@ -91,14 +91,7 @@ publicMarketplaceRouter.get(
     const slug = String(req.params.slug ?? "")
       .trim()
       .toLowerCase();
-    const organization = await resolveOrganizationBySlug(slug);
-    if (!organization) {
-      return res
-        .status(404)
-        .json({ error: { message: "Host not found on the marketplace." } });
-    }
-    const hosts = await listMarketplaceHosts();
-    const host = hosts.find((entry) => entry.slug === organization.slug);
+    const host = await getMarketplaceHostBySlug(slug);
     if (!host) {
       return res
         .status(404)
@@ -119,6 +112,11 @@ publicMarketplaceRouter.get(
         .json({ error: { message: "Organization not found." } });
     }
     const tenant = await loadTenantProfile(organization);
+    if (!tenant) {
+      return res
+        .status(404)
+        .json({ error: { message: "Host is not listed on the marketplace." } });
+    }
     return res.json({ organization: tenant });
   }),
 );
