@@ -38,7 +38,23 @@ describe("propertyForGuest", () => {
   it("shows the access instructions once staff release access", () => {
     const result = propertyForGuest(property, {
       accessReleasedAt: "2026-12-22T08:00:00.000Z",
+      operationalStatus: "ready_for_arrival",
     });
     assert.deepEqual(result.accessInstructions, property.accessInstructions);
+  });
+
+  it("revokes access instructions after checkout, cancellation, or expiry", () => {
+    for (const status of ["checked_out", "cancelled", "expired"]) {
+      const result = propertyForGuest(property, {
+        accessReleasedAt: "2026-12-22T08:00:00.000Z",
+        operationalStatus: status,
+      });
+      assert.deepEqual(result.accessInstructions, []);
+    }
+    const cancelledBooking = propertyForGuest(property, {
+      accessReleasedAt: "2026-12-22T08:00:00.000Z",
+      bookingStatus: "cancelled",
+    });
+    assert.deepEqual(cancelledBooking.accessInstructions, []);
   });
 });

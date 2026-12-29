@@ -129,11 +129,24 @@ export async function getCheckInContext(
       return rowResult;
     }
     const row = rowResult.data;
+    const { notes: _internalNotes, ...safeReservation } =
+      row.reservation_payload;
+    const guestPayload =
+      row.guest_payload && typeof row.guest_payload === "object"
+        ? (row.guest_payload as Record<string, unknown>)
+        : {};
+    const {
+      idType: _idType,
+      idNumber: _idNumber,
+      idSubmittedAt: _idSubmittedAt,
+      tags: _tags,
+      ...safeGuest
+    } = guestPayload;
     return {
       ok: true,
       data: {
-        reservation: row.reservation_payload,
-        guest: row.guest_payload,
+        reservation: safeReservation,
+        guest: safeGuest,
         property: propertyForGuest(
           row.property_payload,
           row.reservation_payload,
@@ -161,7 +174,14 @@ export async function submitRegistration(
     const registration = (body ?? {}) as Record<string, unknown>;
     const parsed = parseRegistrationInput(registration, token);
 
-    if (!parsed.ok || typeof registration.reservationId !== "string") {
+    if (!parsed.ok) {
+      return failure(
+        400,
+        "invalid",
+        `Please check your registration details (${parsed.field}).`,
+      );
+    }
+    if (typeof registration.reservationId !== "string") {
       return failure(400, "invalid", bookingErrorMessages.invalid);
     }
 
@@ -233,12 +253,25 @@ export async function submitRegistration(
         address: input.primaryGuest.address,
         city: input.primaryGuest.city,
         country: input.primaryGuest.country,
+        idType: input.identification.type,
+        idNumber: input.identification.number,
+        idSubmittedAt: submittedAt,
       },
       organizationId: row.organization_id,
     });
 
     return { ok: true, data: confirmed };
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "RESERVATION_TRANSITION_CONFLICT"
+    ) {
+      return failure(
+        409,
+        "invalid",
+        "This registration can no longer be changed. Contact the property for help.",
+      );
+    }
     console.error("registration submit failed", error);
     return failure(500, "invalid", "Unable to submit registration right now.");
   }
@@ -345,7 +378,7 @@ export async function completeGuestCheckout(
     }
 
     const completedAt = new Date().toISOString();
-    const updatedReservation = {
+    const updatedReservation: Record<string, unknown> = {
       ...row.reservation_payload,
       operationalStatus: "checked_out",
       lifecycleStatus: "CHECKED_OUT",
@@ -402,10 +435,12 @@ export async function completeGuestCheckout(
       }
     }
 
+    const { notes: _internalNotes, ...safeUpdatedReservation } =
+      updatedReservation;
     return {
       ok: true,
       data: {
-        reservation: updatedReservation,
+        reservation: safeUpdatedReservation,
         checkOut,
       },
     };

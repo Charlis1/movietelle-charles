@@ -33,16 +33,21 @@ export async function saveSubmittedRegistration(input: {
         input.submittedAt,
       ],
     );
-    await client.query(
+    const updated = await client.query(
       `UPDATE reservations
      SET operational_status = $1, payload = $2::jsonb
-     WHERE id = $3`,
+     WHERE id = $3
+       AND operational_status IN ('not_started', 'in_progress')
+     RETURNING id`,
       [
         input.reservationStatus,
         JSON.stringify(input.reservation),
         input.reservationId,
       ],
     );
+    if (!updated.rowCount) {
+      throw new Error("RESERVATION_TRANSITION_CONFLICT");
+    }
     await client.query(
       `UPDATE guests
      SET payload = payload || $1::jsonb

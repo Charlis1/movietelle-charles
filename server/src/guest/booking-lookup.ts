@@ -31,5 +31,6 @@ export async function findReservationByCodeAndEmail(input: {
   if (isReservationExpired(row.booking_status, row.operational_status)) {
     return { kind: "expired" };
   }
-  return { kind: "found", payload: row.payload };
+  const { notes: _internalNotes, ...safePayload } = row.payload;
+  return { kind: "found", payload: safePayload };
 }
