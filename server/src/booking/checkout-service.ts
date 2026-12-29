@@ -744,7 +744,7 @@ export async function processPublicBookingPayment(
 
   const reservations = asArray<JsonRecord>(data.reservations);
   const code = bookingReference(reservations);
-  const portalToken = guestPortalToken(reservations);
+  const portalToken = guestPortalToken();
   const confirmation = confirmationToken(reservations);
   const paymentOption =
     attempt.paymentOption === "deposit" ? "deposit" : "full";

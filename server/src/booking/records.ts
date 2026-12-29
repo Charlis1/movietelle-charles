@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 interface ReservationRef {
   code?: string;
   token?: string;
@@ -18,14 +20,9 @@ export function bookingReference(reservations: ReservationRef[]): string {
   return `MTL-${Date.now().toString().slice(-5)}`;
 }
 
-export function guestPortalToken(reservations: ReservationRef[]): string {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const token = `mv-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
-    if (!reservations.some((item) => item.token === token)) {
-      return token;
-    }
-  }
-  return `mv-${crypto.randomUUID().replaceAll("-", "").slice(0, 20)}`;
+/** Guest links are the only credential for a stay, so use 128 random bits. */
+export function guestPortalToken(): string {
+  return `mv-${randomBytes(16).toString("hex")}`;
 }
 
 export function confirmationToken(reservations: ReservationRef[]): string {
