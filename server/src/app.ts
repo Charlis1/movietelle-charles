@@ -12,6 +12,10 @@ import { adminResourcesRouter } from "./routes/admin-resources.js";
 import { adminRealtimeRouter } from "./routes/admin-realtime.js";
 import { envInt } from "./lib/env-int.js";
 import { requireAdminAuth } from "./middleware/admin-auth.js";
+import {
+  bookingBeginRateLimit,
+  bookingRateLimit,
+} from "./middleware/public-rate-limit.js";
 import { requirePlatformAdmin } from "./middleware/require-platform-admin.js";
 import { guestBookingsRouter } from "./routes/guest-bookings.js";
 import { guestCheckInRouter } from "./routes/guest-check-in.js";
@@ -38,6 +42,8 @@ app.use(express.json());
 app.use("/api/internal/auth-rate-limit", internalAuthRateLimitRouter);
 app.use("/api/guest", guestCheckInRouter);
 app.use("/api/guest", guestBookingsRouter);
+app.use("/api/public/booking", bookingRateLimit());
+app.post("/api/public/booking/begin", bookingBeginRateLimit());
 app.use("/api/public", publicBookingRouter);
 app.use("/api/public", publicMarketplaceRouter);
 app.use("/api/admin/memberships", adminMembershipsRouter);
