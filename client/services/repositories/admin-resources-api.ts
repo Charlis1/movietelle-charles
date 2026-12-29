@@ -1,7 +1,9 @@
 import type {
+  Activity,
   AppData,
   Guest,
   Payment,
+  PaymentMethod,
   PaymentTransaction,
   Property,
   Reservation,
@@ -12,6 +14,35 @@ import type {
 } from "@/types/domain";
 import { throwApiError } from "@/lib/api-error";
 import { adminApiFetch } from "@/services/repositories/admin-fetch";
+
+export interface ManualReservationInput {
+  roomId: string;
+  checkIn: string;
+  checkOut: string;
+  adults: number;
+  children: number;
+  guest: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address?: string;
+    city?: string;
+    country?: string;
+  };
+  paymentStatus: "pending" | "partial" | "paid";
+  paymentMethod: PaymentMethod;
+  amountPaid?: number;
+  specialRequests?: string;
+  notes?: string;
+}
+
+export interface ManualReservationCreated {
+  guest: Guest;
+  reservation: Reservation;
+  payment: Payment | null;
+  transaction: PaymentTransaction | null;
+  activity: Activity;
+}
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -195,4 +226,48 @@ export async function httpPatchReservation(
   }
   const body = (await response.json()) as { reservation: Reservation };
   return body.reservation;
+}
+
+export async function httpCreateManualReservation(
+  input: ManualReservationInput,
+): Promise<ManualReservationCreated> {
+  const response = await adminApiFetch(`${API_BASE}/api/admin/reservations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    await throwApiError(response, "Unable to create reservation.");
+  }
+  return (await response.json()) as ManualReservationCreated;
+}
+
+export async function httpDeleteRoom(roomId: string): Promise<void> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/rooms/${encodeURIComponent(roomId)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to delete room.");
+  }
+}
+
+export async function httpDeleteRoomType(roomTypeId: string): Promise<void> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/room-types/${encodeURIComponent(roomTypeId)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to delete room category.");
+  }
+}
+
+export async function httpDeleteProperty(propertyId: string): Promise<void> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/properties/${encodeURIComponent(propertyId)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to delete property.");
+  }
 }

@@ -16,6 +16,10 @@ import type {
   SimulatedPaymentOutcome,
 } from "@/services/booking/checkout-types";
 import {
+  httpCreateManualReservation,
+  httpDeleteProperty,
+  httpDeleteRoom,
+  httpDeleteRoomType,
   httpPatchReservation,
   httpUpdatePayment,
   httpUpdateSettings,
@@ -25,6 +29,8 @@ import {
   httpUpsertProperty,
   httpUpsertRoom,
   httpUpsertRoomType,
+  type ManualReservationCreated,
+  type ManualReservationInput,
 } from "@/services/repositories/admin-resources-api";
 import {
   httpBeginBooking,
@@ -64,6 +70,10 @@ export type {
   BeginBookingResult,
   ProcessPaymentResult,
 } from "@/services/booking/checkout-types";
+export type {
+  ManualReservationCreated,
+  ManualReservationInput,
+} from "@/services/repositories/admin-resources-api";
 
 export interface WorkspaceAccessError {
   status: 403 | 404;
@@ -94,10 +104,16 @@ interface AppDataContextValue {
     reservationId: string,
     input: { checkIn: string; checkOut: string; roomId: string },
   ) => Promise<Reservation>;
+  createManualReservation: (
+    input: ManualReservationInput,
+  ) => Promise<ManualReservationCreated>;
   updateGuest: (guest: Guest) => Promise<void>;
   upsertProperty: (property: Property) => Promise<void>;
+  deleteProperty: (propertyId: string) => Promise<void>;
   upsertRoomType: (roomType: RoomType) => Promise<void>;
+  deleteRoomType: (roomTypeId: string) => Promise<void>;
   upsertRoom: (room: Room) => Promise<void>;
+  deleteRoom: (roomId: string) => Promise<void>;
   updateRoomReadiness: (
     roomId: string,
     input: { status: Room["status"]; readinessNote?: string },
@@ -771,6 +787,57 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const createManualReservation = useCallback(
+    async (input: ManualReservationInput) => {
+      const created = await httpCreateManualReservation(input);
+      dispatch({
+        type: "reservation/add",
+        guest: created.guest,
+        reservation: created.reservation,
+        payment: created.payment,
+        transaction: created.transaction,
+        activity: created.activity,
+      });
+      invalidateAdminLists();
+      return created;
+    },
+    [invalidateAdminLists],
+  );
+
+  const deleteProperty = useCallback(
+    async (propertyId: string) => {
+      await httpDeleteProperty(propertyId);
+      dispatch({ type: "property/delete", propertyId });
+      invalidateAdminLists();
+      void queryClient.invalidateQueries({
+        queryKey: ["property-publication"],
+      });
+    },
+    [invalidateAdminLists, queryClient],
+  );
+
+  const deleteRoomType = useCallback(
+    async (roomTypeId: string) => {
+      await httpDeleteRoomType(roomTypeId);
+      dispatch({ type: "room-type/delete", roomTypeId });
+      void queryClient.invalidateQueries({
+        queryKey: ["property-publication"],
+      });
+    },
+    [queryClient],
+  );
+
+  const deleteRoom = useCallback(
+    async (roomId: string) => {
+      await httpDeleteRoom(roomId);
+      dispatch({ type: "room/delete", roomId });
+      void queryClient.invalidateQueries({
+        queryKey: ["property-publication"],
+      });
+    },
+    [queryClient],
+  );
+
   const value = useMemo<AppDataContextValue>(
     () => ({
       data,
@@ -788,6 +855,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       completeCheckout,
       cancelReservation,
       reassignReservationStay,
+      createManualReservation,
       updateGuest: async (guest) => {
         await httpUpsertGuest(guest);
         dispatch({ type: "guest/upsert", guest });
@@ -800,6 +868,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           queryKey: ["property-publication"],
         });
       },
+      deleteProperty,
       upsertRoomType: async (roomType) => {
         const saved = await httpUpsertRoomType(roomType);
         dispatch({ type: "room-type/upsert", roomType: saved });
@@ -807,6 +876,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           queryKey: ["property-publication"],
         });
       },
+      deleteRoomType,
       upsertRoom: async (room) => {
         await httpUpsertRoom(room);
         dispatch({ type: "room/upsert", room });
@@ -814,6 +884,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           queryKey: ["property-publication"],
         });
       },
+      deleteRoom,
       updateRoomReadiness,
       updatePayment,
       updateTask: async (id, patch) => {
@@ -848,6 +919,10 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       completeCheckout,
       cancelReservation,
       reassignReservationStay,
+      createManualReservation,
+      deleteProperty,
+      deleteRoomType,
+      deleteRoom,
       updateRoomReadiness,
       beginBookingCheckout,
       processBookingPayment,

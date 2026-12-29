@@ -45,8 +45,19 @@ export type DataAction =
     }
   | { type: "guest/upsert"; guest: Guest }
   | { type: "property/upsert"; property: Property }
+  | { type: "property/delete"; propertyId: string }
   | { type: "room-type/upsert"; roomType: RoomType }
+  | { type: "room-type/delete"; roomTypeId: string }
   | { type: "room/upsert"; room: Room }
+  | { type: "room/delete"; roomId: string }
+  | {
+      type: "reservation/add";
+      guest: Guest;
+      reservation: Reservation;
+      payment?: Payment | null;
+      transaction?: PaymentTransaction | null;
+      activity?: Activity;
+    }
   | { type: "payment/update"; id: string; patch: Partial<Payment> }
   | { type: "task/update"; id: string; patch: Partial<StaffTask> }
   | { type: "settings/update"; patch: Partial<AppData["settings"]> }
@@ -194,13 +205,67 @@ export function applyAction(data: AppData, action: DataAction): AppData {
         ...data,
         properties: replaceById(data.properties, action.property),
       };
+    case "property/delete": {
+      const removedRoomIds = new Set(
+        data.rooms
+          .filter((room) => room.propertyId === action.propertyId)
+          .map((room) => room.id),
+      );
+      return {
+        ...data,
+        properties: data.properties.filter(
+          (property) => property.id !== action.propertyId,
+        ),
+        roomTypes: data.roomTypes.filter(
+          (roomType) => roomType.propertyId !== action.propertyId,
+        ),
+        rooms: data.rooms.filter(
+          (room) => room.propertyId !== action.propertyId,
+        ),
+        roomBlocks: data.roomBlocks.filter(
+          (block) => !removedRoomIds.has(block.roomId),
+        ),
+        tasks: data.tasks.filter((task) => !removedRoomIds.has(task.roomId)),
+      };
+    }
     case "room-type/upsert":
       return {
         ...data,
         roomTypes: replaceById(data.roomTypes, action.roomType),
       };
+    case "room-type/delete":
+      return {
+        ...data,
+        roomTypes: data.roomTypes.filter(
+          (roomType) => roomType.id !== action.roomTypeId,
+        ),
+      };
     case "room/upsert":
       return { ...data, rooms: replaceById(data.rooms, action.room) };
+    case "room/delete":
+      return {
+        ...data,
+        rooms: data.rooms.filter((room) => room.id !== action.roomId),
+        roomBlocks: data.roomBlocks.filter(
+          (block) => block.roomId !== action.roomId,
+        ),
+        tasks: data.tasks.filter((task) => task.roomId !== action.roomId),
+      };
+    case "reservation/add":
+      return {
+        ...data,
+        guests: replaceById(data.guests, action.guest),
+        reservations: [action.reservation, ...data.reservations],
+        payments: action.payment
+          ? replaceById(data.payments, action.payment)
+          : data.payments,
+        paymentTransactions: action.transaction
+          ? replaceById(data.paymentTransactions, action.transaction)
+          : data.paymentTransactions,
+        activities: action.activity
+          ? [action.activity, ...data.activities]
+          : data.activities,
+      };
     case "payment/update": {
       const current = data.payments.find((payment) => payment.id === action.id);
       if (!current) {
