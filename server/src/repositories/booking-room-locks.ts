@@ -34,8 +34,45 @@ export async function expireStaleHoldLocks(
        WHERE id = ANY($1::text[])`,
       [holdIds],
     );
+    await client.query(
+      `UPDATE booking_attempts
+       SET payload = payload || jsonb_build_object(
+         'status', 'EXPIRED',
+         'updatedAt', now()::text
+       )
+       WHERE payload->>'holdId' = ANY($1::text[])
+         AND payload->>'status' = 'PENDING_PAYMENT'`,
+      [holdIds],
+    );
   }
   return holdIds;
+}
+
+export async function extendActiveHoldLock(
+  client: PoolClient,
+  holdId: string,
+  newExpiresAt: string,
+): Promise<boolean> {
+  const updated = await client.query(
+    `UPDATE room_stay_locks
+     SET expires_at = GREATEST(expires_at, $2::timestamptz)
+     WHERE source_id = $1
+       AND lock_kind = 'hold'
+       AND status = 'active'
+       AND expires_at > now()
+     RETURNING id`,
+    [holdId, newExpiresAt],
+  );
+  if (!updated.rowCount) {
+    return false;
+  }
+  await client.query(
+    `UPDATE booking_holds
+     SET payload = jsonb_set(payload, '{expiresAt}', to_jsonb($2::text), true)
+     WHERE id = $1 AND payload->>'status' = 'active'`,
+    [holdId, newExpiresAt],
+  );
+  return true;
 }
 
 export async function roomPassesInventorySoftChecks(
@@ -52,7 +89,7 @@ export async function roomPassesInventorySoftChecks(
   if (!room) {
     return false;
   }
-  const status = String(room.payload.status ?? "available");
+  const status = String(room.payload.status ?? "ready");
   if (status === "blocked" || status === "maintenance") {
     return false;
   }

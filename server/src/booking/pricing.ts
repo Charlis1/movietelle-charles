@@ -33,6 +33,14 @@ function configuredDepositAmount(
   return Math.min(total, Math.max(0, Math.round(raw)));
 }
 
+export function depositIsAvailable(
+  total: number,
+  settings: AppSettingsForPricing,
+): boolean {
+  const deposit = configuredDepositAmount(total, settings);
+  return deposit > 0 && deposit < total;
+}
+
 export function calculateStayPricing({
   nightlyRate,
   checkIn,

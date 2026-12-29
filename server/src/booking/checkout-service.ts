@@ -4,6 +4,7 @@ import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { isPhysicalRoomAvailable, validateStayDates } from "./availability.js";
 import { asArray, asRecord } from "../lib/unknown.js";
 import {
+  cancelPendingAttemptsForHold,
   claimAttemptForProcessing as claimAttemptForProcessingRow,
   claimChargeTransaction,
   findAttemptPayloadForOrganization,
@@ -32,14 +33,20 @@ import {
   countActiveHoldsForHolder,
   expireActiveHoldLock,
   expireStaleHoldLocks,
+  extendActiveHoldLock,
   releaseActiveHoldLock,
   roomPassesInventorySoftChecks,
   tryInsertActiveHoldLock,
 } from "../repositories/booking-room-locks.js";
 import { runInTransaction } from "../repositories/shared-transaction.js";
+import { isReservationExpired } from "../guest/booking-errors.js";
 import { holdHolder, holdLimitReached } from "./hold-limits.js";
 import { processSimulatedPayment, type PaymentResult } from "./payment.js";
-import { calculateStayPricing, toPricingSnapshot } from "./pricing.js";
+import {
+  calculateStayPricing,
+  depositIsAvailable,
+  toPricingSnapshot,
+} from "./pricing.js";
 import {
   bookingId,
   bookingReference,
@@ -200,18 +207,29 @@ export async function beginPublicBooking(
   }
 
   const nightlyRate = Number(roomType.baseRate ?? 0);
+  const pricingSettings = {
+    taxRatePercent: Number(settings.taxRatePercent ?? 0),
+    depositPolicy: (settings.depositPolicy === "fixed"
+      ? "fixed"
+      : "percentage") as "fixed" | "percentage",
+    depositValue: Number(settings.depositValue ?? 0),
+  };
   const pricing = calculateStayPricing({
     nightlyRate,
     checkIn: input.checkIn,
     checkOut: input.checkOut,
-    settings: {
-      taxRatePercent: Number(settings.taxRatePercent ?? 0),
-      depositPolicy:
-        settings.depositPolicy === "fixed" ? "fixed" : "percentage",
-      depositValue: Number(settings.depositValue ?? 0),
-    },
+    settings: pricingSettings,
     paymentOption: input.paymentOption,
   });
+  if (
+    input.paymentOption === "deposit" &&
+    !depositIsAvailable(pricing.total, pricingSettings)
+  ) {
+    return {
+      ok: false as const,
+      message: "A deposit is not available for this stay. Choose full payment.",
+    };
+  }
 
   const availabilityData = {
     rooms: asArray<JsonRecord>(data.rooms).map((room) => ({
@@ -367,10 +385,12 @@ export async function releasePublicHold(
   if (!hold || hold.status !== "active") {
     return { ok: false as const, message: "Hold not found." };
   }
+  const now = new Date().toISOString();
   const next = { ...hold, status: "released" };
   await runInTransaction(async (client) => {
     await releaseActiveHoldLock(client, holdId);
     await upsertHoldPayload(client, next);
+    await cancelPendingAttemptsForHold(client, holdId, now);
   });
   return { ok: true as const, hold: next };
 }
@@ -477,6 +497,7 @@ export async function processPublicBookingPayment(
 
   if (!hold || !holdActive) {
     const expiredAt = new Date().toISOString();
+    const expiredHold = hold ? { ...hold, status: "expired" } : undefined;
     const finalized = await runInTransaction(async (client) => {
       const owned = await finalizeAttemptIfOwned(
         client,
@@ -489,13 +510,13 @@ export async function processPublicBookingPayment(
         },
       );
       if (!owned) {
-        return false;
+        return null;
       }
       if (hold) {
         await expireActiveHoldLock(client, String(hold.id));
         await upsertHoldPayload(client, { ...hold, status: "expired" });
       }
-      return true;
+      return owned;
     });
     if (!finalized) {
       const current = await loadAttemptForOrganization(
@@ -513,8 +534,52 @@ export async function processPublicBookingPayment(
       ok: false as const,
       message:
         "Your room hold has expired. Choose your room again to restart the booking.",
+      attempt: finalized ?? undefined,
+      hold: expiredHold,
     };
   }
+
+  // Pin the active hold through the payment processing window so an in-flight
+  // gateway call cannot race with hold expiration after capturing funds.
+  const extendedExpiresAt = new Date(
+    Math.max(
+      Date.parse(String(hold.expiresAt)),
+      Date.now() + PROCESSING_TIMEOUT_MS,
+    ),
+  ).toISOString();
+  const holdExtended = await runInTransaction((client) =>
+    extendActiveHoldLock(client, String(hold.id), extendedExpiresAt),
+  );
+  if (!holdExtended) {
+    const expiredAt = new Date().toISOString();
+    const expiredHold = { ...hold, status: "expired" };
+    const finalized = await runInTransaction(async (client) => {
+      const owned = await finalizeAttemptIfOwned(
+        client,
+        attempt,
+        processingToken,
+        {
+          status: "EXPIRED",
+          paymentState: "FAILED",
+          updatedAt: expiredAt,
+        },
+      );
+      if (!owned) {
+        return null;
+      }
+      await expireActiveHoldLock(client, String(hold.id));
+      await upsertHoldPayload(client, expiredHold);
+      return owned;
+    });
+    return {
+      ok: false as const,
+      message:
+        "Your room hold has expired. Choose your room again to restart the booking.",
+      attempt: finalized ?? undefined,
+      hold: expiredHold,
+    };
+  }
+  const activeHold: JsonRecord = { ...hold, expiresAt: extendedExpiresAt };
 
   const pricing = asRecord(attempt.pricing);
   const dueNow = Number(pricing.dueNow ?? 0);
@@ -674,18 +739,31 @@ export async function processPublicBookingPayment(
   };
 
   const roomStillAvailable =
-    String(hold.expiresAt) > confirmedAt &&
+    String(activeHold.expiresAt) > confirmedAt &&
     isPhysicalRoomAvailable(
       availabilityData,
-      String(hold.roomId),
+      String(activeHold.roomId),
       String(attempt.checkIn),
       String(attempt.checkOut),
       confirmedAt,
-      String(hold.id),
+      String(activeHold.id),
     );
 
   if (!roomStillAvailable) {
     const expiredAt = new Date().toISOString();
+    const expiredHold = { ...activeHold, status: "expired" };
+    const refundTransaction = {
+      id: bookingId("txn"),
+      attemptId: attempt.id,
+      reservationId: null,
+      kind: "refund",
+      state: "REFUND_PENDING",
+      amount: dueNow,
+      method: attempt.method,
+      reference: `RF-${result.reference || String(attempt.id).slice(-6)}`,
+      createdAt: expiredAt,
+      note: "Automatic refund pending because the room became unavailable before confirmation.",
+    };
     const finalized = await runInTransaction(async (client) => {
       const owned = await finalizeAttemptIfOwned(
         client,
@@ -693,15 +771,16 @@ export async function processPublicBookingPayment(
         processingToken,
         {
           status: "EXPIRED",
-          paymentState: "FAILED",
+          paymentState: "REFUND_PENDING",
           updatedAt: expiredAt,
         },
       );
       if (!owned) {
         return null;
       }
-      await expireActiveHoldLock(client, String(hold.id));
-      await upsertHoldPayload(client, { ...hold, status: "expired" });
+      await expireActiveHoldLock(client, String(activeHold.id));
+      await upsertHoldPayload(client, expiredHold);
+      await upsertPaymentTransactionPayload(client, refundTransaction);
       return owned;
     });
     if (!finalized) {
@@ -719,44 +798,30 @@ export async function processPublicBookingPayment(
     return {
       ok: false as const,
       message:
-        "The room became unavailable before confirmation. No booking was created.",
+        "The room became unavailable before confirmation. No booking was created and a refund has been queued.",
+      attempt: finalized ?? undefined,
+      hold: expiredHold,
+      transaction: refundTransaction,
     };
   }
 
+  // Always create an isolated guest record for unauthenticated public checkouts
+  // so unverified email addresses can never read or overwrite another guest's profile.
   const guestInput = asRecord(attempt.guest);
-  const normalizedEmail = String(guestInput.email ?? "")
-    .trim()
-    .toLowerCase();
-  const guests = asArray<JsonRecord>(data.guests);
-  const existingGuest = guests.find(
-    (guest) =>
-      String(guest.email ?? "")
-        .trim()
-        .toLowerCase() === normalizedEmail,
-  );
-  const guest = existingGuest
-    ? {
-        ...existingGuest,
-        fullName: guestInput.fullName,
-        phone: guestInput.phone,
-        address: guestInput.address,
-        city: guestInput.city,
-        country: guestInput.country,
-      }
-    : {
-        id: bookingId("guest"),
-        fullName: guestInput.fullName,
-        email: guestInput.email,
-        phone: guestInput.phone,
-        address: guestInput.address,
-        city: guestInput.city,
-        country: guestInput.country,
-        idType: null,
-        idNumber: null,
-        idSubmittedAt: null,
-        createdAt: confirmedAt,
-        tags: ["Direct booking"],
-      };
+  const guest = {
+    id: bookingId("guest"),
+    fullName: guestInput.fullName,
+    email: guestInput.email,
+    phone: guestInput.phone,
+    address: guestInput.address,
+    city: guestInput.city,
+    country: guestInput.country,
+    idType: null,
+    idNumber: null,
+    idSubmittedAt: null,
+    createdAt: confirmedAt,
+    tags: ["Direct booking"],
+  };
 
   const reservations = asArray<JsonRecord>(data.reservations);
   const code = bookingReference(reservations);
@@ -900,27 +965,45 @@ export async function processPublicBookingPayment(
       }
       if (message === "ROOM_INVENTORY_CONFLICT") {
         const expiredAt = new Date().toISOString();
-        await runInTransaction(async (client) => {
+        const expiredHold = { ...activeHold, status: "expired" };
+        const refundTransaction = {
+          id: bookingId("txn"),
+          attemptId: attempt.id,
+          reservationId: null,
+          kind: "refund",
+          state: "REFUND_PENDING",
+          amount: dueNow,
+          method: attempt.method,
+          reference: `RF-${result.reference || String(attempt.id).slice(-6)}`,
+          createdAt: expiredAt,
+          note: "Automatic refund pending because room inventory lock conversion failed.",
+        };
+        const finalized = await runInTransaction(async (client) => {
           const owned = await finalizeAttemptIfOwned(
             client,
             attempt,
             processingToken,
             {
               status: "EXPIRED",
-              paymentState: "FAILED",
+              paymentState: "REFUND_PENDING",
               updatedAt: expiredAt,
             },
           );
           if (!owned) {
-            return;
+            return null;
           }
-          await expireActiveHoldLock(client, String(hold.id));
-          await upsertHoldPayload(client, { ...hold, status: "expired" });
+          await expireActiveHoldLock(client, String(activeHold.id));
+          await upsertHoldPayload(client, expiredHold);
+          await upsertPaymentTransactionPayload(client, refundTransaction);
+          return owned;
         });
         return {
           ok: false as const,
           message:
-            "The room became unavailable before confirmation. No booking was created.",
+            "The room became unavailable before confirmation. No booking was created and a refund has been queued.",
+          attempt: finalized ?? undefined,
+          hold: expiredHold,
+          transaction: refundTransaction,
         };
       }
       return {
@@ -963,15 +1046,26 @@ export async function getPublicBookingConfirmation(token: string) {
   }
 
   const row = await findConfirmationByToken(trimmed);
-  if (!row) {
+  if (
+    !row ||
+    isReservationExpired(row.booking_status, row.operational_status)
+  ) {
     return { ok: false as const, message: "Confirmation not found." };
   }
 
+  const { notes: _internalNotes, ...safeReservationPayload } =
+    row.reservation_payload;
   const reservation = {
-    ...row.reservation_payload,
+    ...safeReservationPayload,
     id: row.reservation_id,
   };
-  const guest = row.guest_payload;
+  const {
+    idType: _idType,
+    idNumber: _idNumber,
+    idSubmittedAt: _idSubmittedAt,
+    tags: _tags,
+    ...guest
+  } = row.guest_payload;
   const property = withoutAccessInstructions(row.property_payload);
   const room = row.room_payload;
 

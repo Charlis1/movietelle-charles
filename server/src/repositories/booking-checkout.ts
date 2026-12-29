@@ -269,8 +269,27 @@ export async function upsertActivityPayload(
   );
 }
 
+export async function cancelPendingAttemptsForHold(
+  client: PoolClient,
+  holdId: string,
+  cancelledAt: string,
+): Promise<void> {
+  await client.query(
+    `UPDATE booking_attempts
+     SET payload = payload || jsonb_build_object(
+       'status', 'CANCELLED',
+       'updatedAt', $2::text
+     )
+     WHERE payload->>'holdId' = $1
+       AND payload->>'status' = 'PENDING_PAYMENT'`,
+    [holdId, cancelledAt],
+  );
+}
+
 export async function findConfirmationByToken(token: string): Promise<{
   reservation_id: string;
+  booking_status: string;
+  operational_status: string;
   reservation_payload: JsonRecord;
   guest_payload: JsonRecord;
   property_payload: JsonRecord;
@@ -279,6 +298,8 @@ export async function findConfirmationByToken(token: string): Promise<{
 } | null> {
   const result = await pool.query<{
     reservation_id: string;
+    booking_status: string;
+    operational_status: string;
     reservation_payload: JsonRecord;
     guest_payload: JsonRecord;
     property_payload: JsonRecord;
@@ -287,6 +308,8 @@ export async function findConfirmationByToken(token: string): Promise<{
   }>(
     `SELECT
        r.id AS reservation_id,
+       r.booking_status,
+       r.operational_status,
        r.payload AS reservation_payload,
        g.payload AS guest_payload,
        p.payload AS property_payload,
