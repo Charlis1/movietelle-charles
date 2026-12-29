@@ -2,10 +2,33 @@
 
 import { parseHostSlugFromPathname } from "@/lib/host-desk-path";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 
 const STORAGE_KEY = "movietelle:selected-property:v1";
 const ALL = "all";
+
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+function emitSelectionChange() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
 
 interface PropertyFilterContextValue {
   selectedPropertyId: string;
@@ -22,27 +45,35 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
   // Property ids belong to one host, so the selection is stored and reset per
   // host workspace instead of leaking across them.
   const storageKey = `${STORAGE_KEY}:${hostSlug ?? "default"}`;
-  const [selectedPropertyId, setSelectedPropertyId] = useState(ALL);
-  const [hydratedKey, setHydratedKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSelectedPropertyId(window.localStorage.getItem(storageKey) ?? ALL);
-      setHydratedKey(storageKey);
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [storageKey]);
+  const selectedPropertyId = useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return window.localStorage.getItem(storageKey) ?? ALL;
+      } catch {
+        return ALL;
+      }
+    },
+    () => ALL,
+  );
 
-  useEffect(() => {
-    if (hydratedKey !== storageKey) {
-      return;
-    }
-    window.localStorage.setItem(storageKey, selectedPropertyId);
-  }, [hydratedKey, storageKey, selectedPropertyId]);
+  const setSelectedPropertyId = useCallback(
+    (id: string) => {
+      try {
+        window.localStorage.setItem(storageKey, id);
+      } catch {}
+      emitSelectionChange();
+    },
+    [storageKey],
+  );
 
   const value = useMemo(
-    () => ({ selectedPropertyId, setSelectedPropertyId }),
-    [selectedPropertyId],
+    () => ({
+      selectedPropertyId,
+      setSelectedPropertyId,
+    }),
+    [selectedPropertyId, setSelectedPropertyId],
   );
 
   return (

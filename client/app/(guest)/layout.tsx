@@ -8,7 +8,7 @@ export default function GuestLayout({
   children: React.ReactNode;
 }) {
   return (
-    <WorkspaceProviders mode="public-catalog">
+    <WorkspaceProviders mode="empty">
       <GuestShell>{children}</GuestShell>
     </WorkspaceProviders>
   );

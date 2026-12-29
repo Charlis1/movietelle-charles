@@ -1,13 +1,12 @@
 "use client";
 
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import {
   httpSealAdminQueuesLiveQuery,
   type AdminQueueLiveRow,
 } from "@/services/repositories/admin-realtime-api";
-
 import {
   createRealtimeClient,
   type LiveQuerySnapshot,
@@ -31,6 +30,7 @@ function getRealtimeClient() {
 }
 
 const REFRESH_DEBOUNCE_MS = 400;
+const MAX_RETRY_ATTEMPTS = 4;
 
 export function AdminLiveSync() {
   const { refreshSnapshotFromApi } = useAppData();
@@ -43,7 +43,7 @@ export function AdminLiveSync() {
   }, [refreshSnapshotFromApi]);
 
   useEffect(() => {
-    if (!REALTIME_URL) {
+    if (!REALTIME_URL || !activeHostSlug) {
       return;
     }
 
@@ -54,6 +54,8 @@ export function AdminLiveSync() {
 
     let cancelled = false;
     let debounceTimer: number | null = null;
+    let retryTimer: number | null = null;
+    let retryAttempts = 0;
     let subscription: MaterializedLiveQuerySubscription<AdminQueueLiveRow> | null =
       null;
     let stopListener: (() => void) | null = null;
@@ -65,13 +67,26 @@ export function AdminLiveSync() {
         window.clearTimeout(debounceTimer);
       }
       debounceTimer = window.setTimeout(() => {
-        // The provider records the error state; don't leak a rejection here.
         void refreshRef.current().catch(() => {});
       }, REFRESH_DEBOUNCE_MS);
     };
 
     const sealForProperty = () =>
       httpSealAdminQueuesLiveQuery(selectedPropertyId);
+
+    const scheduleRestart = () => {
+      if (cancelled || retryAttempts >= MAX_RETRY_ATTEMPTS) {
+        return;
+      }
+      retryAttempts += 1;
+      const delayMs = Math.min(30_000, 1_500 * 2 ** (retryAttempts - 1));
+      if (retryTimer) {
+        window.clearTimeout(retryTimer);
+      }
+      retryTimer = window.setTimeout(() => {
+        void start();
+      }, delayMs);
+    };
 
     const attachListener = (
       sub: MaterializedLiveQuerySubscription<AdminQueueLiveRow>,
@@ -86,15 +101,31 @@ export function AdminLiveSync() {
                 const replacement = await sealForProperty();
                 if (!cancelled && subscription) {
                   await subscription.renew(replacement);
+                  retryAttempts = 0;
                 }
               } catch {
+                stopListener?.();
+                subscription?.unsubscribe();
+                subscription = null;
+                scheduleRestart();
               } finally {
                 renewing = false;
               }
             })();
             return;
           }
+          if (
+            (snapshot.status === "error" || snapshot.status === "closed") &&
+            !cancelled
+          ) {
+            stopListener?.();
+            subscription?.unsubscribe();
+            subscription = null;
+            scheduleRestart();
+            return;
+          }
           if (snapshot.status === "live" && snapshot.data) {
+            retryAttempts = 0;
             if (!sawBaseline) {
               sawBaseline = true;
               return;
@@ -112,9 +143,12 @@ export function AdminLiveSync() {
         if (cancelled) {
           return;
         }
+        sawBaseline = false;
         subscription = client.subscribe(sealed);
         attachListener(subscription);
-      } catch {}
+      } catch {
+        scheduleRestart();
+      }
     };
 
     void start();
@@ -124,12 +158,12 @@ export function AdminLiveSync() {
       if (debounceTimer) {
         window.clearTimeout(debounceTimer);
       }
+      if (retryTimer) {
+        window.clearTimeout(retryTimer);
+      }
       stopListener?.();
       subscription?.unsubscribe();
     };
-    // The organization header is read per request, so the subscription must be
-    // re-sealed whenever the active host changes.
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [activeHostSlug, selectedPropertyId]);
 
   return null;

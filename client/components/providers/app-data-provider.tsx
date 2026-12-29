@@ -1,12 +1,9 @@
 "use client";
 
+import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { apiErrorStatus, userFacingError } from "@/lib/api-error";
-import { useToday } from "@/hooks/use-today";
-import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { movietelleApi } from "@/services/api";
-
-import { httpGetPublicCatalog } from "@/services/repositories/public-catalog-api";
 import {
   emptyAppData,
   mergeWorkspaceSettings,
@@ -18,11 +15,11 @@ import type {
   ProcessPaymentResult,
   SimulatedPaymentOutcome,
 } from "@/services/booking/checkout-types";
-import { bookingId } from "@/services/booking/records";
 import {
   httpPatchReservation,
   httpUpdatePayment,
   httpUpdateSettings,
+  httpUpdateStaffRoomReadiness,
   httpUpdateTask,
   httpUpsertGuest,
   httpUpsertProperty,
@@ -34,7 +31,7 @@ import {
   httpProcessBookingPayment,
   httpReleaseBookingHold,
 } from "@/services/repositories/public-booking-api";
-import { accessEligibility } from "@/services/selectors";
+import { httpGetPublicCatalog } from "@/services/repositories/public-catalog-api";
 import type {
   Activity,
   AppData,
@@ -50,6 +47,7 @@ import type {
   RoomType,
   StaffTask,
 } from "@/types/domain";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
@@ -57,6 +55,7 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
 } from "react";
 
@@ -66,10 +65,16 @@ export type {
   ProcessPaymentResult,
 } from "@/services/booking/checkout-types";
 
+export interface WorkspaceAccessError {
+  status: 403 | 404;
+  message: string;
+}
+
 interface AppDataContextValue {
   data: AppData;
   ready: boolean;
   error: string | null;
+  workspaceAccessError: WorkspaceAccessError | null;
   dispatch: React.Dispatch<DataAction>;
   submitGuestRegistration: (registration: Registration) => Promise<void>;
   submitGuestCheckout: (input: {
@@ -93,6 +98,10 @@ interface AppDataContextValue {
   upsertProperty: (property: Property) => Promise<void>;
   upsertRoomType: (roomType: RoomType) => Promise<void>;
   upsertRoom: (room: Room) => Promise<void>;
+  updateRoomReadiness: (
+    roomId: string,
+    input: { status: Room["status"]; readinessNote?: string },
+  ) => Promise<Room>;
   updatePayment: (id: string, patch: Partial<Payment>) => Promise<void>;
   updateTask: (id: string, patch: Partial<StaffTask>) => Promise<void>;
   updateSettings: (patch: Partial<AppData["settings"]>) => Promise<void>;
@@ -195,85 +204,132 @@ function activity(
   };
 }
 
+function reattachActiveCheckoutSession(dispatch: React.Dispatch<DataAction>) {
+  const saved = readCheckoutSession();
+  if (
+    saved &&
+    saved.attempt.status === "PENDING_PAYMENT" &&
+    saved.hold.expiresAt > new Date().toISOString()
+  ) {
+    dispatch({ type: "booking/hold/add", hold: saved.hold });
+    dispatch({ type: "booking/attempt/add", attempt: saved.attempt });
+  } else if (saved) {
+    clearCheckoutSession();
+  }
+}
+
 export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [data, dispatch] = useReducer(applyAction, undefined, emptyAppData);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const today = useToday();
+  const [workspaceAccessError, setWorkspaceAccessError] =
+    useState<WorkspaceAccessError | null>(null);
   const hydrationMode = useWorkspaceHydrationMode();
   const activeHostSlug = useActiveOrganizationSlug();
+  const queryClient = useQueryClient();
+  const requestGenRef = useRef(0);
 
-  const loadWorkspaceData = useCallback(async () => {
+  const invalidateAdminLists = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["admin-list"] });
+  }, [queryClient]);
+
+  const loadWorkspaceData = useCallback(async (): Promise<{
+    data: AppData;
+    accessError: WorkspaceAccessError | null;
+  }> => {
     if (hydrationMode === "empty") {
-      return emptyAppData();
+      return { data: emptyAppData(), accessError: null };
     }
     if (hydrationMode === "admin-snapshot") {
+      if (!activeHostSlug) {
+        return { data: emptyAppData(), accessError: null };
+      }
       try {
-        return await movietelleApi.getSnapshot();
+        const snapshot = await movietelleApi.getSnapshot();
+        return { data: snapshot, accessError: null };
       } catch (err) {
         const status = apiErrorStatus(err);
         if (status === 403 || status === 404) {
-          return emptyAppData();
+          const accessError: WorkspaceAccessError = {
+            status,
+            message: userFacingError(
+              err,
+              status === 403
+                ? "You do not have access to this host workspace."
+                : "This host workspace was not found.",
+            ),
+          };
+          return {
+            data: emptyAppData(),
+            accessError,
+          };
         }
         throw err;
       }
     }
-    return httpGetPublicCatalog(activeHostSlug);
+    const catalog = await httpGetPublicCatalog(activeHostSlug);
+    return { data: catalog, accessError: null };
   }, [activeHostSlug, hydrationMode]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
+    const gen = ++requestGenRef.current;
     try {
-      const snapshot = await loadWorkspaceData();
+      const result = await loadWorkspaceData();
+      if (gen !== requestGenRef.current) {
+        return;
+      }
       setError(null);
-      dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
+      setWorkspaceAccessError(result.accessError);
+      dispatch({ type: "hydrate", data: normalizeSnapshotData(result.data) });
+      if (hydrationMode === "public-catalog") {
+        reattachActiveCheckoutSession(dispatch);
+      } else if (hydrationMode === "admin-snapshot") {
+        invalidateAdminLists();
+      }
     } catch (err) {
+      if (gen !== requestGenRef.current) {
+        return;
+      }
       setError(userFacingError(err, "Failed to load workspace data."));
       throw err;
     }
-  }, [loadWorkspaceData]);
+  }, [hydrationMode, invalidateAdminLists, loadWorkspaceData]);
 
   useEffect(() => {
+    const gen = ++requestGenRef.current;
     let cancelled = false;
 
     const init = async () => {
       setReady(false);
+      setWorkspaceAccessError(null);
       dispatch({ type: "hydrate", data: emptyAppData() });
       try {
-        const snapshot = await loadWorkspaceData();
-        if (!cancelled) {
+        const result = await loadWorkspaceData();
+        if (!cancelled && gen === requestGenRef.current) {
           setError(null);
-          dispatch({ type: "hydrate", data: normalizeSnapshotData(snapshot) });
+          setWorkspaceAccessError(result.accessError);
+          dispatch({
+            type: "hydrate",
+            data: normalizeSnapshotData(result.data),
+          });
           if (hydrationMode === "public-catalog") {
-            const saved = readCheckoutSession();
-            if (
-              saved &&
-              saved.attempt.status === "PENDING_PAYMENT" &&
-              saved.hold.expiresAt > new Date().toISOString()
-            ) {
-              dispatch({ type: "booking/hold/add", hold: saved.hold });
-              dispatch({ type: "booking/attempt/add", attempt: saved.attempt });
-            } else if (saved) {
-              clearCheckoutSession();
-            }
+            reattachActiveCheckoutSession(dispatch);
           }
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && gen === requestGenRef.current) {
           setError(userFacingError(err, "Failed to load workspace data."));
         }
       }
-      if (!cancelled) {
+      if (!cancelled && gen === requestGenRef.current) {
         setReady(true);
       }
     };
 
-    const timer = window.setTimeout(() => {
-      void init();
-    }, 0);
+    void init();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
   }, [hydrationMode, loadWorkspaceData]);
 
@@ -333,81 +389,66 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const markUnderReview = useCallback(async (reservationId: string) => {
-    const result =
-      await movietelleApi.markReservationUnderReview(reservationId);
-    dispatch({
-      type: "reservation/update",
-      id: reservationId,
-      patch: {
-        registrationStatus: result.reservation.registrationStatus,
-        operationalStatus: result.reservation.operationalStatus,
-      },
-      activity: activity(
-        "registration",
-        "Registration under review",
-        "A staff member opened a registration for review.",
-        reservationId,
-      ),
-    });
-    if (result.registration) {
+  const markUnderReview = useCallback(
+    async (reservationId: string) => {
+      const result =
+        await movietelleApi.markReservationUnderReview(reservationId);
+      dispatch({
+        type: "reservation/update",
+        id: reservationId,
+        patch: {
+          registrationStatus: result.reservation.registrationStatus,
+          operationalStatus: result.reservation.operationalStatus,
+        },
+        activity: activity(
+          "registration",
+          "Registration under review",
+          "A staff member opened a registration for review.",
+          reservationId,
+        ),
+      });
       dispatch({
         type: "registration/review",
-        id: result.registration.id,
+        id: result.registration?.id ?? `reg-${reservationId}`,
         status: "under_review",
         reviewNote: "Pending staff verification.",
       });
-    } else {
-      dispatch({
-        type: "registration/review",
-        id: `reg-${reservationId}`,
-        status: "under_review",
-        reviewNote: "Pending staff verification.",
-      });
-    }
-  }, []);
+      invalidateAdminLists();
+    },
+    [invalidateAdminLists],
+  );
 
-  const approveIdentity = useCallback(async (reservationId: string) => {
-    const result =
-      await movietelleApi.approveReservationIdentity(reservationId);
-    dispatch({
-      type: "registration/review",
-      id: result.registration?.id ?? `reg-${reservationId}`,
-      status: "approved",
-      reviewNote: null,
-    });
-    dispatch({
-      type: "reservation/update",
-      id: reservationId,
-      patch: {
-        registrationStatus: result.reservation.registrationStatus,
-        operationalStatus: result.reservation.operationalStatus,
-      },
-      activity: activity(
-        "registration",
-        "Identification approved",
-        "Staff cleared the guest ID. Release access when property conditions are met.",
-        reservationId,
-      ),
-    });
-  }, []);
+  const approveIdentity = useCallback(
+    async (reservationId: string) => {
+      const result =
+        await movietelleApi.approveReservationIdentity(reservationId);
+      dispatch({
+        type: "registration/review",
+        id: result.registration?.id ?? `reg-${reservationId}`,
+        status: "approved",
+        reviewNote: null,
+      });
+      dispatch({
+        type: "reservation/update",
+        id: reservationId,
+        patch: {
+          registrationStatus: result.reservation.registrationStatus,
+          operationalStatus: result.reservation.operationalStatus,
+        },
+        activity: activity(
+          "registration",
+          "Identification approved",
+          "Staff cleared the guest ID. Release access when property conditions are met.",
+          reservationId,
+        ),
+      });
+      invalidateAdminLists();
+    },
+    [invalidateAdminLists],
+  );
 
   const releaseAccess = useCallback(
     async (reservationId: string) => {
-      const reservation = data.reservations.find(
-        (item) => item.id === reservationId,
-      );
-      if (!reservation || reservation.registrationStatus !== "approved") {
-        return;
-      }
-      const eligibility = accessEligibility(
-        data,
-        reservation,
-        today || reservation.checkIn,
-      );
-      if (!eligibility.allowed) {
-        return;
-      }
       const result =
         await movietelleApi.releaseReservationAccess(reservationId);
       dispatch({
@@ -425,8 +466,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           reservationId,
         ),
       });
+      invalidateAdminLists();
     },
-    [data, today],
+    [invalidateAdminLists],
   );
 
   const rejectIdentity = useCallback(
@@ -456,54 +498,70 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           reservationId,
         ),
       });
+      invalidateAdminLists();
     },
-    [],
+    [invalidateAdminLists],
   );
 
-  const confirmArrival = useCallback(async (reservationId: string) => {
-    const result = await movietelleApi.confirmReservationArrival(reservationId);
-    dispatch({
-      type: "reservation/update",
-      id: reservationId,
-      patch: {
-        operationalStatus: result.reservation.operationalStatus,
-        lifecycleStatus: result.reservation.lifecycleStatus,
-        arrivalConfirmedAt: result.reservation.arrivalConfirmedAt,
-        checkedInAt: result.reservation.checkedInAt,
-      },
-      activity: activity(
-        "arrival",
-        "Arrival confirmed",
-        "Guest checked in and room access is active.",
-        reservationId,
-      ),
-    });
-    if (result.checkIn) {
-      dispatch({ type: "checkin/add", record: result.checkIn });
-    }
-  }, []);
+  const confirmArrival = useCallback(
+    async (reservationId: string) => {
+      const result =
+        await movietelleApi.confirmReservationArrival(reservationId);
+      dispatch({
+        type: "reservation/update",
+        id: reservationId,
+        patch: {
+          operationalStatus: result.reservation.operationalStatus,
+          lifecycleStatus: result.reservation.lifecycleStatus,
+          arrivalConfirmedAt: result.reservation.arrivalConfirmedAt,
+          checkedInAt: result.reservation.checkedInAt,
+        },
+        activity: activity(
+          "arrival",
+          "Arrival confirmed",
+          "Guest checked in and room access is active.",
+          reservationId,
+        ),
+      });
+      if (result.room) {
+        dispatch({ type: "room/upsert", room: result.room });
+      }
+      if (result.checkIn) {
+        dispatch({ type: "checkin/add", record: result.checkIn });
+      }
+      invalidateAdminLists();
+    },
+    [invalidateAdminLists],
+  );
 
-  const completeCheckout = useCallback(async (reservationId: string) => {
-    const result = await movietelleApi.completeStaffCheckout(reservationId);
-    dispatch({
-      type: "reservation/update",
-      id: reservationId,
-      patch: {
-        operationalStatus: result.reservation.operationalStatus,
-        lifecycleStatus: result.reservation.lifecycleStatus,
-        checkedOutAt: result.reservation.checkedOutAt,
-      },
-      activity: activity(
-        "checkout",
-        "Check-out completed",
-        "Departure confirmed and the room was returned to housekeeping.",
-        reservationId,
-      ),
-    });
-    if (result.checkOut) {
-      dispatch({ type: "checkout/add", record: result.checkOut });
-    }
-  }, []);
+  const completeCheckout = useCallback(
+    async (reservationId: string) => {
+      const result = await movietelleApi.completeStaffCheckout(reservationId);
+      dispatch({
+        type: "reservation/update",
+        id: reservationId,
+        patch: {
+          operationalStatus: result.reservation.operationalStatus,
+          lifecycleStatus: result.reservation.lifecycleStatus,
+          checkedOutAt: result.reservation.checkedOutAt,
+        },
+        activity: activity(
+          "checkout",
+          "Check-out completed",
+          "Departure confirmed and the room was returned to housekeeping.",
+          reservationId,
+        ),
+      });
+      if (result.room) {
+        dispatch({ type: "room/upsert", room: result.room });
+      }
+      if (result.checkOut) {
+        dispatch({ type: "checkout/add", record: result.checkOut });
+      }
+      invalidateAdminLists();
+    },
+    [invalidateAdminLists],
+  );
 
   const reassignReservationStay = useCallback(
     async (
@@ -522,31 +580,36 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           reservationId,
         ),
       });
+      invalidateAdminLists();
       return reservation;
     },
-    [],
+    [invalidateAdminLists],
   );
 
-  const cancelReservation = useCallback(async (reservationId: string) => {
-    const patch = {
-      operationalStatus: "cancelled" as const,
-      bookingStatus: "cancelled" as const,
-      lifecycleStatus: "CANCELLED" as const,
-      accessReleasedAt: null,
-    };
-    await httpPatchReservation(reservationId, patch);
-    dispatch({
-      type: "reservation/update",
-      id: reservationId,
-      patch,
-      activity: activity(
-        "registration",
-        "Reservation cancelled",
-        "The booking was cancelled by staff.",
-        reservationId,
-      ),
-    });
-  }, []);
+  const cancelReservation = useCallback(
+    async (reservationId: string) => {
+      const patch = {
+        operationalStatus: "cancelled" as const,
+        bookingStatus: "cancelled" as const,
+        lifecycleStatus: "CANCELLED" as const,
+        accessReleasedAt: null,
+      };
+      await httpPatchReservation(reservationId, patch);
+      dispatch({
+        type: "reservation/update",
+        id: reservationId,
+        patch,
+        activity: activity(
+          "registration",
+          "Reservation cancelled",
+          "The booking was cancelled by staff.",
+          reservationId,
+        ),
+      });
+      invalidateAdminLists();
+    },
+    [invalidateAdminLists],
+  );
 
   const beginBookingCheckout = useCallback(
     async (input: BeginBookingInput): Promise<BeginBookingResult> => {
@@ -568,88 +631,111 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       outcome: SimulatedPaymentOutcome,
     ): Promise<ProcessPaymentResult> => {
       const result = await httpProcessBookingPayment(attemptId, outcome);
-      if (result.ok && result.confirm) {
+      if (result.ok) {
         clearCheckoutSession();
-        dispatch({
-          type: "booking/confirm",
-          now: result.confirm.now,
-          attemptId: result.confirm.attemptId,
-          holdId: result.confirm.holdId,
-          guest: result.confirm.guest,
-          reservation: result.confirm.reservation,
-          payment: result.confirm.payment,
-          transaction: result.confirm.transaction,
-          activity: activity(
-            "payment",
-            "Direct booking confirmed",
-            `${result.confirm.guest.fullName} booked ${result.confirm.reservation.code} · ${result.confirm.reservation.checkIn} to ${result.confirm.reservation.checkOut}.`,
-            result.confirm.reservation.id,
-          ),
-        });
+        if (result.confirm) {
+          dispatch({
+            type: "booking/confirm",
+            now: result.confirm.now,
+            attemptId: result.confirm.attemptId,
+            holdId: result.confirm.holdId,
+            guest: result.confirm.guest,
+            reservation: result.confirm.reservation,
+            payment: result.confirm.payment,
+            transaction: result.confirm.transaction,
+            activity: activity(
+              "payment",
+              "Direct booking confirmed",
+              `${result.confirm.guest.fullName} booked ${result.confirm.reservation.code} · ${result.confirm.reservation.checkIn} to ${result.confirm.reservation.checkOut}.`,
+              result.confirm.reservation.id,
+            ),
+          });
+        } else {
+          dispatch({
+            type: "booking/attempt/update",
+            id: attemptId,
+            patch: {
+              status: "CONFIRMED",
+              paymentState: "SUCCEEDED",
+              reservationId: result.reservation.id,
+              confirmationToken: result.confirmationToken,
+              updatedAt: now(),
+            },
+          });
+        }
         return {
           ok: true,
           reservation: result.reservation,
           confirmationToken: result.confirmationToken,
         };
       }
-      if (!result.ok) {
-        const failed = result as {
-          ok: false;
-          message: string;
-          attempt?: BookingAttempt;
-          hold?: BookingHold;
-          transaction?: PaymentTransaction;
-        };
-        if (failed.transaction) {
-          dispatch({
-            type: "booking/transaction/add",
-            transaction: failed.transaction,
-          });
-        }
-        if (failed.attempt) {
-          dispatch({
-            type: "booking/attempt/update",
-            id: failed.attempt.id,
-            patch: {
-              status: failed.attempt.status,
-              paymentState: failed.attempt.paymentState,
-              updatedAt: failed.attempt.updatedAt,
-            },
-          });
-        }
-        if (failed.hold) {
-          dispatch({
-            type: "booking/hold/status",
-            id: failed.hold.id,
-            status: failed.hold.status as BookingHold["status"],
-          });
-        }
-        if (
-          (failed.attempt && failed.attempt.status !== "PENDING_PAYMENT") ||
-          (failed.hold && failed.hold.status !== "active")
-        ) {
-          clearCheckoutSession();
-        }
-        return { ok: false, message: failed.message };
+      const failed = result as {
+        ok: false;
+        message: string;
+        attempt?: BookingAttempt;
+        hold?: BookingHold;
+        transaction?: PaymentTransaction;
+      };
+      if (failed.transaction) {
+        dispatch({
+          type: "booking/transaction/add",
+          transaction: failed.transaction,
+        });
       }
-      return { ok: false, message: "Invalid payment response." };
+      if (failed.attempt) {
+        dispatch({
+          type: "booking/attempt/update",
+          id: failed.attempt.id,
+          patch: {
+            status: failed.attempt.status,
+            paymentState: failed.attempt.paymentState,
+            updatedAt: failed.attempt.updatedAt,
+          },
+        });
+      }
+      if (failed.hold) {
+        dispatch({
+          type: "booking/hold/status",
+          id: failed.hold.id,
+          status: failed.hold.status as BookingHold["status"],
+        });
+      }
+      if (
+        (failed.attempt && failed.attempt.status !== "PENDING_PAYMENT") ||
+        (failed.hold && failed.hold.status !== "active")
+      ) {
+        clearCheckoutSession();
+      }
+      return { ok: false, message: failed.message };
     },
     [],
   );
 
-  const releaseBookingHold = useCallback(async (holdId: string) => {
-    const result = await httpReleaseBookingHold(holdId);
-    if (!result.ok) {
-      throw new Error(result.message ?? "Unable to release the booking hold.");
-    }
-    clearCheckoutSession();
-    dispatch({ type: "booking/hold/status", id: holdId, status: "released" });
-  }, []);
+  const releaseBookingHold = useCallback(
+    async (holdId: string) => {
+      const result = await httpReleaseBookingHold(holdId);
+      clearCheckoutSession();
+      dispatch({ type: "booking/hold/status", id: holdId, status: "released" });
+      for (const attempt of data.bookingAttempts) {
+        if (attempt.holdId === holdId && attempt.status === "PENDING_PAYMENT") {
+          dispatch({
+            type: "booking/attempt/update",
+            id: attempt.id,
+            patch: { status: "CANCELLED", updatedAt: now() },
+          });
+        }
+      }
+      if (!result.ok) {
+        throw new Error(
+          result.message ?? "Unable to release the booking hold.",
+        );
+      }
+    },
+    [data.bookingAttempts],
+  );
 
   const updatePayment = useCallback(
     async (id: string, patch: Partial<Payment>) => {
-      const payment = data.payments.find((item) => item.id === id);
-      const previousRefund = payment?.refundedAmount ?? 0;
       const saved = await httpUpdatePayment(id, patch);
       dispatch({ type: "payment/update", id, patch: saved.payment });
       if (saved.reservation) {
@@ -662,37 +748,35 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
           },
         });
       }
-      const nextRefund = patch.refundedAmount ?? previousRefund;
-      if (!payment || nextRefund <= previousRefund) {
-        return;
+      if (saved.transaction) {
+        dispatch({
+          type: "booking/transaction/add",
+          transaction: saved.transaction,
+        });
       }
-      const refunded = nextRefund - previousRefund;
-      dispatch({
-        type: "booking/transaction/add",
-        transaction: {
-          id: bookingId("txn"),
-          attemptId: null,
-          reservationId: payment.reservationId,
-          kind: "refund",
-          state:
-            nextRefund >= (patch.amount ?? payment.amount)
-              ? "REFUNDED"
-              : "PARTIALLY_REFUNDED",
-          amount: refunded,
-          method: patch.method ?? payment.method,
-          reference: `RF-${payment.reference.slice(-8).toUpperCase()}`,
-          createdAt: new Date().toISOString(),
-          note: "Refund recorded from the staff workspace.",
-        },
-      });
+      invalidateAdminLists();
     },
-    [data.payments],
+    [invalidateAdminLists],
+  );
+
+  const updateRoomReadiness = useCallback(
+    async (
+      roomId: string,
+      input: { status: Room["status"]; readinessNote?: string },
+    ) => {
+      const room = await httpUpdateStaffRoomReadiness(roomId, input);
+      dispatch({ type: "room/upsert", room });
+      return room;
+    },
+    [],
   );
 
   const value = useMemo<AppDataContextValue>(
     () => ({
       data,
       ready,
+      error,
+      workspaceAccessError,
       dispatch,
       submitGuestRegistration,
       submitGuestCheckout,
@@ -707,19 +791,30 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       updateGuest: async (guest) => {
         await httpUpsertGuest(guest);
         dispatch({ type: "guest/upsert", guest });
+        invalidateAdminLists();
       },
       upsertProperty: async (property) => {
-        await httpUpsertProperty(property);
-        dispatch({ type: "property/upsert", property });
+        const saved = await httpUpsertProperty(property);
+        dispatch({ type: "property/upsert", property: saved });
+        void queryClient.invalidateQueries({
+          queryKey: ["property-publication"],
+        });
       },
       upsertRoomType: async (roomType) => {
-        await httpUpsertRoomType(roomType);
-        dispatch({ type: "room-type/upsert", roomType });
+        const saved = await httpUpsertRoomType(roomType);
+        dispatch({ type: "room-type/upsert", roomType: saved });
+        void queryClient.invalidateQueries({
+          queryKey: ["property-publication"],
+        });
       },
       upsertRoom: async (room) => {
         await httpUpsertRoom(room);
         dispatch({ type: "room/upsert", room });
+        void queryClient.invalidateQueries({
+          queryKey: ["property-publication"],
+        });
       },
+      updateRoomReadiness,
       updatePayment,
       updateTask: async (id, patch) => {
         await httpUpdateTask(id, patch);
@@ -734,12 +829,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       processBookingPayment,
       releaseBookingHold,
       refreshSnapshotFromApi,
-      error,
     }),
     [
       data,
       ready,
       error,
+      workspaceAccessError,
+      queryClient,
+      invalidateAdminLists,
       refreshSnapshotFromApi,
       submitGuestRegistration,
       submitGuestCheckout,
@@ -751,6 +848,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       completeCheckout,
       cancelReservation,
       reassignReservationStay,
+      updateRoomReadiness,
       beginBookingCheckout,
       processBookingPayment,
       releaseBookingHold,
