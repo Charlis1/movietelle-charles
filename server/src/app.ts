@@ -10,6 +10,7 @@ import { adminOrganizationsRouter } from "./routes/admin-organizations.js";
 import { adminListsRouter } from "./routes/admin-lists.js";
 import { adminResourcesRouter } from "./routes/admin-resources.js";
 import { adminRealtimeRouter } from "./routes/admin-realtime.js";
+import { envInt } from "./lib/env-int.js";
 import { requireAdminAuth } from "./middleware/admin-auth.js";
 import { requirePlatformAdmin } from "./middleware/require-platform-admin.js";
 import { guestBookingsRouter } from "./routes/guest-bookings.js";
@@ -23,6 +24,10 @@ import { staffReservationsRouter } from "./routes/staff-reservations.js";
 import { authConfig, runNeonSmokeTests } from "./neon-services.js";
 
 const app = express();
+
+// Per-IP limits use req.ip. Only trust X-Forwarded-For from known proxies, or
+// a visitor could send a new fake address with every request.
+app.set("trust proxy", envInt("TRUST_PROXY_HOPS", 0, 0));
 
 app.use(
   cors({
