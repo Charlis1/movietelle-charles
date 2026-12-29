@@ -1,4 +1,6 @@
+import { STAFF_READINESS_STATUSES } from "../admin/resource-validation.js";
 import { isReservationExpired } from "../guest/booking-errors.js";
+import { updateRoomReadinessInOrganization } from "../repositories/admin-resources.js";
 import { loadPropertyPayload } from "../repositories/staff-properties.js";
 import {
   loadStaffReservation,
@@ -26,11 +28,13 @@ type ReservationRegistrationResult = {
 type ConfirmArrivalResult = {
   reservation: Record<string, unknown>;
   checkIn: Record<string, unknown>;
+  room: Record<string, unknown>;
 };
 
 type StaffCheckoutResult = {
   reservation: Record<string, unknown>;
   checkOut: Record<string, unknown>;
+  room: Record<string, unknown>;
 };
 
 type IdDocumentResult = {
@@ -191,16 +195,14 @@ export async function releaseAccess(
     if (isReservationExpired(row.booking_status, row.operational_status)) {
       return failure(410, "This reservation has expired.");
     }
-    if (registrationStatus(row) !== "approved") {
+    if (
+      row.operational_status === "ready_for_arrival" ||
+      row.operational_status === "checked_in" ||
+      row.operational_status === "checked_out"
+    ) {
       return failure(
         409,
-        "Identification must be approved before access can be released.",
-      );
-    }
-    if (row.operational_status !== "under_review") {
-      return failure(
-        409,
-        "Access can only be released for registrations awaiting release.",
+        "Access has already been released or the guest has already arrived.",
       );
     }
 
@@ -213,11 +215,27 @@ export async function releaseAccess(
       return failure(500, "Property details are unavailable.");
     }
 
+    const releaseConditions =
+      propertyPayload.releaseConditions &&
+      typeof propertyPayload.releaseConditions === "object"
+        ? (propertyPayload.releaseConditions as Record<string, unknown>)
+        : {};
+    const requireIdentityReviewed =
+      releaseConditions.requireIdentityReviewed !== false;
+    const currentRegStatus = registrationStatus(row);
+
+    if (requireIdentityReviewed && currentRegStatus !== "approved") {
+      return failure(
+        409,
+        "Identification must be approved before access can be released.",
+      );
+    }
+
     const eligibility = evaluateAccessEligibility({
       propertyPayload,
       reservationPayload: {
         ...row.reservation_payload,
-        registrationStatus: "approved",
+        registrationStatus: currentRegStatus,
       },
     });
     if (!eligibility.allowed) {
@@ -230,7 +248,7 @@ export async function releaseAccess(
     const releasedAt = new Date().toISOString();
     const reservation = {
       ...row.reservation_payload,
-      registrationStatus: "approved",
+      registrationStatus: currentRegStatus,
       operationalStatus: "ready_for_arrival",
       accessReleasedAt: releasedAt,
     };
@@ -240,7 +258,7 @@ export async function releaseAccess(
       reservation,
       operationalStatus: "ready_for_arrival",
       registration: row.registration_payload,
-      registrationStatus: "approved",
+      registrationStatus: currentRegStatus,
     });
 
     return {
@@ -363,7 +381,10 @@ export async function confirmArrival(
       roomPayload,
     });
 
-    return { ok: true, data: { reservation, checkIn } };
+    return {
+      ok: true,
+      data: { reservation, checkIn, room: { ...roomPayload, id: row.room_id } },
+    };
   } catch (error) {
     if (error instanceof ReservationTransitionConflict) {
       return failure(409, "This reservation changed. Reload it and try again.");
@@ -389,8 +410,8 @@ export async function checkoutReservation(
       return failure(409, "Check-out is only available for checked-in guests.");
     }
 
-    const { reservation, checkOut } = await applyStaffCheckout(row);
-    return { ok: true, data: { reservation, checkOut } };
+    const { reservation, checkOut, room } = await applyStaffCheckout(row);
+    return { ok: true, data: { reservation, checkOut, room } };
   } catch (error) {
     if (
       error instanceof Error &&
@@ -435,5 +456,47 @@ export async function getIdDocumentDownloadUrl(
   } catch (error) {
     console.error("staff id-document download failed", error);
     return failure(500, "Unable to prepare ID document download.");
+  }
+}
+
+export async function updateStaffRoomReadiness(input: {
+  roomId: string;
+  organizationId: string;
+  status: unknown;
+  readinessNote?: unknown;
+}): Promise<TransitionResult<{ room: Record<string, unknown> }>> {
+  if (
+    typeof input.status !== "string" ||
+    !STAFF_READINESS_STATUSES.has(input.status)
+  ) {
+    return failure(
+      400,
+      "Room readiness status must be ready, cleaning, maintenance, or occupied.",
+    );
+  }
+  if (
+    input.readinessNote !== undefined &&
+    (typeof input.readinessNote !== "string" ||
+      input.readinessNote.length > 300)
+  ) {
+    return failure(400, "Readiness note must be under 300 characters.");
+  }
+  try {
+    const room = await updateRoomReadinessInOrganization({
+      roomId: input.roomId,
+      organizationId: input.organizationId,
+      status: input.status,
+      readinessNote:
+        typeof input.readinessNote === "string"
+          ? input.readinessNote.trim()
+          : undefined,
+    });
+    if (!room) {
+      return failure(404, "Room not found.");
+    }
+    return { ok: true, data: { room } };
+  } catch (error) {
+    console.error("staff room readiness update failed", error);
+    return failure(500, "Unable to update room readiness right now.");
   }
 }

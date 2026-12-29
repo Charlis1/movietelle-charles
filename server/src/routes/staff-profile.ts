@@ -49,8 +49,8 @@ staffProfileRouter.put(
     }
 
     const payload = { firstName, lastName, email };
-    await upsertStaffProfile({ userId: admin.userId, payload });
+    const saved = await upsertStaffProfile({ userId: admin.userId, payload });
 
-    res.json({ userId: admin.userId, ...payload });
+    res.json({ userId: admin.userId, ...saved });
   }),
 );

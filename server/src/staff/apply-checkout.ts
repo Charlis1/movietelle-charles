@@ -4,6 +4,7 @@ import type { StaffReservationRow } from "../repositories/staff-reservations.js"
 export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
   reservation: Record<string, unknown>;
   checkOut: Record<string, unknown>;
+  room: Record<string, unknown>;
 }> {
   const completedAt = new Date().toISOString();
   const reservation = {
@@ -36,5 +37,5 @@ export async function applyStaffCheckout(row: StaffReservationRow): Promise<{
     roomPayload,
   });
 
-  return { reservation, checkOut };
+  return { reservation, checkOut, room: { ...roomPayload, id: row.room_id } };
 }

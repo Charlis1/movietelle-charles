@@ -111,9 +111,18 @@ export async function saveConfirmArrival(input: {
     if (updated.rowCount === 0) {
       throw new ReservationTransitionConflict();
     }
-    await client.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
-      JSON.stringify(input.roomPayload),
-      input.row.room_id,
-    ]);
+    await client.query(
+      `UPDATE rooms
+       SET payload = payload || jsonb_build_object(
+         'status', $1::text,
+         'readinessNote', $2::text
+       )
+       WHERE id = $3`,
+      [
+        String(input.roomPayload.status ?? "occupied"),
+        String(input.roomPayload.readinessNote ?? "Guest in house"),
+        input.row.room_id,
+      ],
+    );
   });
 }

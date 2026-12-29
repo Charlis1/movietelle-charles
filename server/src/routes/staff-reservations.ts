@@ -1,5 +1,6 @@
 import { Router, type Response } from "express";
 import { asyncRoute } from "../async-route.js";
+import { errorMessage } from "../http-error.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
@@ -12,6 +13,7 @@ import {
   markUnderReview,
   rejectIdentity,
   releaseAccess,
+  updateStaffRoomReadiness,
   type TransitionResult,
 } from "../staff/reservation-transitions.js";
 
@@ -24,7 +26,7 @@ staffReservationsRouter.use(requireOrganizationRole("staff"));
 
 function sendTransitionResult<T>(res: Response, result: TransitionResult<T>) {
   if (!result.ok) {
-    return res.status(result.status).json(result.error);
+    return res.status(result.status).json(errorMessage(result.error.message));
   }
   return res.json(result.data);
 }
@@ -103,6 +105,19 @@ staffReservationsRouter.get(
       String(req.params.id ?? ""),
       req.organization!.id,
     );
+    return sendTransitionResult(res, result);
+  }),
+);
+
+staffReservationsRouter.patch(
+  "/rooms/:id/readiness",
+  asyncRoute(async (req, res) => {
+    const result = await updateStaffRoomReadiness({
+      roomId: String(req.params.id ?? ""),
+      organizationId: req.organization!.id,
+      status: req.body?.status,
+      readinessNote: req.body?.readinessNote,
+    });
     return sendTransitionResult(res, result);
   }),
 );

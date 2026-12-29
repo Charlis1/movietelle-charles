@@ -33,9 +33,21 @@ export async function completeReservationCheckout(input: {
     if (updated.rowCount === 0) {
       throw new Error("RESERVATION_TRANSITION_CONFLICT");
     }
-    await client.query(`UPDATE rooms SET payload = $1::jsonb WHERE id = $2`, [
-      JSON.stringify(input.roomPayload),
-      input.roomId,
-    ]);
+    await client.query(
+      `UPDATE rooms
+       SET payload = payload || jsonb_build_object(
+         'status', $1::text,
+         'readinessNote', $2::text
+       )
+       WHERE id = $3`,
+      [
+        String(input.roomPayload.status ?? "cleaning"),
+        String(
+          input.roomPayload.readinessNote ??
+            "Awaiting housekeeping after guest departure",
+        ),
+        input.roomId,
+      ],
+    );
   });
 }

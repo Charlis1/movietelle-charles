@@ -27,6 +27,6 @@ export async function getStaffProfile(
 export async function upsertStaffProfile(input: {
   userId: string;
   payload: StaffProfilePayload;
-}): Promise<void> {
-  await saveStaffProfile(input);
+}): Promise<StaffProfilePayload> {
+  return saveStaffProfile(input);
 }
