@@ -4,6 +4,7 @@ import { FilterToolbar } from "@/components/admin/filter-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { ReservationCreateDialog } from "@/components/reservations/reservation-create-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -42,6 +43,7 @@ import {
   ExternalLink,
   KeyRound,
   Lock,
+  Plus,
   Search,
 } from "lucide-react";
 import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
@@ -272,6 +274,7 @@ export function ReservationsView({
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [editStayOpen, setEditStayOpen] = useState(false);
+  const [createBookingOpen, setCreateBookingOpen] = useState(false);
 
   useEffect(() => {
     if (!initialReservationId) {
@@ -358,16 +361,30 @@ export function ReservationsView({
         eyebrow="Operations"
         title="Reservations"
         actions={
-          <Link
-            href={deskHref("/admin/check-in")}
-            className={buttonStyles({
-              variant: "outline",
-              size: "sm",
-              className: "text-xs",
-            })}
-          >
-            Check-in queue <ArrowUpRight className="size-3.5" aria-hidden />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdminOrOwner ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setCreateBookingOpen(true)}
+                disabled={!data.rooms.length}
+                className="text-xs"
+              >
+                <Plus className="size-3.5" aria-hidden />
+                New booking
+              </Button>
+            ) : null}
+            <Link
+              href={deskHref("/admin/check-in")}
+              className={buttonStyles({
+                variant: "outline",
+                size: "sm",
+                className: "text-xs",
+              })}
+            >
+              Check-in queue <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
         }
       />
 
@@ -540,7 +557,19 @@ export function ReservationsView({
             }}
             emptyIcon={<CalendarDays className="size-4" aria-hidden />}
             emptyTitle="No reservations yet"
-            emptyDescription="New bookings will appear here once guests complete checkout."
+            emptyDescription="New bookings will appear here once guests complete checkout or staff record a walk-in stay."
+            emptyAction={
+              isAdminOrOwner && data.rooms.length ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setCreateBookingOpen(true)}
+                >
+                  <Plus className="size-3.5" aria-hidden />
+                  New booking
+                </Button>
+              ) : undefined
+            }
             filteredIcon={<Search className="size-4" aria-hidden />}
             filteredTitle="No reservations match"
             filteredDescription="Adjust the filters or search for a different booking reference or guest."
@@ -904,6 +933,15 @@ export function ReservationsView({
                 "Dates, room, and pricing were saved after an availability check.",
             });
           }}
+        />
+      ) : null}
+
+      {createBookingOpen ? (
+        <ReservationCreateDialog
+          open={createBookingOpen}
+          defaultPropertyId={selectedPropertyId}
+          onClose={() => setCreateBookingOpen(false)}
+          onCreated={(reservationId) => setSelectedId(reservationId)}
         />
       ) : null}
 
