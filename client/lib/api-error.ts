@@ -8,6 +8,12 @@ function messageFromStatus(status: number, fallback: string): string {
   if (status === 404) {
     return "The requested item was not found.";
   }
+  if (status === 410) {
+    return "This link has expired.";
+  }
+  if (status === 429) {
+    return "Too many requests. Please wait a moment and try again.";
+  }
   if (status === 409) {
     return fallback;
   }
@@ -46,9 +52,13 @@ export async function readApiErrorMessage(
   fallback: string,
 ): Promise<string> {
   const body = (await response.json().catch(() => null)) as {
-    error?: { message?: string };
+    error?: { message?: string } | string;
+    message?: string;
   } | null;
-  const serverMessage = body?.error?.message?.trim();
+  const serverMessage =
+    typeof body?.error === "string"
+      ? body.error.trim()
+      : (body?.error?.message?.trim() ?? body?.message?.trim());
   if (serverMessage) {
     return serverMessage;
   }

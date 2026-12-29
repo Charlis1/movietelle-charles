@@ -38,6 +38,7 @@ export interface MovietelleApi {
     token: string;
     notes?: string;
     inventoryConfirmed?: boolean;
+    hostReview?: { rating: number; comment?: string };
   }): Promise<{ reservation: Reservation; checkOut: CheckOutRecord }>;
   markReservationUnderReview(
     reservationId: string,
@@ -70,6 +71,7 @@ export interface StaffReservationActionResult {
   registration?: Registration | null;
   checkIn?: CheckInRecord;
   checkOut?: CheckOutRecord;
+  room?: Room;
 }
 
 export interface BookingVerificationError {

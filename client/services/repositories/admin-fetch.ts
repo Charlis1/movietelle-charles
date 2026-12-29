@@ -1,9 +1,11 @@
 import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
+let inFlightToken: Promise<string | null> | null = null;
 
 export function clearAdminAccessTokenCache() {
   cachedToken = null;
+  inFlightToken = null;
 }
 
 export async function getAdminBearerToken(): Promise<string | null> {
@@ -16,39 +18,51 @@ export async function getAdminBearerToken(): Promise<string | null> {
     return cachedToken.token;
   }
 
-  const response = await fetch("/api/admin/access-token", {
-    credentials: "include",
-    cache: "no-store",
-    // A redirect here means "not signed in" (e.g. to the sign-in page); do not
-    // follow it, or the HTML page arrives as a 200 that is not JSON.
-    redirect: "manual",
-  });
-  if (response.status === 503) {
-    return null;
-  }
-  if (!response.ok) {
-    clearAdminAccessTokenCache();
-    return null;
+  if (inFlightToken) {
+    return inFlightToken;
   }
 
-  const body = (await response.json().catch(() => null)) as {
-    token?: string;
-  } | null;
-  if (!body?.token) {
-    return null;
-  }
+  inFlightToken = (async () => {
+    try {
+      const response = await fetch("/api/admin/access-token", {
+        credentials: "include",
+        cache: "no-store",
+        // A redirect here means "not signed in" (e.g. to the sign-in page); do not
+        // follow it, or the HTML page arrives as a 200 that is not JSON.
+        redirect: "manual",
+      });
+      if (response.status === 503) {
+        return null;
+      }
+      if (!response.ok) {
+        cachedToken = null;
+        return null;
+      }
 
-  cachedToken = {
-    token: body.token,
-    expiresAt: now + 4 * 60 * 1000,
-  };
-  return body.token;
+      const body = (await response.json().catch(() => null)) as {
+        token?: string;
+      } | null;
+      if (!body?.token) {
+        return null;
+      }
+
+      cachedToken = {
+        token: body.token,
+        expiresAt: Date.now() + 4 * 60 * 1000,
+      };
+      return body.token;
+    } finally {
+      inFlightToken = null;
+    }
+  })();
+
+  return inFlightToken;
 }
 
 async function fetchWithAuth(
   input: RequestInfo | URL,
   init?: RequestInit,
-): Promise<Response> {
+): Promise<{ response: Response; hadToken: boolean }> {
   const headers = new Headers(init?.headers);
   for (const [key, value] of Object.entries(organizationRequestHeaders())) {
     headers.set(key, value);
@@ -57,20 +71,22 @@ async function fetchWithAuth(
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  return fetch(input, { ...init, headers });
+  const response = await fetch(input, { ...init, headers });
+  return { response, hadToken: Boolean(token) };
 }
 
 export async function adminApiFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
-  const response = await fetchWithAuth(input, init);
+  const { response, hadToken } = await fetchWithAuth(input, init);
   // A cached token can outlive its server-side validity. Drop it and retry
-  // once so a 401 does not wedge every admin request until the cache expires.
-  // A Request object may have a consumed body, so only retry safe inputs.
-  if (response.status === 401 && !(input instanceof Request)) {
+  // once only if we actually sent a token; retrying unauthenticated calls
+  // just doubles 401 traffic.
+  if (response.status === 401 && hadToken && !(input instanceof Request)) {
     clearAdminAccessTokenCache();
-    return fetchWithAuth(input, init);
+    const retry = await fetchWithAuth(input, init);
+    return retry.response;
   }
   return response;
 }

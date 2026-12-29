@@ -5,7 +5,8 @@ export const SIGN_IN_MAX_ATTEMPTS = 3;
 export const SIGN_IN_COOLDOWN_MS = 5 * 60_000;
 const ATTEMPT_WINDOW_MS = 15 * 60_000;
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:3001";
+  process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "") ||
+  "http://localhost:3001";
 
 type AttemptRecord = {
   failures: number;

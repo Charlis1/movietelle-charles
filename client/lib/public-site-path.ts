@@ -12,7 +12,7 @@ export function hostSlugFromPathname(pathname: string): string | null {
 
 export function publicSiteBase(pathname: string): string {
   const slug = hostSlugFromPathname(pathname);
-  return slug ? `/hosts/${slug}` : "";
+  return slug ? `/hosts/${encodeURIComponent(slug)}` : "";
 }
 
 export function isStaffWorkspacePath(pathname: string): boolean {

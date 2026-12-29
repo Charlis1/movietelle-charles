@@ -31,5 +31,5 @@ export async function GET() {
     );
   }
 
-  return Response.json({ token });
+  return Response.json({ token }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -41,11 +41,12 @@ export function hostDeskHref(
 }
 
 export function isHostDeskPathname(pathname: string): boolean {
-  const slug = parseHostSlugFromPathname(pathname);
-  if (!slug) {
+  const match = pathname.match(HOST_SLUG_PATTERN);
+  if (!match?.[1]) {
     return false;
   }
-  const rest = pathname.slice(`/hosts/${slug}`.length);
+  const prefixLength = `/hosts/${match[1]}`.length;
+  const rest = pathname.slice(prefixLength);
   if (!rest || rest === "/") {
     return false;
   }

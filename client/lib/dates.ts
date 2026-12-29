@@ -26,7 +26,13 @@ export function manilaDateOf(value: string): string {
 }
 
 export function addDays(isoDate: string, days: number): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    return "";
+  }
   const date = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
   return toISODate(new Date(date.getTime() + days * DAY_MS));
 }
 

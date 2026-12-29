@@ -2,6 +2,7 @@ import type {
   AppData,
   Guest,
   Payment,
+  PaymentTransaction,
   Property,
   Reservation,
   Room,
@@ -30,7 +31,9 @@ export async function httpUpsertGuest(guest: Guest) {
   }
 }
 
-export async function httpUpsertProperty(property: Property) {
+export async function httpUpsertProperty(
+  property: Property,
+): Promise<Property> {
   const response = await adminApiFetch(
     `${API_BASE}/api/admin/properties/${encodeURIComponent(property.id)}`,
     {
@@ -42,6 +45,10 @@ export async function httpUpsertProperty(property: Property) {
   if (!response.ok) {
     await throwApiError(response, "Unable to save property.");
   }
+  const body = (await response.json().catch(() => null)) as {
+    property?: Property;
+  } | null;
+  return body?.property ?? property;
 }
 
 export async function httpCreateRoomBlock(block: Omit<RoomBlock, "id">) {
@@ -94,10 +101,33 @@ export async function httpUpsertRoom(room: Room) {
   }
 }
 
+export async function httpUpdateStaffRoomReadiness(
+  roomId: string,
+  input: { status: Room["status"]; readinessNote?: string },
+): Promise<Room> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/staff/rooms/${encodeURIComponent(roomId)}/readiness`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to update room readiness.");
+  }
+  const body = (await response.json()) as { room: Room };
+  return body.room;
+}
+
 export async function httpUpdatePayment(
   id: string,
   patch: Partial<Payment>,
-): Promise<{ payment: Payment; reservation?: Reservation }> {
+): Promise<{
+  payment: Payment;
+  reservation?: Reservation;
+  transaction?: PaymentTransaction | null;
+}> {
   const response = await adminApiFetch(
     `${API_BASE}/api/admin/payments/${encodeURIComponent(id)}`,
     {
@@ -112,6 +142,7 @@ export async function httpUpdatePayment(
   return (await response.json()) as {
     payment: Payment;
     reservation?: Reservation;
+    transaction?: PaymentTransaction | null;
   };
 }
 

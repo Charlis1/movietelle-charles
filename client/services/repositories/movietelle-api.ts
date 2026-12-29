@@ -10,7 +10,7 @@ import type {
   Registration,
   Reservation,
 } from "@/types/domain";
-import { readApiErrorMessage, throwApiError } from "@/lib/api-error";
+import { throwApiError } from "@/lib/api-error";
 import { adminApiFetch } from "@/services/repositories/admin-fetch";
 
 const API_BASE =
@@ -19,25 +19,57 @@ const API_BASE =
 
 async function parseBookingError(
   response: Response,
-): Promise<BookingVerificationError> {
+): Promise<BookingVerificationError & { status?: number }> {
   const body = (await response.json().catch(() => null)) as {
-    error?: BookingVerificationError;
+    error?:
+      | { code?: BookingVerificationError["code"]; message?: string }
+      | string;
+    code?: BookingVerificationError["code"];
+    message?: string;
   } | null;
-  if (body?.error?.code && body.error.message?.trim()) {
-    return body.error;
-  }
-  const message = await readApiErrorMessage(
-    response,
-    "Unable to verify this booking link.",
-  );
+
+  const errorObj =
+    body?.error && typeof body.error === "object" ? body.error : undefined;
+  const codeFromBody = errorObj?.code ?? body?.code;
+  const messageFromBody =
+    typeof body?.error === "string"
+      ? body.error.trim()
+      : (errorObj?.message?.trim() ?? body?.message?.trim());
+
+  const fallbackMessage =
+    response.status === 410
+      ? "This check-in link has expired. Ask the property to issue a fresh link."
+      : response.status === 429
+        ? "Too many requests. Please wait a moment and try again."
+        : response.status >= 500
+          ? "The server could not complete this request. Try again shortly."
+          : "Unable to verify this booking link.";
+
+  const resolvedCode: BookingVerificationError["code"] =
+    codeFromBody === "not_found" ||
+    codeFromBody === "expired" ||
+    codeFromBody === "invalid"
+      ? codeFromBody
+      : response.status === 410
+        ? "expired"
+        : response.status === 404
+          ? "invalid"
+          : "not_found";
+
   return {
-    code: response.status === 404 ? "invalid" : "not_found",
-    message,
+    code: resolvedCode,
+    message: messageFromBody || fallbackMessage,
+    status: response.status,
   };
 }
 
-function throwBookingError(error: BookingVerificationError): never {
-  throw Object.assign(new Error(error.message), { code: error.code });
+function throwBookingError(
+  error: BookingVerificationError & { status?: number },
+): never {
+  throw Object.assign(new Error(error.message), {
+    code: error.code,
+    status: error.status,
+  });
 }
 
 async function postStaffReservationAction(

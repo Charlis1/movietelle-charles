@@ -1,7 +1,9 @@
 import type { AppData } from "@/types/domain";
 import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  "http://localhost:3001";
 
 export type TenantProfile = {
   organization: {

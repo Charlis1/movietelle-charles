@@ -17,9 +17,12 @@ export function uniqueSlug(
   if (!used.has(normalized)) {
     return normalized;
   }
-  const tail = suffix ?? crypto.randomUUID().slice(0, 8);
-  const candidate = `${normalized}-${tail}`;
-  return used.has(candidate)
-    ? uniqueSlug(normalized, used, tail.slice(0, 4))
-    : candidate;
+  const firstTail = suffix ?? crypto.randomUUID().slice(0, 8);
+  let candidate = `${normalized}-${firstTail}`;
+  let attempts = 0;
+  while (used.has(candidate) && attempts < 10) {
+    attempts += 1;
+    candidate = `${normalized}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return candidate;
 }

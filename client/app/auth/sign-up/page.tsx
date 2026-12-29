@@ -8,13 +8,18 @@ import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { friendlyAuthMessage, isValidEmail } from "@/lib/email";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
-import { saveStaffProfile } from "@/controllers/staff-profile-controller";
+import {
+  clearAdminSessionCache,
+  saveStaffProfile,
+} from "@/controllers/staff-profile-controller";
 
 function StaffSignUpForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -71,6 +76,8 @@ function StaffSignUpForm() {
         );
         return;
       }
+      clearAdminSessionCache();
+      queryClient.clear();
       try {
         await saveStaffProfile({
           firstName: trimmedFirst,
@@ -171,7 +178,11 @@ function StaffSignUpForm() {
       <p className="mt-6 text-center text-sm text-muted">
         Already registered?{" "}
         <Link
-          href="/auth/sign-in"
+          href={
+            searchParams.get("redirectTo")
+              ? `/auth/sign-in?redirectTo=${encodeURIComponent(searchParams.get("redirectTo")!)}`
+              : "/auth/sign-in"
+          }
           className="font-medium text-ink underline-offset-2 hover:underline"
         >
           Sign in

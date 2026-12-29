@@ -250,6 +250,22 @@ function StaffSignInForm() {
   );
 }
 
+function SignUpLink() {
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get("redirectTo");
+  const href = redirectTo
+    ? `/auth/sign-up?redirectTo=${encodeURIComponent(redirectTo)}`
+    : "/auth/sign-up";
+  return (
+    <Link
+      href={href}
+      className="font-medium text-ink underline-offset-2 hover:underline"
+    >
+      Create one
+    </Link>
+  );
+}
+
 export default function StaffSignInPage() {
   return (
     <section className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-12">
@@ -273,12 +289,18 @@ export default function StaffSignInPage() {
 
       <p className="mt-6 text-center text-sm text-muted">
         No account yet?{" "}
-        <Link
-          href="/auth/sign-up"
-          className="font-medium text-ink underline-offset-2 hover:underline"
+        <Suspense
+          fallback={
+            <Link
+              href="/auth/sign-up"
+              className="font-medium text-ink underline-offset-2 hover:underline"
+            >
+              Create one
+            </Link>
+          }
         >
-          Create one
-        </Link>
+          <SignUpLink />
+        </Suspense>
       </p>
     </section>
   );
