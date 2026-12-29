@@ -33,7 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
@@ -45,7 +45,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 
 const idTypes = [
@@ -74,26 +74,61 @@ function WizardSkeleton() {
   );
 }
 
-function InvalidLink() {
+function ContextLoadError({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const errorCode =
+    error && typeof error === "object" && "code" in error
+      ? (error as { code?: string }).code
+      : undefined;
+  const isExpired = errorCode === "expired";
+  const isTransient =
+    Boolean(error) &&
+    errorCode !== "not_found" &&
+    errorCode !== "expired" &&
+    errorCode !== "invalid";
+
   return (
     <div className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
         <CircleAlert className="size-6" aria-hidden />
       </span>
       <h1 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-ink">
-        This check-in link is not valid
+        {isTransient
+          ? "Could not load your registration"
+          : isExpired
+            ? "This check-in link has expired"
+            : "This check-in link is not valid"}
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted">
-        The link may have expired or been replaced. Ask the property to issue a
-        fresh booking link, or look up your reservation with your reference and
-        email.
+        {isTransient
+          ? userFacingError(
+              error,
+              "Please check your connection and try again.",
+            )
+          : isExpired
+            ? "This booking link is no longer active. Contact the property if you need help with your stay."
+            : "The link may have expired or been replaced. Ask the property to issue a fresh booking link, or look up your reservation with your reference and email."}
       </p>
-      <Link
-        href="/check-in"
-        className={buttonStyles({ variant: "primary", className: "mt-6" })}
-      >
-        Look up my booking
-      </Link>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        {isTransient ? (
+          <Button variant="primary" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+        <Link
+          href="/check-in"
+          className={buttonStyles({
+            variant: isTransient ? "secondary" : "primary",
+          })}
+        >
+          Look up my booking
+        </Link>
+      </div>
     </div>
   );
 }
@@ -128,6 +163,7 @@ function ReviewRow({
 
 export function RegistrationWizard({ token }: { token: string }) {
   const { data, submitGuestRegistration } = useAppData();
+  const queryClient = useQueryClient();
   const normalizedToken = token.trim().toLowerCase();
   const contextQuery = useQuery({
     queryKey: ["check-in-context", normalizedToken],
@@ -146,7 +182,8 @@ export function RegistrationWizard({ token }: { token: string }) {
 
   const form = useForm<RegistrationFormValues>({
     resolver: zodResolver(registrationSchema),
-    mode: "onChange",
+    mode: "onBlur",
+    reValidateMode: "onChange",
     defaultValues: emptyRegistrationValues(),
   });
   const {
@@ -168,7 +205,16 @@ export function RegistrationWizard({ token }: { token: string }) {
   const [initialized, setInitialized] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [idFile, setIdFile] = useState<File | null>(null);
+  const [reattachIdNotice, setReattachIdNotice] = useState(false);
+  const latestDraftRef = useRef<{
+    values: typeof values;
+    step: number;
+  }>({ values, step });
   const { toast } = useToast();
+
+  useEffect(() => {
+    latestDraftRef.current = { values, step };
+  }, [values, step]);
 
   useEffect(() => {
     if (!reservation || !guest) {
@@ -180,6 +226,7 @@ export function RegistrationWizard({ token }: { token: string }) {
         reservation,
         registration: existingRegistration,
       });
+      let needsReattach = false;
       try {
         const raw = window.localStorage.getItem(draftKey(normalizedToken));
         if (raw) {
@@ -208,10 +255,20 @@ export function RegistrationWizard({ token }: { token: string }) {
             agreements: { ...initial.agreements, ...draft.agreements },
           };
           if (typeof parsed.step === "number") {
-            setStep(Math.min(Math.max(parsed.step, 0), stepMeta.length - 1));
+            const clampedStep = Math.min(
+              Math.max(parsed.step, 0),
+              stepMeta.length - 1,
+            );
+            if (clampedStep > 2 && !initial.identification.documentName) {
+              setStep(2);
+              needsReattach = true;
+            } else {
+              setStep(clampedStep);
+            }
           }
         }
       } catch {}
+      setReattachIdNotice(needsReattach);
       reset(initial);
       setInitialized(true);
     }, 0);
@@ -222,29 +279,41 @@ export function RegistrationWizard({ token }: { token: string }) {
     if (!initialized || submitted) {
       return;
     }
-    const saveDraft = () => {
+    const timer = window.setTimeout(() => {
       try {
         window.localStorage.setItem(
           draftKey(normalizedToken),
           JSON.stringify({ values, step }),
         );
       } catch {}
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [values, step, initialized, submitted, normalizedToken]);
+
+  useEffect(() => {
+    if (!initialized || submitted) {
+      return;
+    }
+    const flushDraft = () => {
+      try {
+        window.localStorage.setItem(
+          draftKey(normalizedToken),
+          JSON.stringify(latestDraftRef.current),
+        );
+      } catch {}
     };
-    const timer = window.setTimeout(saveDraft, 350);
-    const flushDraft = () => saveDraft();
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
-        saveDraft();
+        flushDraft();
       }
     };
     window.addEventListener("pagehide", flushDraft);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener("pagehide", flushDraft);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [values, step, initialized, submitted, normalizedToken]);
+  }, [initialized, submitted, normalizedToken]);
 
   const goNext = useCallback(async () => {
     const fieldsToValidate = stepFields[step];
@@ -268,44 +337,63 @@ export function RegistrationWizard({ token }: { token: string }) {
     setStep(0);
   }, [normalizedToken, guest, reservation, reset]);
 
-  const submitRegistration = handleSubmit(async (formValues) => {
-    if (!reservation) {
-      return;
-    }
-    try {
-      const identification = { ...formValues.identification };
-      let documentKey =
-        existingRegistration?.identification.documentKey ?? null;
-      if (idFile) {
-        const uploaded = await uploadGuestIdDocument(normalizedToken, idFile);
-        identification.documentName = uploaded.documentName;
-        documentKey = uploaded.key;
+  const submitRegistration = handleSubmit(
+    async (formValues) => {
+      if (!reservation) {
+        return;
       }
-      await submitGuestRegistration(
-        toRegistration({
-          values: {
-            ...formValues,
-            identification,
-          },
-          reservation,
-          token: normalizedToken,
-          existingId: existingRegistration?.id,
-          documentKey,
-        }),
-      );
       try {
-        window.localStorage.removeItem(draftKey(normalizedToken));
-      } catch {}
-      setSubmitted(true);
-    } catch (error) {
-      toast.error("Could not submit registration", {
-        description: userFacingError(
-          error,
-          "Check your details and try again.",
-        ),
+        const identification = { ...formValues.identification };
+        let documentKey =
+          existingRegistration?.identification.documentKey ?? null;
+        if (idFile) {
+          const uploaded = await uploadGuestIdDocument(normalizedToken, idFile);
+          identification.documentName = uploaded.documentName;
+          documentKey = uploaded.key;
+        }
+        await submitGuestRegistration(
+          toRegistration({
+            values: {
+              ...formValues,
+              identification,
+            },
+            reservation,
+            token: normalizedToken,
+            existingId: existingRegistration?.id,
+            documentKey,
+          }),
+        );
+        try {
+          window.localStorage.removeItem(draftKey(normalizedToken));
+        } catch {}
+        await queryClient.invalidateQueries({
+          queryKey: ["check-in-context", normalizedToken],
+        });
+        setSubmitted(true);
+      } catch (error) {
+        toast.error("Could not submit registration", {
+          description: userFacingError(
+            error,
+            "Check your details and try again.",
+          ),
+        });
+      }
+    },
+    (formErrors) => {
+      if (formErrors.primaryGuest) {
+        setStep(0);
+      } else if (formErrors.occupants) {
+        setStep(1);
+      } else if (formErrors.identification) {
+        setStep(2);
+      } else if (formErrors.agreements) {
+        setStep(3);
+      }
+      toast.error("Please complete all required fields", {
+        description: "Review the highlighted fields before submitting.",
       });
-    }
-  });
+    },
+  );
 
   const onPrimaryAction = useCallback(
     (event?: React.SyntheticEvent) => {
@@ -323,7 +411,12 @@ export function RegistrationWizard({ token }: { token: string }) {
     return <WizardSkeleton />;
   }
   if (contextQuery.isError || !reservation || !guest || !property || !room) {
-    return <InvalidLink />;
+    return (
+      <ContextLoadError
+        error={contextQuery.error}
+        onRetry={() => void contextQuery.refetch()}
+      />
+    );
   }
 
   const alreadySubmitted = ["submitted", "under_review", "approved"].includes(
@@ -331,11 +424,15 @@ export function RegistrationWizard({ token }: { token: string }) {
   );
 
   if (submitted || alreadySubmitted) {
+    const displayedReservation =
+      submitted && !alreadySubmitted
+        ? { ...reservation, registrationStatus: "submitted" as const }
+        : reservation;
     return (
       <GuestContainer padding={false} className="py-10 sm:py-14">
         <SubmissionConfirmation
           data={data}
-          reservation={reservation}
+          reservation={displayedReservation}
           property={property}
           room={room}
           guestName={guest.fullName}
@@ -619,6 +716,13 @@ export function RegistrationWizard({ token }: { token: string }) {
 
             {step === 2 ? (
               <div className="space-y-5">
+                {reattachIdNotice ? (
+                  <Alert tone="warning">
+                    Your draft was restored, but for privacy your ID file is not
+                    saved in browser storage. Please re-attach your ID before
+                    submitting.
+                  </Alert>
+                ) : null}
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field
                     label="Type of ID"
@@ -648,7 +752,6 @@ export function RegistrationWizard({ token }: { token: string }) {
                   >
                     <Input
                       id="id-number"
-                      inputMode="numeric"
                       placeholder="Enter ID number"
                       invalid={Boolean(errors.identification?.number)}
                       {...register("identification.number")}
@@ -664,6 +767,9 @@ export function RegistrationWizard({ token }: { token: string }) {
                     value={identification.documentName}
                     onChange={(file) => {
                       setIdFile(file);
+                      if (file) {
+                        setReattachIdNotice(false);
+                      }
                       setValue(
                         "identification.documentName",
                         file?.name ?? "",

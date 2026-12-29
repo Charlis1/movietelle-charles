@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/dates";
 import { userFacingError } from "@/lib/api-error";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchCheckInContext } from "@/controllers/guest-controller";
 import {
   CircleAlert,
@@ -42,6 +42,7 @@ type CheckoutValues = z.infer<typeof checkoutSchema>;
 
 export function CheckOutFlow({ token }: { token: string }) {
   const { submitGuestCheckout } = useAppData();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const normalizedToken = token.trim().toLowerCase();
   const contextQuery = useQuery({
@@ -66,6 +67,9 @@ export function CheckOutFlow({ token }: { token: string }) {
     defaultValues: { belongings: false, inventory: false, notes: "" },
   });
   const [done, setDone] = useState(false);
+  const [recordedCheckedOutAt, setRecordedCheckedOutAt] = useState<
+    string | null
+  >(null);
   const [hostRating, setHostRating] = useState(0);
   const [hostReviewComment, setHostReviewComment] = useState("");
 
@@ -85,6 +89,10 @@ export function CheckOutFlow({ token }: { token: string }) {
                 comment: hostReviewComment.slice(0, 500),
               }
             : undefined,
+      });
+      setRecordedCheckedOutAt(new Date().toISOString());
+      await queryClient.invalidateQueries({
+        queryKey: ["check-in-context", normalizedToken],
       });
       toast.success("Check-out confirmed", {
         description:
@@ -122,34 +130,70 @@ export function CheckOutFlow({ token }: { token: string }) {
   }
 
   if (contextQuery.isError || !reservation || !guest || !property || !room) {
+    const errorCode =
+      contextQuery.error &&
+      typeof contextQuery.error === "object" &&
+      "code" in contextQuery.error
+        ? (contextQuery.error as { code?: string }).code
+        : undefined;
+    const isExpired = errorCode === "expired";
+    const isTransient =
+      contextQuery.isError &&
+      errorCode !== "not_found" &&
+      errorCode !== "expired" &&
+      errorCode !== "invalid";
+
     return (
       <div className="mx-auto flex min-h-[60vh] w-full max-w-lg flex-col items-center justify-center px-5 text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
           <CircleAlert className="size-6" aria-hidden />
         </span>
         <h1 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-ink">
-          We couldn&apos;t find that check-out link
+          {isTransient
+            ? "Could not load your check-out details"
+            : isExpired
+              ? "This check-out link has expired"
+              : "We couldn't find that check-out link"}
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted">
-          Use the link in your booking confirmation or look up your reservation
-          with your reference and email.
+          {isTransient
+            ? userFacingError(
+                contextQuery.error,
+                "Please check your connection and try again.",
+              )
+            : isExpired
+              ? "This booking link is no longer active. Contact the property if you need assistance."
+              : "Use the link in your booking confirmation or look up your reservation with your reference and email."}
         </p>
-        <Link
-          href="/check-out"
-          className={buttonStyles({
-            variant: "primary",
-            size: "sm",
-            className: "mt-6 text-xs",
-          })}
-        >
-          Look up my booking
-        </Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {isTransient ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => void contextQuery.refetch()}
+            >
+              Try again
+            </Button>
+          ) : null}
+          <Link
+            href="/check-out"
+            className={buttonStyles({
+              variant: isTransient ? "secondary" : "primary",
+              size: "sm",
+              className: "text-xs",
+            })}
+          >
+            Look up my booking
+          </Link>
+        </div>
       </div>
     );
   }
 
   const checkedOut = done || reservation.operationalStatus === "checked_out";
   const canCheckOut = reservation.operationalStatus === "checked_in";
+  const displayedCheckedOutAt =
+    reservation.checkedOutAt ?? recordedCheckedOutAt;
 
   if (checkedOut) {
     return (
@@ -170,10 +214,10 @@ export function CheckOutFlow({ token }: { token: string }) {
               will verify the unit and a staff member will confirm final
               inventory.
             </p>
-            {reservation.checkedOutAt ? (
+            {displayedCheckedOutAt ? (
               <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
                 <Clock3 className="size-3.5" aria-hidden />
-                Recorded {formatDateTime(reservation.checkedOutAt)}
+                Recorded {formatDateTime(displayedCheckedOutAt)}
               </p>
             ) : null}
             <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -184,10 +228,14 @@ export function CheckOutFlow({ token }: { token: string }) {
                 Back to guest portal
               </Link>
               <Link
-                href="/dashboard"
-                className={buttonStyles({ size: "sm", className: "text-xs" })}
+                href="/explore"
+                className={buttonStyles({
+                  variant: "secondary",
+                  size: "sm",
+                  className: "text-xs",
+                })}
               >
-                Staff workspace
+                Explore stays
               </Link>
             </div>
           </div>
@@ -197,8 +245,8 @@ export function CheckOutFlow({ token }: { token: string }) {
               aria-hidden
             />
             <p>
-              Manual access details remain visible for your records. In a live
-              deployment, access would be revoked at check-out by the server.
+              Room access instructions have been revoked for this completed
+              stay. Contact the property if you left anything behind.
             </p>
           </div>
         </Card>
@@ -305,16 +353,19 @@ export function CheckOutFlow({ token }: { token: string }) {
                 htmlFor="checkout-host-review"
                 hint={
                   hostRating >= 1
-                    ? "Shown publicly on the host's storefront."
+                    ? `Shown publicly on the host's storefront (${hostReviewComment.length}/500).`
                     : "Select a rating above to leave a public review."
                 }
               >
                 <Textarea
                   id="checkout-host-review"
                   placeholder="Share a short note about your host."
+                  maxLength={500}
                   disabled={hostRating < 1}
                   value={hostReviewComment}
-                  onChange={(event) => setHostReviewComment(event.target.value)}
+                  onChange={(event) =>
+                    setHostReviewComment(event.target.value.slice(0, 500))
+                  }
                 />
               </Field>
               <div className="flex items-start gap-2.5 rounded-control border border-primary/15 bg-primary/5 p-4">

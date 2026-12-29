@@ -9,28 +9,68 @@ export const primaryGuestSchema = z.object({
   fullName: z
     .string()
     .trim()
-    .min(2, "Enter your full name exactly as it appears on your ID."),
-  email: z.string().trim().email("Enter a valid email address."),
-  phone: z.string().trim().min(7, "Enter a phone number we can reach you on."),
-  address: z.string().trim().min(4, "Enter your complete home address."),
-  city: z.string().trim().min(2, "Enter your city."),
-  country: z.string().trim().min(2, "Enter your country."),
+    .min(2, "Enter your full name exactly as it appears on your ID.")
+    .max(120, "Keep your full name under 120 characters."),
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address.")
+    .max(160, "Keep your email under 160 characters."),
+  phone: z
+    .string()
+    .trim()
+    .min(7, "Enter a phone number we can reach you on.")
+    .max(40, "Keep your phone number under 40 characters."),
+  address: z
+    .string()
+    .trim()
+    .min(4, "Enter your complete home address.")
+    .max(300, "Keep your address under 300 characters."),
+  city: z
+    .string()
+    .trim()
+    .min(2, "Enter your city.")
+    .max(100, "Keep your city under 100 characters."),
+  country: z
+    .string()
+    .trim()
+    .min(2, "Enter your country.")
+    .max(100, "Keep your country under 100 characters."),
   emergencyContact: z
     .string()
     .trim()
-    .min(7, "Enter a number we can call in an emergency."),
+    .min(7, "Enter a number we can call in an emergency.")
+    .max(40, "Keep the emergency contact under 40 characters."),
 });
 
 export const occupantSchema = z.object({
   id: z.string(),
-  fullName: z.string().trim().min(2, "Enter the occupant's full name."),
-  relationship: z.string().trim().min(2, "Enter their relationship to you."),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Enter the occupant's full name.")
+    .max(120, "Keep the occupant's name under 120 characters."),
+  relationship: z
+    .string()
+    .trim()
+    .min(2, "Enter their relationship to you.")
+    .max(60, "Keep the relationship under 60 characters."),
 });
 
 export const identificationSchema = z.object({
-  type: z.string().min(1, "Select the type of ID you are submitting."),
-  number: z.string().trim().min(4, "Enter the ID number."),
-  documentName: z.string().min(1, "Upload a clear photo or scan of your ID."),
+  type: z
+    .string()
+    .min(1, "Select the type of ID you are submitting.")
+    .max(60, "Keep the ID type under 60 characters."),
+  number: z
+    .string()
+    .trim()
+    .min(4, "Enter the ID number.")
+    .max(60, "Keep the ID number under 60 characters."),
+  documentName: z
+    .string()
+    .min(1, "Upload a clear photo or scan of your ID.")
+    .max(255, "File name must be under 255 characters."),
   notes: z.string().max(300, "Keep notes under 300 characters."),
 });
 
@@ -47,7 +87,9 @@ export const agreementsSchema = z.object({
 
 export const registrationSchema = z.object({
   primaryGuest: primaryGuestSchema,
-  occupants: z.array(occupantSchema),
+  occupants: z
+    .array(occupantSchema)
+    .max(20, "You can list up to 20 additional occupants."),
   identification: identificationSchema,
   agreements: agreementsSchema,
 });

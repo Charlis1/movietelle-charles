@@ -27,6 +27,53 @@ export function SubmissionConfirmation({
   guestName: string;
   email: string;
 }) {
+  const firstName = guestName.trim().split(/\s+/)[0] || "Guest";
+  const isCheckedOut = reservation.operationalStatus === "checked_out";
+  const isCheckedIn = reservation.operationalStatus === "checked_in";
+  const isReadyForArrival =
+    reservation.operationalStatus === "ready_for_arrival";
+
+  const statusCopy = isCheckedOut
+    ? {
+        badge: "Stay completed",
+        headline: `Thanks for staying with us, ${firstName}.`,
+        description: `Your stay at ${property.name} has been checked out and recorded.`,
+        banner: null,
+      }
+    : isCheckedIn
+      ? {
+          badge: "Checked in",
+          headline: `Welcome to ${property.name}, ${firstName}.`,
+          description:
+            "Your arrival has been confirmed by staff. Your stay details and access information are listed below.",
+          banner: {
+            tone: "success" as const,
+            strong: "Your arrival is confirmed.",
+            body: "When you are ready to depart, use the self check-out link below.",
+          },
+        }
+      : isReadyForArrival
+        ? {
+            badge: "Approved for arrival",
+            headline: `You're ready for arrival, ${firstName}.`,
+            description: `Your identity for ${property.name} has been reviewed. Check the access status panel below for your room instructions.`,
+            banner: {
+              tone: "info" as const,
+              strong: "Arrival check-in is confirmed on site.",
+              body: "Registration is complete. Staff will mark your stay as checked in when you arrive.",
+            },
+          }
+        : {
+            badge: "Registration submitted",
+            headline: `You're all set, ${firstName}.`,
+            description: `We received your registration for ${property.name}. A staff member will review your ID and release your room access once every condition is satisfied.`,
+            banner: {
+              tone: "info" as const,
+              strong: "You are not checked in yet.",
+              body: "Registration and check-in are separate events. Arrival is confirmed by staff, never by this form alone.",
+            },
+          };
+
   const steps = [
     { label: "Registration submitted", done: true },
     {
@@ -35,9 +82,7 @@ export function SubmissionConfirmation({
     },
     {
       label: "Arrival confirmed",
-      done: ["checked_in", "checked_out"].includes(
-        reservation.operationalStatus,
-      ),
+      done: isCheckedIn || isCheckedOut,
     },
   ];
 
@@ -49,29 +94,41 @@ export function SubmissionConfirmation({
             <CircleCheck className="size-7" aria-hidden />
           </span>
           <Badge tone="success" className="mt-5">
-            Registration submitted
+            {statusCopy.badge}
           </Badge>
           <h1 className="mt-4 text-balance text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
-            You&apos;re all set, {guestName.split(" ")[0]}.
+            {statusCopy.headline}
           </h1>
           <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
-            We received your registration for {property.name}. A staff member
-            will review your ID and release your room access once every
-            condition is satisfied.
+            {statusCopy.description}
           </p>
-          <div className="mt-4 flex items-start gap-2 rounded-control border border-primary/15 bg-primary/5 px-4 py-3 text-left text-xs leading-5 text-ink">
-            <Clock3
-              className="mt-0.5 size-4 shrink-0 text-primary"
-              aria-hidden
-            />
-            <p>
-              <strong className="font-semibold">
-                You are not checked in yet.
-              </strong>{" "}
-              Registration and check-in are separate events. Arrival is
-              confirmed by staff, never by this form alone.
-            </p>
-          </div>
+          {statusCopy.banner ? (
+            <div
+              className={`mt-4 flex items-start gap-2 rounded-control border px-4 py-3 text-left text-xs leading-5 text-ink ${
+                statusCopy.banner.tone === "success"
+                  ? "border-success/25 bg-success/8"
+                  : "border-primary/15 bg-primary/5"
+              }`}
+            >
+              {statusCopy.banner.tone === "success" ? (
+                <CircleCheck
+                  className="mt-0.5 size-4 shrink-0 text-success"
+                  aria-hidden
+                />
+              ) : (
+                <Clock3
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  aria-hidden
+                />
+              )}
+              <p>
+                <strong className="font-semibold">
+                  {statusCopy.banner.strong}
+                </strong>{" "}
+                {statusCopy.banner.body}
+              </p>
+            </div>
+          ) : null}
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Link
               href="/check-in"
@@ -81,9 +138,13 @@ export function SubmissionConfirmation({
             </Link>
             <Link
               href={`/check-out/${reservation.token}`}
-              className={buttonStyles({ size: "sm", className: "text-xs" })}
+              className={buttonStyles({
+                variant: isCheckedIn ? "primary" : "secondary",
+                size: "sm",
+                className: "text-xs",
+              })}
             >
-              View check-out details
+              {isCheckedIn ? "Go to self check-out" : "View check-out details"}
             </Link>
           </div>
         </div>
@@ -127,8 +188,8 @@ export function SubmissionConfirmation({
               ))}
             </ol>
             <p className="mt-4 flex items-center gap-2 text-[11px] text-muted">
-              <Mail className="size-3.5" aria-hidden />A confirmation would be
-              sent to {email} in a live deployment.
+              <Mail className="size-3.5" aria-hidden />
+              Bookmark this link for live arrival and access updates ({email}).
             </p>
           </div>
         </div>

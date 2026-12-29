@@ -12,8 +12,11 @@ import { z } from "zod";
 import { verifyGuestBooking } from "@/controllers/guest-controller";
 
 const lookupSchema = z.object({
-  reference: z.string().min(4, "Enter the booking reference from your email."),
-  email: z.string().email("Enter the email used for this booking."),
+  reference: z
+    .string()
+    .trim()
+    .min(4, "Enter the booking reference from your email."),
+  email: z.string().trim().email("Enter the email used for this booking."),
 });
 
 type LookupValues = z.infer<typeof lookupSchema>;
