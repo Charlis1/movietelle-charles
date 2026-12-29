@@ -11,6 +11,7 @@ import {
   releasePublicHold,
 } from "../booking/checkout-service.js";
 import { errorMessage } from "../http-error.js";
+import { clientIpKey } from "../middleware/public-rate-limit.js";
 import {
   buildMarketplaceCatalog,
   buildPublicCatalog,
@@ -95,9 +96,14 @@ publicBookingRouter.post(
           .status(404)
           .json(errorMessage("This room type is not part of this host."));
       }
-      const result = await beginPublicBooking(parsed.value, organizationId);
+      const result = await beginPublicBooking(
+        parsed.value,
+        organizationId,
+        clientIpKey(req),
+      );
       if (!result.ok) {
-        return res.status(409).json(errorMessage(result.message));
+        const status = "reason" in result ? 429 : 409;
+        return res.status(status).json(errorMessage(result.message));
       }
       return res.status(201).json({
         attempt: result.attempt,

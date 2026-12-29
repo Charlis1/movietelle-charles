@@ -68,6 +68,38 @@ export async function roomPassesInventorySoftChecks(
   return (blockResult.rowCount ?? 0) === 0;
 }
 
+export type HoldHolder = { emailHash: string; ipHash: string };
+
+/**
+ * Counts a visitor's unexpired holds. Takes a transaction lock per email and
+ * IP first (always in that order), so parallel requests can't all read the
+ * same count and slip past the cap.
+ */
+export async function countActiveHoldsForHolder(
+  client: PoolClient,
+  holder: HoldHolder,
+): Promise<{ byEmail: number; byIp: number }> {
+  for (const key of [`email:${holder.emailHash}`, `ip:${holder.ipHash}`]) {
+    await client.query(
+      `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
+      [`booking-hold:${key}`],
+    );
+  }
+  const result = await client.query<{ by_email: number; by_ip: number }>(
+    `SELECT
+       count(*) FILTER (WHERE holder_email_hash = $1)::int AS by_email,
+       count(*) FILTER (WHERE holder_ip_hash = $2)::int AS by_ip
+     FROM room_stay_locks
+     WHERE status = 'active'
+       AND lock_kind = 'hold'
+       AND expires_at > now()
+       AND (holder_email_hash = $1 OR holder_ip_hash = $2)`,
+    [holder.emailHash, holder.ipHash],
+  );
+  const row = result.rows[0];
+  return { byEmail: row?.by_email ?? 0, byIp: row?.by_ip ?? 0 };
+}
+
 export async function tryInsertActiveHoldLock(
   client: PoolClient,
   input: {
@@ -76,14 +108,16 @@ export async function tryInsertActiveHoldLock(
     checkOut: string;
     holdId: string;
     expiresAt: string;
+    holder: HoldHolder;
   },
 ): Promise<boolean> {
   const lockId = bookingId("rsl");
   try {
     await client.query(
       `INSERT INTO room_stay_locks (
-         id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
-       ) VALUES ($1, $2, $3::date, $4::date, 'hold', $5, 'active', $6::timestamptz)`,
+         id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at,
+         holder_email_hash, holder_ip_hash
+       ) VALUES ($1, $2, $3::date, $4::date, 'hold', $5, 'active', $6::timestamptz, $7, $8)`,
       [
         lockId,
         input.roomId,
@@ -91,6 +125,8 @@ export async function tryInsertActiveHoldLock(
         input.checkOut,
         input.holdId,
         input.expiresAt,
+        input.holder.emailHash,
+        input.holder.ipHash,
       ],
     );
     return true;

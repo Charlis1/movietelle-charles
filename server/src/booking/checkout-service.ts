@@ -29,6 +29,7 @@ import {
 } from "../repositories/booking-checkout.js";
 import {
   convertHoldLockToReservation,
+  countActiveHoldsForHolder,
   expireActiveHoldLock,
   expireStaleHoldLocks,
   releaseActiveHoldLock,
@@ -36,6 +37,7 @@ import {
   tryInsertActiveHoldLock,
 } from "../repositories/booking-room-locks.js";
 import { runInTransaction } from "../repositories/shared-transaction.js";
+import { holdHolder, holdLimitReached } from "./hold-limits.js";
 import { processSimulatedPayment, type PaymentResult } from "./payment.js";
 import { calculateStayPricing, toPricingSnapshot } from "./pricing.js";
 import {
@@ -159,6 +161,7 @@ async function claimAttemptForProcessing(
 export async function beginPublicBooking(
   input: BeginBookingInput,
   organizationId: string,
+  clientIpKey: string,
 ) {
   const data = await buildAppSnapshot(organizationId);
   const settings = asRecord(data.settings);
@@ -276,7 +279,12 @@ export async function beginPublicBooking(
     updatedAt: startedAt,
   };
 
+  const holder = holdHolder(input.guest.email, clientIpKey);
   const acquired = await runInTransaction(async (client) => {
+    const activeHolds = await countActiveHoldsForHolder(client, holder);
+    if (holdLimitReached(activeHolds)) {
+      return "hold_limit" as const;
+    }
     await expireStaleHoldLocks(client);
     for (const candidate of candidateRooms) {
       await lockRoomForUpdate(client, candidate.id);
@@ -306,6 +314,7 @@ export async function beginPublicBooking(
         checkOut: input.checkOut,
         holdId,
         expiresAt,
+        holder,
       });
       if (!lockInserted) {
         continue;
@@ -329,6 +338,13 @@ export async function beginPublicBooking(
     return null;
   });
 
+  if (acquired === "hold_limit") {
+    return {
+      ok: false as const,
+      reason: "hold_limit" as const,
+      message: `You already have the most rooms you can hold at once. Finish or cancel a checkout, or try again in ${holdMinutes} minutes.`,
+    };
+  }
   if (!acquired) {
     return {
       ok: false as const,
