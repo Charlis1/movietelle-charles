@@ -40,7 +40,14 @@ export function StaySummary({
       </h2>
       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
         <MapPin className="size-3.5" aria-hidden />
-        {property.address}, {property.city}, {property.province}
+        {[property.address, property.city, property.province]
+          .filter(Boolean)
+          .filter(
+            (part, idx, arr) =>
+              idx === 0 ||
+              !arr[0].toLowerCase().includes(part.trim().toLowerCase()),
+          )
+          .join(", ")}
       </p>
 
       <div className="mt-5 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
