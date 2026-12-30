@@ -102,14 +102,24 @@ export async function insertRoomBlockInOrganization(input: {
          UNION ALL
          SELECT 1 FROM reservations WHERE room_id = $2
            AND operational_status NOT IN ('cancelled', 'expired')
-           AND (check_in AT TIME ZONE 'Asia/Manila')::date < $4::date
-           AND (check_out AT TIME ZONE 'Asia/Manila')::date > $3::date
+           AND check_in < ($4::date::timestamp AT TIME ZONE 'Asia/Manila')
+           AND check_out > ($3::date::timestamp AT TIME ZONE 'Asia/Manila')
          UNION ALL
          SELECT 1 FROM booking_holds WHERE payload->>'roomId' = $2
            AND payload->>'status' = 'active'
            AND (payload->>'expiresAt')::timestamptz > now()
-           AND left(payload->>'checkIn', 10)::date < $4::date
-           AND left(payload->>'checkOut', 10)::date > $3::date
+           AND (
+             (CASE
+               WHEN position('T' in payload->>'checkIn') > 0 THEN payload->>'checkIn'
+               ELSE (payload->>'checkIn') || 'T00:00'
+             END)::timestamp AT TIME ZONE 'Asia/Manila'
+           ) < ($4::date::timestamp AT TIME ZONE 'Asia/Manila')
+           AND (
+             (CASE
+               WHEN position('T' in payload->>'checkOut') > 0 THEN payload->>'checkOut'
+               ELSE (payload->>'checkOut') || 'T00:00'
+             END)::timestamp AT TIME ZONE 'Asia/Manila'
+           ) > ($3::date::timestamp AT TIME ZONE 'Asia/Manila')
        )`,
       [id, input.roomId, input.from, input.to, input.reason],
     );

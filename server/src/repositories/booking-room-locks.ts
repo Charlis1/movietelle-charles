@@ -105,15 +105,15 @@ export async function roomPassesInventorySoftChecks(
     `SELECT 1
      FROM room_blocks
      WHERE room_id = $1
-       AND starts_on < left($3::text, 10)::date
-       AND ends_on > left($2::text, 10)::date
+       AND (starts_on::timestamp AT TIME ZONE 'Asia/Manila') < $3::timestamptz
+       AND (ends_on::timestamp AT TIME ZONE 'Asia/Manila') > $2::timestamptz
      LIMIT 1`,
-    [roomId, checkIn, checkOut],
+    [roomId, asDbTimestamp(checkIn), asDbTimestamp(checkOut)],
   );
   return (blockResult.rowCount ?? 0) === 0;
 }
 
-export type HoldHolder = { emailHash: string; ipHash: string };
+export type HoldHolder = { emailHash: string | null; ipHash: string };
 
 /**
  * Counts a visitor's unexpired holds. Takes a transaction lock per email and
@@ -124,7 +124,10 @@ export async function countActiveHoldsForHolder(
   client: PoolClient,
   holder: HoldHolder,
 ): Promise<{ byEmail: number; byIp: number }> {
-  for (const key of [`email:${holder.emailHash}`, `ip:${holder.ipHash}`]) {
+  const lockKeys = holder.emailHash
+    ? [`email:${holder.emailHash}`, `ip:${holder.ipHash}`]
+    : [`ip:${holder.ipHash}`];
+  for (const key of lockKeys) {
     await client.query(
       `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
       [`booking-hold:${key}`],
@@ -132,13 +135,13 @@ export async function countActiveHoldsForHolder(
   }
   const result = await client.query<{ by_email: number; by_ip: number }>(
     `SELECT
-       count(*) FILTER (WHERE holder_email_hash = $1)::int AS by_email,
+       count(*) FILTER (WHERE $1::text IS NOT NULL AND holder_email_hash = $1)::int AS by_email,
        count(*) FILTER (WHERE holder_ip_hash = $2)::int AS by_ip
      FROM room_stay_locks
      WHERE status = 'active'
        AND lock_kind = 'hold'
        AND expires_at > now()
-       AND (holder_email_hash = $1 OR holder_ip_hash = $2)`,
+       AND (($1::text IS NOT NULL AND holder_email_hash = $1) OR holder_ip_hash = $2)`,
     [holder.emailHash, holder.ipHash],
   );
   const row = result.rows[0];
@@ -226,8 +229,8 @@ export async function convertHoldLockToReservation(
       [
         reservationLockId,
         row.room_id,
-        row.check_in,
-        row.check_out,
+        asDbTimestamp(row.check_in),
+        asDbTimestamp(row.check_out),
         input.reservationId,
       ],
     );

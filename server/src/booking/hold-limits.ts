@@ -9,8 +9,9 @@ function sha256(value: string): string {
 }
 
 export function holdHolder(email: string, ipKey: string): HoldHolder {
+  const normalizedEmail = email.trim().toLowerCase();
   return {
-    emailHash: sha256(email.trim().toLowerCase()),
+    emailHash: normalizedEmail ? sha256(normalizedEmail) : null,
     ipHash: sha256(ipKey),
   };
 }
