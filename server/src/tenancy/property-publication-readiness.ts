@@ -36,8 +36,8 @@ export function assessPropertyPublicationReadiness(input: {
   if (asTrimmedString(property.address).length < 4) {
     issues.push("Add the street address.");
   }
-  if (asTrimmedString(property.description).length < 12) {
-    issues.push("Add a guest-facing description (at least 12 characters).");
+  if (asTrimmedString(property.description).length < 1) {
+    issues.push("Add a guest-facing description.");
   }
   if (asTrimmedString(property.managerName).length < 2) {
     issues.push("Add a property manager name.");

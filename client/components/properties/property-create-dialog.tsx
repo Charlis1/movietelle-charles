@@ -47,7 +47,7 @@ const propertyCreateSchema = z.object({
   description: z
     .string()
     .trim()
-    .min(12, "Add a guest-facing description (at least 12 characters)."),
+    .min(1, "Add a guest-facing description."),
   amenities: z
     .array(z.string())
     .min(1, "Select at least one amenity.")
@@ -167,7 +167,21 @@ export function PropertyCreateDialog({
     for (const node of nodes) {
       observer.observe(node);
     }
-    return () => observer.disconnect();
+
+    const handleScroll = () => {
+      if (
+        container.scrollTop + container.clientHeight >=
+        container.scrollHeight - 8
+      ) {
+        setActiveSection("access");
+      }
+    };
+    container.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+      observer.disconnect();
+    };
   }, [open]);
 
   const [
@@ -215,7 +229,7 @@ export function PropertyCreateDialog({
     (watchedName.trim().length < 2 ? 1 : 0) +
     (watchedCity.trim().length < 2 ? 1 : 0) +
     (watchedAddress.trim().length < 4 ? 1 : 0) +
-    (watchedDescription.trim().length < 12 ? 1 : 0) +
+    (watchedDescription.trim().length < 1 ? 1 : 0) +
     (watchedAmenities.length < 1 ? 1 : 0);
   const identityComplete = identityMissingCount === 0;
   const phoneValid = isStrictInternationalPhone(watchedManagerPhone);
@@ -362,7 +376,7 @@ export function PropertyCreateDialog({
               size="sm"
               loading={isSubmitting}
             >
-              {isSubmitting ? "Creating…" : "Create property"}
+              {isSubmitting ? "Saving…" : "Save & add rooms"}
               {!isSubmitting ? <Plus className="size-3.5" aria-hidden /> : null}
             </Button>
           </>
@@ -538,7 +552,6 @@ export function PropertyCreateDialog({
                 label="Description"
                 htmlFor="create-property-description"
                 required
-                hint="At least 12 characters"
                 error={errors.description?.message}
               >
                 <Textarea

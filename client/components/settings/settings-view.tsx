@@ -636,7 +636,21 @@ export function SettingsView() {
     syncObserved();
     const mutationObserver = new MutationObserver(syncObserved);
     mutationObserver.observe(container, { childList: true, subtree: true });
+    const handleWindowScroll = () => {
+      if (
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 16
+      ) {
+        const lastObserved = [...observed].at(-1);
+        if (lastObserved?.id) {
+          setActiveSection(lastObserved.id);
+        }
+      }
+    };
+    window.addEventListener("scroll", handleWindowScroll, { passive: true });
+
     return () => {
+      window.removeEventListener("scroll", handleWindowScroll);
       mutationObserver.disconnect();
       observer.disconnect();
     };

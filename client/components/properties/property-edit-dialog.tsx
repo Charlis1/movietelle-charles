@@ -42,7 +42,7 @@ const propertySchema = z.object({
   description: z
     .string()
     .trim()
-    .min(12, "Add a guest-facing description (at least 12 characters)."),
+    .min(1, "Add a guest-facing description."),
   amenities: z
     .array(z.string())
     .min(1, "Select at least one amenity.")
