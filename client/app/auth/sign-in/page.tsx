@@ -30,12 +30,19 @@ function StaffSignInForm() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
+  const { data: session } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [rateLimit, setRateLimit] = useState<RateLimitSnapshot | null>(null);
+
+  useEffect(() => {
+    if (session?.user && !pending) {
+      router.replace(safeRedirectPath(searchParams.get("redirectTo")));
+    }
+  }, [session?.user, pending, router, searchParams]);
   const emailKey = normalizedEmail(email);
   const currentLimit = rateLimit?.email === emailKey ? rateLimit : null;
   const expiresAt = currentLimit?.lockedUntil

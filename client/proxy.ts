@@ -50,7 +50,11 @@ export default async function proxy(request: NextRequest) {
         "redirectTo",
         `${pathname}${request.nextUrl.search}`,
       );
-      return NextResponse.redirect(nextUrl);
+      const nextResponse = NextResponse.redirect(nextUrl);
+      for (const cookie of response.headers.getSetCookie()) {
+        nextResponse.headers.append("set-cookie", cookie);
+      }
+      return nextResponse;
     }
   }
   return response;
