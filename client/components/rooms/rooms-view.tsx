@@ -27,6 +27,8 @@ import { formatCurrency } from "@/lib/format";
 import type { Room, RoomStatus, RoomType } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  Archive,
+  ArchiveRestore,
   BedDouble,
   CircleCheck,
   Hammer,
@@ -211,16 +213,58 @@ function RoomEditDialog({
         footerClassName="justify-between"
         footer={
           <>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-danger hover:bg-danger/8 hover:text-danger"
-              disabled={isSubmitting || deleting}
-              onClick={() => setConfirmDeleteOpen(true)}
-            >
-              <Trash2 className="size-3.5" aria-hidden />
-              Delete room
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={isSubmitting || deleting}
+                onClick={() => {
+                  const nextArchived = !room.archived;
+                  void upsertRoom({ ...room, archived: nextArchived })
+                    .then(() => {
+                      toast.success(
+                        nextArchived ? "Room archived" : "Room restored",
+                        {
+                          description: nextArchived
+                            ? `${room.name} is now hidden from active operations and public storefronts.`
+                            : `${room.name} is back in active operations.`,
+                        },
+                      );
+                      onClose();
+                    })
+                    .catch((error) => {
+                      toast.error("Could not update archive status", {
+                        description: userFacingError(
+                          error,
+                          "Try again shortly.",
+                        ),
+                      });
+                    });
+                }}
+              >
+                {room.archived ? (
+                  <>
+                    <ArchiveRestore className="size-3.5" aria-hidden />
+                    Restore
+                  </>
+                ) : (
+                  <>
+                    <Archive className="size-3.5" aria-hidden />
+                    Archive
+                  </>
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-danger hover:bg-danger/8 hover:text-danger"
+                disabled={isSubmitting || deleting}
+                onClick={() => setConfirmDeleteOpen(true)}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+                Delete room
+              </Button>
+            </div>
             <div className="flex items-center gap-2">
               <Button
                 variant="secondary"
@@ -515,7 +559,11 @@ export function RoomsView({
             selectedPropertyId === "all" ||
             room.propertyId === selectedPropertyId,
         )
-        .filter((room) => status === "all" || room.status === status)
+        .filter((room) =>
+          status === "archived"
+            ? Boolean(room.archived)
+            : !room.archived && (status === "all" || room.status === status),
+        )
         .filter((room) => {
           const term = query.trim().toLowerCase();
           if (!term) {
@@ -588,7 +636,9 @@ export function RoomsView({
     (room) =>
       selectedPropertyId === "all" || room.propertyId === selectedPropertyId,
   );
-  const statusCounts = scopedRooms.reduce<Record<string, number>>(
+  const activeScopedRooms = scopedRooms.filter((room) => !room.archived);
+  const archivedScopedCount = scopedRooms.length - activeScopedRooms.length;
+  const statusCounts = activeScopedRooms.reduce<Record<string, number>>(
     (counts, room) => {
       counts[room.status] = (counts[room.status] ?? 0) + 1;
       return counts;
@@ -789,7 +839,7 @@ export function RoomsView({
             value={status}
             onChange={setStatus}
             tabs={[
-              { value: "all", label: "All", count: scopedRooms.length },
+              { value: "all", label: "All", count: activeScopedRooms.length },
               {
                 value: "ready",
                 label: "Ready",
@@ -814,6 +864,11 @@ export function RoomsView({
                 value: "blocked",
                 label: "Blocked",
                 count: statusCounts.blocked ?? 0,
+              },
+              {
+                value: "archived",
+                label: "Archived",
+                count: archivedScopedCount,
               },
             ]}
           >

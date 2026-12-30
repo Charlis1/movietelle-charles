@@ -18,6 +18,8 @@ import { userFacingError } from "@/lib/api-error";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import {
+  Archive,
+  ArchiveRestore,
   BedDouble,
   CalendarDays,
   ChevronRight,
@@ -81,13 +83,14 @@ function LedgerRow({
 }
 
 export function PropertyDetailView({ propertyId }: { propertyId: string }) {
-  const { data, ready, deleteProperty } = useAppData();
+  const { data, ready, upsertProperty, deleteProperty } = useAppData();
   const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
   const { isAdminOrOwner } = useActiveOrganizationRole();
   const deskHref = useHostDeskHref();
   const router = useRouter();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -153,12 +156,14 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
           { label: "Properties", href: deskHref("/admin/properties") },
           { label: property.name },
         ]}
-        eyebrow={property.city}
+        eyebrow={
+          property.archived ? `${property.city} · Archived` : property.city
+        }
         title={property.name}
         description={property.description || undefined}
         actions={
           isAdminOrOwner ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
                 size="sm"
@@ -166,6 +171,49 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
               >
                 <SlidersHorizontal className="size-3.5" aria-hidden />
                 Edit settings
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                loading={archiving}
+                onClick={() => {
+                  const nextArchived = !property.archived;
+                  setArchiving(true);
+                  void upsertProperty({ ...property, archived: nextArchived })
+                    .then(() => {
+                      toast.success(
+                        nextArchived
+                          ? "Property archived"
+                          : "Property restored",
+                        {
+                          description: nextArchived
+                            ? `${property.name} is hidden from public storefronts while preserving booking history.`
+                            : `${property.name} is active again.`,
+                        },
+                      );
+                    })
+                    .catch((error) => {
+                      toast.error("Could not update archive status", {
+                        description: userFacingError(
+                          error,
+                          "Try again shortly.",
+                        ),
+                      });
+                    })
+                    .finally(() => setArchiving(false));
+                }}
+              >
+                {property.archived ? (
+                  <>
+                    <ArchiveRestore className="size-3.5" aria-hidden />
+                    Restore
+                  </>
+                ) : (
+                  <>
+                    <Archive className="size-3.5" aria-hidden />
+                    Archive
+                  </>
+                )}
               </Button>
               <Button
                 variant="ghost"
