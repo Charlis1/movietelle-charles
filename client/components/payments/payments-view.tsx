@@ -18,10 +18,7 @@ import {
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import {
-  TableRowsSkeleton,
-  WorkspaceTableSkeleton,
-} from "@/components/ui/skeleton";
+import { Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { usePaymentsList } from "@/hooks/use-admin-lists";
@@ -403,11 +400,9 @@ export function PaymentsView() {
     };
   }, [data, editingId, list.items]);
 
-  if (!ready || roleLoading) {
-    return <WorkspaceTableSkeleton label="Loading payments" statsCount={4} />;
-  }
+  const isLoading = !ready || roleLoading;
 
-  if (isStaffOnly) {
+  if (!roleLoading && isStaffOnly) {
     return (
       <div className="flex flex-1 flex-col bg-canvas">
         <PageHeader variant="full-bleed" eyebrow="Portfolio" title="Payments" />
@@ -423,7 +418,11 @@ export function PaymentsView() {
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy={isLoading || undefined}
+      aria-label={isLoading ? "Loading payments" : undefined}
+    >
       <PageHeader
         variant="full-bleed"
         eyebrow="Portfolio"
@@ -495,10 +494,12 @@ export function PaymentsView() {
               <p
                 className={cn(
                   "font-heading text-2xl leading-tight font-normal tabular-nums",
-                  item.isZero ? "text-muted" : "text-ink",
+                  !isLoading && item.isZero ? "text-muted" : "text-ink",
                 )}
               >
-                {item.value}
+                <Skeleton loading={isLoading}>
+                  {isLoading ? "₱124,500" : item.value}
+                </Skeleton>
               </p>
               <p className="mt-1 text-xs text-muted">{item.label}</p>
             </>
@@ -570,7 +571,7 @@ export function PaymentsView() {
             onRetry={() => void list.refetch()}
           />
         </div>
-      ) : list.isPending ? (
+      ) : isLoading || list.isPending ? (
         <TableRowsSkeleton />
       ) : list.totalItems ? (
         <>

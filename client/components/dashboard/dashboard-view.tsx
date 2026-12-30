@@ -1,8 +1,6 @@
 "use client";
 
-import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { ArrivalDeparturePanel } from "@/components/dashboard/arrival-departure-panel";
-import { OccupancyChart } from "@/components/dashboard/occupancy-chart";
 import { OverviewCheckInQueue } from "@/components/dashboard/overview-check-in-queue";
 import { OverviewEmptyState } from "@/components/dashboard/overview-empty-state";
 import { OverviewSetupRibbon } from "@/components/dashboard/overview-setup-ribbon";
@@ -15,7 +13,50 @@ import { useToday } from "@/hooks/use-today";
 import { formatDate, formatMonthYear, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { isOccupiedOn } from "@/controllers/app-data-queries";
+import dynamic from "next/dynamic";
 import { useMemo } from "react";
+
+function OccupancyChartFallback() {
+  return (
+    <div className="space-y-3 px-6 py-5 sm:px-7">
+      <p className="text-xs font-medium text-muted">Occupancy trend</p>
+      <Skeleton className="h-40 w-full rounded-control" />
+    </div>
+  );
+}
+
+function ActivityFeedFallback() {
+  return (
+    <div className="divide-y divide-line px-6 py-4 sm:px-7">
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="space-y-1 py-2.5 first:pt-0 last:pb-0">
+          <p className="text-xs font-medium">
+            <Skeleton>Reservation status updated</Skeleton>
+          </p>
+          <p className="text-[11px]">
+            <Skeleton>Just now · Front desk</Skeleton>
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const OccupancyChart = dynamic(
+  () =>
+    import("@/components/dashboard/occupancy-chart").then(
+      (mod) => mod.OccupancyChart,
+    ),
+  { ssr: false, loading: OccupancyChartFallback },
+);
+
+const ActivityFeed = dynamic(
+  () =>
+    import("@/components/dashboard/activity-feed").then(
+      (mod) => mod.ActivityFeed,
+    ),
+  { ssr: false, loading: ActivityFeedFallback },
+);
 
 export function DashboardView() {
   const { data, ready } = useAppData();
@@ -108,57 +149,58 @@ export function DashboardView() {
                 <span className="font-heading font-normal italic">shift</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
-                <Skeleton loading={isLoading}>
-                  <span className="text-ink">
+                <span className="text-ink">
+                  <Skeleton loading={isLoading}>
                     <span className="font-semibold">
                       {isLoading ? 4 : arrivals.length}
-                    </span>{" "}
-                    <span className="text-muted">
-                      {arrivals.length === 1 && !isLoading
-                        ? "Arrival"
-                        : "Arrivals"}
                     </span>
+                  </Skeleton>{" "}
+                  <span className="text-muted">
+                    {arrivals.length === 1 && !isLoading
+                      ? "Arrival"
+                      : "Arrivals"}
                   </span>
-                </Skeleton>
+                </span>
                 <span className="text-muted/60" aria-hidden>
                   ·
                 </span>
-                <Skeleton loading={isLoading}>
-                  <span className="text-ink">
+                <span className="text-ink">
+                  <Skeleton loading={isLoading}>
                     <span className="font-semibold">
                       {isLoading ? 2 : departures.length}
-                    </span>{" "}
-                    <span className="text-muted">
-                      {departures.length === 1 && !isLoading
-                        ? "Departure"
-                        : "Departures"}
                     </span>
+                  </Skeleton>{" "}
+                  <span className="text-muted">
+                    {departures.length === 1 && !isLoading
+                      ? "Departure"
+                      : "Departures"}
                   </span>
-                </Skeleton>
+                </span>
                 <span className="text-muted/60" aria-hidden>
                   ·
                 </span>
-                <Skeleton loading={isLoading}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className={
-                        needsReview > 0
-                          ? "size-1.5 bg-danger"
-                          : "size-1.5 bg-muted/40"
-                      }
-                      aria-hidden
-                    />
-                    <span
-                      className={
-                        needsReview > 0
-                          ? "font-semibold text-danger"
-                          : "font-medium text-muted"
-                      }
-                    >
-                      {isLoading ? 1 : needsReview} Needs review
-                    </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={
+                      !isLoading && needsReview > 0
+                        ? "size-1.5 bg-danger"
+                        : "size-1.5 bg-muted/40"
+                    }
+                    aria-hidden
+                  />
+                  <span
+                    className={
+                      !isLoading && needsReview > 0
+                        ? "font-semibold text-danger"
+                        : "font-medium text-muted"
+                    }
+                  >
+                    <Skeleton loading={isLoading}>
+                      {isLoading ? 1 : needsReview}
+                    </Skeleton>{" "}
+                    Needs review
                   </span>
-                </Skeleton>
+                </span>
               </div>
             </div>
           </section>
@@ -285,34 +327,11 @@ export function DashboardView() {
           </dl>
 
           <div className="border-b border-line">
-            {isLoading ? (
-              <div className="space-y-3 px-6 py-5 sm:px-7">
-                <p className="text-xs font-medium">
-                  <Skeleton>Occupancy trend</Skeleton>
-                </p>
-                <Skeleton className="h-40 w-full rounded-control" />
-              </div>
-            ) : (
-              <OccupancyChart />
-            )}
+            {isLoading ? <OccupancyChartFallback /> : <OccupancyChart />}
           </div>
 
           {isLoading ? (
-            <div className="divide-y divide-line px-6 py-4 sm:px-7">
-              {[0, 1, 2].map((row) => (
-                <div
-                  key={row}
-                  className="space-y-1 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <p className="text-xs font-medium">
-                    <Skeleton>Reservation status updated</Skeleton>
-                  </p>
-                  <p className="text-[11px]">
-                    <Skeleton>Just now · Front desk</Skeleton>
-                  </p>
-                </div>
-              ))}
-            </div>
+            <ActivityFeedFallback />
           ) : (
             <ActivityFeed activities={scoped.activities} />
           )}

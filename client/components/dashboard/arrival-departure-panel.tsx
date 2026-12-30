@@ -1,13 +1,21 @@
 "use client";
 
-import { ReservationDetailDrawer } from "@/components/check-in/reservation-detail-drawer";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
 import { CalendarDays, ChevronRight } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
+
+const ReservationDetailDrawer = dynamic(
+  () =>
+    import("@/components/check-in/reservation-detail-drawer").then(
+      (mod) => mod.ReservationDetailDrawer,
+    ),
+  { ssr: false },
+);
 
 function format24HourClock(value: string): string {
   const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
@@ -18,12 +26,13 @@ function format24HourClock(value: string): string {
 }
 
 export function ArrivalDeparturePanel() {
-  const { data } = useAppData();
+  const { data, ready } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const [tab, setTab] = useState<"arrivals" | "departures">("departures");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const todayValue = useToday();
   const today = todayValue || "2000-01-01";
+  const isLoading = !ready || !todayValue;
 
   const scoped = data.reservations.filter(
     (reservation) =>
@@ -42,16 +51,11 @@ export function ArrivalDeparturePanel() {
   );
   const reservations = tab === "arrivals" ? arrivalsList : departuresList;
 
-  if (!todayValue) {
-    return (
-      <div className="px-6 py-5 sm:px-7">
-        <Skeleton className="h-28 rounded-control bg-canvas" />
-      </div>
-    );
-  }
-
   return (
-    <section aria-labelledby="arrivals-departures-heading">
+    <section
+      aria-labelledby="arrivals-departures-heading"
+      aria-busy={isLoading || undefined}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-mt-bg-alt/60 px-6 py-3.5 sm:px-7">
         <h2
           id="arrivals-departures-heading"
@@ -94,14 +98,37 @@ export function ArrivalDeparturePanel() {
                 )}
               >
                 <span>{item.label}</span>
-                <span className="font-mono text-[11px]">{item.count}</span>
+                <Skeleton loading={isLoading} className="font-mono text-[11px]">
+                  {isLoading ? 0 : item.count}
+                </Skeleton>
               </button>
             );
           })}
         </div>
       </div>
 
-      {reservations.length > 0 ? (
+      {isLoading ? (
+        <div className="divide-y divide-line bg-surface px-6 py-4 sm:px-7">
+          {[0, 1].map((row) => (
+            <div
+              key={row}
+              className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+            >
+              <div className="space-y-1">
+                <p className="text-sm font-medium leading-snug">
+                  <Skeleton>Guest Reservation Name</Skeleton>
+                </p>
+                <p className="text-xs leading-snug">
+                  <Skeleton>Deluxe Suite · Check-in 14:00</Skeleton>
+                </p>
+              </div>
+              <span className="text-xs font-medium">
+                <Skeleton>Confirmed</Skeleton>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : reservations.length > 0 ? (
         <ul className="divide-y divide-line bg-surface">
           {reservations.map((reservation) => {
             const guest = data.guests.find(
@@ -169,10 +196,12 @@ export function ArrivalDeparturePanel() {
         </div>
       )}
 
-      <ReservationDetailDrawer
-        reservationId={selectedId}
-        onClose={() => setSelectedId(null)}
-      />
+      {selectedId ? (
+        <ReservationDetailDrawer
+          reservationId={selectedId}
+          onClose={() => setSelectedId(null)}
+        />
+      ) : null}
     </section>
   );
 }

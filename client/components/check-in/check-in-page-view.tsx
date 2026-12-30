@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { buttonStyles } from "@/components/ui/button";
-import { WorkspaceTableSkeleton } from "@/components/ui/skeleton";
+import { Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { formatNumber } from "@/lib/format";
@@ -23,12 +23,14 @@ export function CheckInPageView() {
     ["submitted", "under_review", "approved"].includes(item.registrationStatus),
   ).length;
 
-  if (!ready) {
-    return <WorkspaceTableSkeleton label="Loading check-in desk" />;
-  }
+  const isLoading = !ready;
 
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy={isLoading || undefined}
+      aria-label={isLoading ? "Loading check-in desk" : undefined}
+    >
       <PageHeader
         variant="full-bleed"
         eyebrow="Operations"
@@ -36,7 +38,9 @@ export function CheckInPageView() {
         actions={
           <>
             <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-              {formatNumber(formsReceived)} of {formatNumber(scoped.length)}{" "}
+              <Skeleton loading={isLoading}>
+                {isLoading ? "12 of 18" : `${formatNumber(formsReceived)} of ${formatNumber(scoped.length)}`}
+              </Skeleton>{" "}
               forms received
             </span>
             <Link
@@ -53,7 +57,7 @@ export function CheckInPageView() {
         }
       />
 
-      <OperationsQueue />
+      {isLoading ? <TableRowsSkeleton /> : <OperationsQueue />}
     </div>
   );
 }

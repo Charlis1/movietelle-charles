@@ -6,7 +6,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { PageSkeleton, Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import {
   fetchPlatformOverview,
@@ -135,7 +135,87 @@ export function PlatformOverviewView() {
   }
 
   if (overviewQuery.isPending) {
-    return <PageSkeleton />;
+    return (
+      <div
+        className="flex flex-1 flex-col bg-surface"
+        aria-busy="true"
+        aria-label="Loading platform overview"
+      >
+        <section className="border-b border-line bg-canvas px-6 py-6 sm:px-8">
+          <p className="font-brand text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
+            Marketplace operations
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-heading text-2xl font-normal text-ink sm:text-3xl">
+                Platform overview
+              </h1>
+              <p className="mt-1 text-sm text-muted">
+                Monitor marketplace health, booking volume, and host
+                organizations.
+              </p>
+            </div>
+            <Link
+              href="/platform/listings"
+              className={buttonStyles({ variant: "primary", size: "sm" })}
+            >
+              Review queue
+              <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
+        </section>
+        <dl className="grid grid-cols-1 border-b border-line sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            { label: "Active hosts", value: "12", sub: "of 15 registered" },
+            { label: "Live properties", value: "28", sub: "84 total rooms" },
+            {
+              label: "Pending reviews",
+              value: "3",
+              sub: "1 hosts · 2 properties",
+            },
+            {
+              label: "Total bookings",
+              value: "142",
+              sub: "Active & completed stays",
+            },
+            {
+              label: "Platform GMV",
+              value: "₱482,000",
+              sub: "Collected across all hosts",
+            },
+          ].map((metric, index) => (
+            <div
+              key={metric.label}
+              className={cn(
+                "px-6 py-5",
+                index < 4 && "border-b border-line lg:border-b-0",
+                index % 2 === 0 && index < 4 && "sm:border-r",
+                index < 4 && "lg:border-r",
+              )}
+            >
+              <dt className="text-xs text-muted">{metric.label}</dt>
+              <dd className="mt-1.5 font-heading text-3xl tabular-nums text-ink">
+                <Skeleton>{metric.value}</Skeleton>
+              </dd>
+              <p className="mt-1 text-xs text-muted">
+                {index >= 3 ? metric.sub : <Skeleton>{metric.sub}</Skeleton>}
+              </p>
+            </div>
+          ))}
+        </dl>
+        <section className="flex flex-1 flex-col px-6 py-6 sm:px-8">
+          <div className="mb-4">
+            <h2 className="font-heading text-xl font-normal text-ink">
+              Hosts directory
+            </h2>
+            <p className="text-xs text-muted">
+              Suspend or restore host organizations on the public marketplace.
+            </p>
+          </div>
+          <TableRowsSkeleton rows={5} className="px-0 sm:px-0" />
+        </section>
+      </div>
+    );
   }
 
   if (overviewQuery.isError) {

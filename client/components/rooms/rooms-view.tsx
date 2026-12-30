@@ -16,7 +16,7 @@ import { DataEmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select, Textarea } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { WorkspaceTableSkeleton } from "@/components/ui/skeleton";
+import { Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { usePagination } from "@/hooks/use-pagination";
@@ -624,9 +624,7 @@ export function RoomsView({
     return data.properties[0]?.id ?? "";
   }, [data.properties, initialPropertyId, selectedPropertyId]);
 
-  if (!ready) {
-    return <WorkspaceTableSkeleton label="Loading rooms" />;
-  }
+  const isLoading = !ready;
 
   const editingRoom = data.rooms.find((room) => room.id === editingId);
   const editingProperty = data.properties.find(
@@ -647,7 +645,11 @@ export function RoomsView({
   );
 
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy={isLoading || undefined}
+      aria-label={isLoading ? "Loading rooms" : undefined}
+    >
       <PageHeader
         variant="full-bleed"
         eyebrow="Portfolio"
@@ -670,7 +672,11 @@ export function RoomsView({
                     : "text-muted hover:text-ink"
                 }`}
               >
-                Rooms ({scopedRooms.length})
+                Rooms (
+                <Skeleton loading={isLoading}>
+                  {isLoading ? 8 : scopedRooms.length}
+                </Skeleton>
+                )
               </button>
               <button
                 type="button"
@@ -683,7 +689,11 @@ export function RoomsView({
                     : "text-muted hover:text-ink"
                 }`}
               >
-                Categories ({scopedRoomTypes.length})
+                Categories (
+                <Skeleton loading={isLoading}>
+                  {isLoading ? 4 : scopedRoomTypes.length}
+                </Skeleton>
+                )
               </button>
             </div>
             {isAdminOrOwner ? (
@@ -731,7 +741,9 @@ export function RoomsView({
               inputClassName="h-8 pl-8 text-base sm:text-xs"
             />
           </div>
-          {scopedRoomTypes.length ? (
+          {isLoading ? (
+            <TableRowsSkeleton />
+          ) : scopedRoomTypes.length ? (
             <Table variant="full-bleed">
               <Thead>
                 <tr>
@@ -882,7 +894,9 @@ export function RoomsView({
             />
           </FilterToolbar>
 
-          {rooms.length ? (
+          {isLoading ? (
+            <TableRowsSkeleton />
+          ) : rooms.length ? (
             <>
               <Table variant="full-bleed">
                 <Thead>

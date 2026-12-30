@@ -12,10 +12,7 @@ import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import {
-  TableRowsSkeleton,
-  WorkspaceTableSkeleton,
-} from "@/components/ui/skeleton";
+import { Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useGuestsList } from "@/hooks/use-admin-lists";
@@ -493,23 +490,28 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
     [scoped],
   );
 
-  if (!ready) {
-    return <WorkspaceTableSkeleton label="Loading guests" />;
-  }
+  const isLoading = !ready;
 
   const profileEntry =
     scoped.find((entry) => entry.guest.id === profileId) ??
     list.items.find((entry) => entry.guest.id === profileId);
 
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy={isLoading || undefined}
+      aria-label={isLoading ? "Loading guests" : undefined}
+    >
       <PageHeader
         variant="full-bleed"
         eyebrow="Portfolio"
         title="Guests"
         actions={
           <p className="text-xs whitespace-nowrap text-muted tabular-nums">
-            {formatNumber(activeStays)} active stays
+            <Skeleton loading={isLoading}>
+              {isLoading ? "12" : formatNumber(activeStays)}
+            </Skeleton>{" "}
+            active stays
           </p>
         }
       />
@@ -539,7 +541,7 @@ export function GuestsView({ initialGuestId }: { initialGuestId?: string }) {
             onRetry={() => void list.refetch()}
           />
         </div>
-      ) : list.isPending ? (
+      ) : isLoading || list.isPending ? (
         <TableRowsSkeleton />
       ) : list.totalItems ? (
         <>

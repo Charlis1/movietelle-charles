@@ -11,7 +11,7 @@ import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { Skeleton, WorkspaceTableSkeleton } from "@/components/ui/skeleton";
+import { Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth/client";
@@ -211,7 +211,18 @@ export function PlatformListingsView() {
 
   if (sessionQuery.isPending) {
     return (
-      <WorkspaceTableSkeleton label="Loading marketplace listing reviews" />
+      <div
+        className="flex flex-1 flex-col bg-canvas"
+        aria-busy="true"
+        aria-label="Loading marketplace listing reviews"
+      >
+        <PageHeader
+          variant="full-bleed"
+          eyebrow="Platform"
+          title="Marketplace listing reviews"
+        />
+        <TableRowsSkeleton />
+      </div>
     );
   }
 

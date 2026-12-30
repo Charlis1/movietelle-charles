@@ -1,12 +1,12 @@
 "use client";
 
-import { ReservationDetailDrawer } from "@/components/check-in/reservation-detail-drawer";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
+import dynamic from "next/dynamic";
 import {
   datePart,
   formatShortDate,
@@ -23,6 +23,14 @@ import type { RegistrationStatus } from "@/controllers/domain-types";
 import { ChevronRight, ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+
+const ReservationDetailDrawer = dynamic(
+  () =>
+    import("@/components/check-in/reservation-detail-drawer").then(
+      (mod) => mod.ReservationDetailDrawer,
+    ),
+  { ssr: false },
+);
 
 type QueueBucket = "all" | "needs_review" | "pending" | "pre_registered";
 
@@ -261,10 +269,12 @@ export function OverviewCheckInQueue() {
         </div>
       )}
 
-      <ReservationDetailDrawer
-        reservationId={selectedId}
-        onClose={() => setSelectedId(null)}
-      />
+      {selectedId ? (
+        <ReservationDetailDrawer
+          reservationId={selectedId}
+          onClose={() => setSelectedId(null)}
+        />
+      ) : null}
     </section>
   );
 }

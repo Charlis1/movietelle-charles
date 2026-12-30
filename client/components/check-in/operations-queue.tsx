@@ -1,7 +1,6 @@
 "use client";
 
 import { FilterToolbar } from "@/components/admin/filter-toolbar";
-import { ReservationDetailDrawer } from "@/components/check-in/reservation-detail-drawer";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
@@ -20,7 +19,16 @@ import {
   stayHours,
 } from "@/controllers/app-data-queries";
 import { ChevronRight, ClipboardCheck, Search } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+
+const ReservationDetailDrawer = dynamic(
+  () =>
+    import("@/components/check-in/reservation-detail-drawer").then(
+      (mod) => mod.ReservationDetailDrawer,
+    ),
+  { ssr: false },
+);
 
 const statusOptions = [
   { value: "all", label: "All statuses" },
@@ -278,10 +286,12 @@ export function OperationsQueue() {
           />
         </div>
       )}
-      <ReservationDetailDrawer
-        reservationId={selectedId}
-        onClose={() => setSelectedId(null)}
-      />
+      {selectedId ? (
+        <ReservationDetailDrawer
+          reservationId={selectedId}
+          onClose={() => setSelectedId(null)}
+        />
+      ) : null}
     </>
   );
 }

@@ -66,20 +66,22 @@ function CalendarSkeleton() {
       aria-label="Loading calendar"
     >
       <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
-        <p className="font-mono text-[11px] tracking-[0.06em] uppercase">
-          <Skeleton>Schedule</Skeleton>
+        <p className="font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
+          Schedule
         </p>
-        <h1 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
-          <Skeleton>Calendar</Skeleton>
+        <h1 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] text-ink sm:text-2xl">
+          Calendar
         </h1>
       </div>
       <div className="flex items-center justify-between gap-4 border-b border-line bg-surface px-6 py-3 sm:px-7">
-        <div className="flex items-center gap-2 text-sm font-medium">
+        <div className="flex items-center gap-3 text-sm font-medium">
           <Skeleton>January 2026</Skeleton>
-          <Skeleton>Today</Skeleton>
+          <span className="rounded-control border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-muted">
+            Today
+          </span>
         </div>
-        <div className="h-9 w-64 max-w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm">
-          <Skeleton>Search guest or room...</Skeleton>
+        <div className="h-8 w-64 max-w-full rounded-control border border-line bg-canvas px-3 py-1.5 text-xs text-muted">
+          Search guest or room…
         </div>
       </div>
       <div className="grid grid-cols-7 gap-px border-b border-line bg-line">

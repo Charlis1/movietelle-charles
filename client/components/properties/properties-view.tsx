@@ -62,20 +62,13 @@ function PropertiesSkeleton() {
       aria-busy="true"
       aria-label="Loading properties"
     >
-      <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
-        <p className="font-mono text-[11px] tracking-[0.06em] uppercase">
-          <Skeleton>Portfolio</Skeleton>
-        </p>
-        <h1 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
-          <Skeleton>Properties</Skeleton>
-        </h1>
-      </div>
+      <PageHeader variant="full-bleed" eyebrow="Portfolio" title="Properties" />
       <div className="flex items-center justify-between gap-4 border-b border-line bg-surface px-6 py-3 sm:px-7">
-        <p className="text-xs">
+        <p className="text-xs text-muted">
           <Skeleton>2 properties · 12 rooms</Skeleton>
         </p>
-        <div className="h-9 w-64 max-w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm">
-          <Skeleton>Search properties...</Skeleton>
+        <div className="h-9 w-64 max-w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm text-muted">
+          Search properties...
         </div>
       </div>
       <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-2">

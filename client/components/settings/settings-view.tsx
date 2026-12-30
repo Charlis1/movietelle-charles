@@ -146,10 +146,7 @@ function SettingsSkeleton() {
       aria-busy="true"
       aria-label="Loading settings"
     >
-      <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
-        <Skeleton className="h-3 w-16 rounded-control" />
-        <Skeleton className="mt-2 h-7 w-28 rounded-control" />
-      </div>
+      <PageHeader variant="full-bleed" eyebrow="Workspace" title="Settings" />
       <div className="flex flex-1 flex-col lg:flex-row">
         <div className="w-full shrink-0 border-b border-line bg-canvas px-5 py-6 lg:w-[216px] lg:border-r lg:border-b-0">
           <Skeleton className="h-44 w-full rounded-control" />

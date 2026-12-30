@@ -15,10 +15,7 @@ import { Drawer, DrawerLedgerRow, DrawerSection } from "@/components/ui/drawer";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import {
-  TableRowsSkeleton,
-  WorkspaceTableSkeleton,
-} from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useReservationsList } from "@/hooks/use-admin-lists";
@@ -353,13 +350,12 @@ export function ReservationsView({
     }
   };
 
-  if (!ready || !todayValue) {
-    return <WorkspaceTableSkeleton label="Loading reservations" />;
-  }
+  const isLoading = !ready || !todayValue;
 
-  const eligibility = selected
-    ? accessEligibility(data, selected.reservation, todayValue)
-    : null;
+  const eligibility =
+    !isLoading && selected
+      ? accessEligibility(data, selected.reservation, todayValue)
+      : null;
   const reservationActivities = selected
     ? data.activities
         .filter((item) => item.reservationId === selected.reservation.id)
@@ -372,7 +368,11 @@ export function ReservationsView({
     : undefined;
 
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy={isLoading || undefined}
+      aria-label={isLoading ? "Loading reservations" : undefined}
+    >
       <PageHeader
         variant="full-bleed"
         eyebrow="Operations"
@@ -430,7 +430,7 @@ export function ReservationsView({
             onRetry={() => void list.refetch()}
           />
         </div>
-      ) : list.isPending ? (
+      ) : isLoading || list.isPending ? (
         <TableRowsSkeleton />
       ) : list.totalItems ? (
         <>

@@ -46,39 +46,40 @@ function PropertyDetailSkeleton() {
       aria-label="Loading property details"
     >
       <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
-        <p className="font-mono text-[11px] tracking-[0.06em] uppercase">
-          <Skeleton>Portfolio · Property</Skeleton>
+        <p className="font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
+          Portfolio · Property
         </p>
         <h1 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
           <Skeleton>The Heritage Suites Makati</Skeleton>
         </h1>
       </div>
       <div className="grid grid-cols-2 divide-y divide-line border-b border-line bg-surface lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-        {["12", "84%", "₱185,400", "4.9"].map((value, index) => (
-          <div key={index} className="px-6 py-5 sm:px-7">
+        {[
+          { value: "12", label: "Rooms" },
+          { value: "84%", label: "Occupancy" },
+          { value: "₱185,400", label: "Revenue" },
+          { value: "4.9", label: "Rating" },
+        ].map((metric) => (
+          <div key={metric.label} className="px-6 py-5 sm:px-7">
             <div className="font-heading text-2xl font-normal tabular-nums sm:text-[28px]">
-              <Skeleton>{value}</Skeleton>
+              <Skeleton>{metric.value}</Skeleton>
             </div>
-            <p className="mt-1 text-xs">
-              <Skeleton>Property metric</Skeleton>
-            </p>
+            <p className="mt-1 text-xs text-muted">{metric.label}</p>
           </div>
         ))}
       </div>
       <div className="grid divide-y divide-line border-b border-line bg-surface lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         <div className="space-y-3 px-6 py-5 sm:px-7">
-          <h2 className="text-xs font-semibold tracking-[0.06em] uppercase">
-            <Skeleton>Property details</Skeleton>
+          <h2 className="text-xs font-semibold tracking-[0.06em] text-muted uppercase">
+            Property details
           </h2>
           <div className="divide-y divide-line">
-            {[0, 1, 2].map((row) => (
+            {["Location", "Manager", "Check-in / out"].map((label) => (
               <div
-                key={row}
+                key={label}
                 className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-4"
               >
-                <span className="text-xs">
-                  <Skeleton>Location</Skeleton>
-                </span>
+                <span className="text-xs text-muted">{label}</span>
                 <span className="text-[13px] leading-5">
                   <Skeleton>
                     123 Ayala Avenue, Makati City, Metro Manila
@@ -89,18 +90,16 @@ function PropertyDetailSkeleton() {
           </div>
         </div>
         <div className="space-y-3 px-6 py-5 sm:px-7">
-          <h2 className="text-xs font-semibold tracking-[0.06em] uppercase">
-            <Skeleton>Publication & rooms</Skeleton>
+          <h2 className="text-xs font-semibold tracking-[0.06em] text-muted uppercase">
+            Publication &amp; rooms
           </h2>
           <div className="divide-y divide-line">
-            {[0, 1, 2].map((row) => (
+            {["Status", "Listing", "Rooms"].map((label) => (
               <div
-                key={row}
+                key={label}
                 className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-4"
               >
-                <span className="text-xs">
-                  <Skeleton>Status</Skeleton>
-                </span>
+                <span className="text-xs text-muted">{label}</span>
                 <span className="text-[13px] leading-5">
                   <Skeleton>Published on Movietelle marketplace</Skeleton>
                 </span>

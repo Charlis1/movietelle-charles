@@ -12,7 +12,7 @@ import { Drawer, DrawerLedgerRow, DrawerSection } from "@/components/ui/drawer";
 import { DataEmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { WorkspaceTableSkeleton } from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { usePagination } from "@/hooks/use-pagination";
@@ -107,9 +107,7 @@ export function CheckOutView() {
       )
     : undefined;
 
-  if (!ready || !todayValue) {
-    return <WorkspaceTableSkeleton label="Loading check-out desk" />;
-  }
+  const isLoading = !ready || !todayValue;
 
   const scopedReservations = filterReservations(data, {
     propertyId: selectedPropertyId,
@@ -130,7 +128,11 @@ export function CheckOutView() {
   ).length;
 
   return (
-    <div className="flex flex-1 flex-col bg-canvas">
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy={isLoading || undefined}
+      aria-label={isLoading ? "Loading check-out desk" : undefined}
+    >
       <PageHeader
         variant="full-bleed"
         eyebrow="Operations"
@@ -155,10 +157,10 @@ export function CheckOutView() {
         value={status}
         onChange={setStatus}
         tabs={[
-          { value: "all", label: "All", count: allCount },
-          { value: "due", label: "Due today", count: dueToday },
-          { value: "in_house", label: "In house", count: inHouse },
-          { value: "completed", label: "Completed", count: completed },
+          { value: "all", label: "All", count: isLoading ? undefined : allCount },
+          { value: "due", label: "Due today", count: isLoading ? undefined : dueToday },
+          { value: "in_house", label: "In house", count: isLoading ? undefined : inHouse },
+          { value: "completed", label: "Completed", count: isLoading ? undefined : completed },
         ]}
       >
         <SearchInput
@@ -171,7 +173,9 @@ export function CheckOutView() {
         />
       </FilterToolbar>
 
-      {rows.length ? (
+      {isLoading ? (
+        <TableRowsSkeleton />
+      ) : rows.length ? (
         <>
           <Table variant="full-bleed" className="min-w-[840px]">
             <Thead>
