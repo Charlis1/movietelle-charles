@@ -54,6 +54,23 @@ describe("TTLock helpers", () => {
   });
 });
 
+const gatewayOfflineFetch: typeof fetch = async (input) => {
+  const url = String(input);
+  if (url.endsWith("/oauth2/token")) {
+    return new Response(
+      JSON.stringify({ access_token: "tok-123", expires_in: 3600 }),
+      { status: 200 },
+    );
+  }
+  return new Response(
+    JSON.stringify({
+      errcode: -3003,
+      description: "The lock is not connected to a gateway.",
+    }),
+    { status: 200 },
+  );
+};
+
 describe("TtlockClient", () => {
   it("caches OAuth token and creates a gateway passcode scoped to booking hours", async () => {
     const calls: Array<{ url: string; body: URLSearchParams }> = [];
@@ -128,23 +145,6 @@ describe("TtlockClient", () => {
   });
 
   it("throws TtlockApiError when TTLock returns a non-zero errcode", async () => {
-    const fakeFetch: typeof fetch = async (input) => {
-      const url = String(input);
-      if (url.endsWith("/oauth2/token")) {
-        return new Response(
-          JSON.stringify({ access_token: "tok-123", expires_in: 3600 }),
-          { status: 200 },
-        );
-      }
-      return new Response(
-        JSON.stringify({
-          errcode: -3003,
-          description: "The lock is not connected to a gateway.",
-        }),
-        { status: 200 },
-      );
-    };
-
     const client = new TtlockClient(
       {
         clientId: "cid",
@@ -153,7 +153,7 @@ describe("TtlockClient", () => {
         passwordMd5: "0123456789abcdef0123456789abcdef",
         apiBaseUrl: "https://euapi.ttlock.com",
       },
-      fakeFetch,
+      gatewayOfflineFetch,
     );
 
     await assert.rejects(

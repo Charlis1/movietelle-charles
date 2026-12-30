@@ -22,7 +22,6 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import {
   addHours,
-  formatDate,
   formatDateTime,
   formatStayWindow,
   normalizeStayTimestamp,

@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
-import { formatDate, formatDateTime, formatStayWindow } from "@/lib/dates";
+import { formatDateTime, formatStayWindow } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { fetchStaffIdDocumentDownload } from "@/controllers/guest-controller";
 import {
