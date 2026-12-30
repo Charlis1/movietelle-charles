@@ -88,7 +88,7 @@ function PropertiesSkeleton() {
               </span>
             </div>
             <p className="mt-4 text-sm leading-relaxed">
-              <Skeleton as="div" className="block">
+              <Skeleton className="block">
                 Boutique short-term rental suites with self check-in and curated
                 in-room amenities.
               </Skeleton>
