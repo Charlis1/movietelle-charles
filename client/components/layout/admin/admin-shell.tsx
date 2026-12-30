@@ -10,7 +10,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { parseHostSlugFromPathname } from "@/lib/host-desk-path";
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { listHostMemberships } from "@/controllers/memberships-controller";
+import { usePathname, useRouter } from "next/navigation";
 import { AdminHeader } from "./admin-header";
 import { AdminSidebar } from "./admin-sidebar";
 import { MobileNavigation } from "./mobile-navigation";
@@ -20,9 +21,25 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { error, workspaceAccessError, refreshSnapshotFromApi } = useAppData();
   const pathname = usePathname();
-  // The shell renders above the /hosts/[slug] layout, so it must derive the
-  // host scope from the pathname itself or sidebar links fall back to the
-  // legacy /dashboard, /admin/check-in routes.
+  const router = useRouter();
+  useEffect(() => {
+    if (pathname.startsWith("/admin/platform")) return;
+    if (workspaceAccessError) {
+      router.replace("/become-a-host");
+      return;
+    }
+    let cancelled = false;
+    void listHostMemberships()
+      .then((memberships) => {
+        if (!cancelled && memberships.length === 0) {
+          router.replace("/become-a-host");
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceAccessError, pathname, router]);
   const hostSlug = parseHostSlugFromPathname(pathname);
 
   useEffect(() => {
@@ -104,13 +121,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   description={workspaceAccessError.message}
                   action={
                     <Link
-                      href="/dashboard"
+                      href="/become-a-host"
                       className={buttonStyles({
                         variant: "primary",
                         size: "sm",
                       })}
                     >
-                      Switch host workspace
+                      Become a host
                     </Link>
                   }
                 />
