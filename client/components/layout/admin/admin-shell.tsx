@@ -7,7 +7,8 @@ import { OrganizationScopeProvider } from "@/components/providers/organization-p
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { parseHostSlugFromPathname } from "@/lib/host-desk-path";
+import { authClient } from "@/lib/auth/client";
+import { useQuery } from "@tanstack/react-query";
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { listHostMemberships } from "@/controllers/memberships-controller";
@@ -40,7 +41,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, [workspaceAccessError, pathname, router]);
-  const hostSlug = parseHostSlugFromPathname(pathname);
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
+  const membershipsQuery = useQuery({
+    queryKey: ["host-memberships", userId],
+    queryFn: listHostMemberships,
+    enabled: Boolean(userId),
+  });
+  // Staff URLs carry no workspace, so it comes from the account's membership.
+  const hostSlug = membershipsQuery.data?.[0]?.slug ?? null;
 
   useEffect(() => {
     document.documentElement.dataset.workspace = "host";
