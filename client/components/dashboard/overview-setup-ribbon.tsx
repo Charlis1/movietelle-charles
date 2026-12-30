@@ -116,7 +116,7 @@ export function OverviewSetupRibbon() {
   const firstProperty = data.properties[0];
   const roomsSetupHref =
     firstProperty && hasProperty
-      ? `${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(firstProperty.id)}`
+      ? deskHref(`/admin/properties/${encodeURIComponent(firstProperty.id)}`)
       : deskHref("/rooms");
 
   if (isRejected) {

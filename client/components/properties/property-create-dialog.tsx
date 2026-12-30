@@ -1,6 +1,10 @@
 "use client";
 
 import { formatAccessPolicySummary } from "@/components/properties/access-policy-summary";
+import {
+  PropertyCreateReviewStep,
+  PropertyCreateRoomStep,
+} from "@/components/properties/property-create-steps";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Alert } from "@/components/ui/alert";
 import { AmenityChipGroup } from "@/components/ui/amenity-chip-group";
@@ -12,18 +16,23 @@ import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
+import type { Property, Room } from "@/controllers/domain-types";
+import { submitPropertyPublication } from "@/controllers/property-publication-controller";
+import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { isStrictInternationalPhone, isStrictPersonName } from "@/lib/phone";
 import { slugifyName, uniqueSlug } from "@/lib/slug";
-import type { Property } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Plus } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, CheckCircle2, Plus, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
+
+type WizardStep = "property" | "room" | "review";
 
 const PROPERTY_AMENITY_OPTIONS = [
   "Wi-Fi",
@@ -102,10 +111,18 @@ export function PropertyCreateDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { data, upsertProperty } = useAppData();
+  const { data, upsertProperty, refreshSnapshotFromApi } = useAppData();
   const { toast } = useToast();
   const router = useRouter();
   const deskHref = useHostDeskHref();
+  const activeHostSlug = useActiveOrganizationSlug();
+  const queryClient = useQueryClient();
+  const [step, setStep] = useState<WizardStep>("property");
+  const [createdProperty, setCreatedProperty] = useState<Property | null>(null);
+  const [createdRoom, setCreatedRoom] = useState<Room | null>(null);
+  const [roomSubmitting, setRoomSubmitting] = useState(false);
+  const [canSubmitReview, setCanSubmitReview] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>("identity");
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -222,13 +239,23 @@ export function PropertyCreateDialog({
   const watchedReqPay = rawReqPay ?? true;
   const watchedHours = rawHours ?? 24;
 
-  const identityMissingCount =
-    (watchedName.trim().length < 2 ? 1 : 0) +
-    (watchedCity.trim().length < 2 ? 1 : 0) +
-    (watchedAddress.trim().length < 4 ? 1 : 0) +
-    (watchedDescription.trim().length < 1 ? 1 : 0) +
-    (watchedAmenities.length < 1 ? 1 : 0);
+  const identityMissingFields = [
+    watchedName.trim().length < 2 ? "Name" : null,
+    watchedCity.trim().length < 2 ? "city" : null,
+    watchedAddress.trim().length < 4 ? "address" : null,
+    watchedDescription.trim().length < 1 ? "description" : null,
+    watchedAmenities.length < 1 ? "amenities" : null,
+  ].filter((item): item is string => item !== null);
+  const identityMissingCount = identityMissingFields.length;
   const identityComplete = identityMissingCount === 0;
+  const identityStatusLabel =
+    identityMissingFields.length === 0
+      ? null
+      : identityMissingFields.length === 1
+        ? `${identityMissingFields[0].charAt(0).toUpperCase()}${identityMissingFields[0].slice(1)} required`
+        : identityMissingFields.length === 2
+          ? `${identityMissingFields[0].charAt(0).toUpperCase()}${identityMissingFields[0].slice(1)} & ${identityMissingFields[1]} required`
+          : `${identityMissingFields[0].charAt(0).toUpperCase()}${identityMissingFields[0].slice(1)}, ${identityMissingFields[1]} & ${identityMissingFields.length - 2} more required`;
   const phoneValid = isStrictInternationalPhone(watchedManagerPhone);
   const operationsMissingCount =
     (watchedManagerName.trim().length < 2 ? 1 : 0) + (phoneValid ? 0 : 1);
@@ -249,8 +276,32 @@ export function PropertyCreateDialog({
     });
   };
 
+  const finishToPropertyDetail = useCallback(
+    (propertyId: string) => {
+      reset(defaultValues);
+      setStep("property");
+      setCreatedProperty(null);
+      setCreatedRoom(null);
+      setCanSubmitReview(false);
+      onClose();
+      router.push(
+        deskHref(`/admin/properties/${encodeURIComponent(propertyId)}`),
+      );
+    },
+    [deskHref, onClose, reset, router],
+  );
+
   const requestClose = () => {
-    if (confirmDiscardOpen || isSubmitting) {
+    if (
+      confirmDiscardOpen ||
+      isSubmitting ||
+      roomSubmitting ||
+      submittingReview
+    ) {
+      return;
+    }
+    if (createdProperty) {
+      finishToPropertyDetail(createdProperty.id);
       return;
     }
     if (isDirty) {
@@ -303,19 +354,43 @@ export function PropertyCreateDialog({
       };
       await upsertProperty(property);
       toast.success("Property saved", {
-        description: `Add your first room for ${property.name} to unlock marketplace submission.`,
+        description: `Now add your first room for ${property.name}.`,
       });
-      reset(defaultValues);
-      onClose();
-      router.push(
-        deskHref(`/admin/properties/${encodeURIComponent(property.id)}`),
-      );
+      setCreatedProperty(property);
+      setStep("room");
     } catch (error) {
       toast.error("Could not create property", {
         description: userFacingError(error, "Check the form and try again."),
       });
     }
   });
+
+  const handleSubmitForReview = async () => {
+    if (!createdProperty) {
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      await submitPropertyPublication(createdProperty.id);
+      await queryClient.invalidateQueries({
+        queryKey: ["property-publication", activeHostSlug, createdProperty.id],
+      });
+      void refreshSnapshotFromApi().catch(() => {});
+      toast.success("Submitted for review", {
+        description: `${createdProperty.name} is now in platform review.`,
+      });
+      finishToPropertyDetail(createdProperty.id);
+    } catch (error) {
+      toast.error("Could not submit for review", {
+        description: userFacingError(
+          error,
+          "You can submit from the property detail page.",
+        ),
+      });
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const navItems: {
     id: SectionId;
@@ -347,374 +422,541 @@ export function PropertyCreateDialog({
     },
   ];
 
+  const dialogTitle =
+    step === "property"
+      ? "Add property"
+      : step === "room"
+        ? "Add first room"
+        : "Submit for review";
+  const dialogDescription =
+    step === "property"
+      ? "Start with essentials; optional details and photos can be refined later."
+      : step === "room"
+        ? `Add at least one room to ${createdProperty?.name ?? "your property"} to unlock marketplace submission.`
+        : "Confirm your new property and room, then submit for marketplace approval.";
+
   return (
     <>
       <Dialog
         open={open}
         onClose={requestClose}
-        title="Add property"
+        title={dialogTitle}
         titleClassName="font-heading text-xl font-normal"
         headerMeta={
-          <span className="text-[11px] text-muted">
-            Required fields marked with <span className="text-danger">*</span>
-          </span>
+          step !== "review" ? (
+            <span className="text-[11px] text-muted">
+              Required fields marked with <span className="text-danger">*</span>
+            </span>
+          ) : undefined
         }
-        description="Start with essentials; optional details and photos can be refined later."
+        description={dialogDescription}
         size="xl"
-        bodyClassName="flex flex-col overflow-hidden p-0 md:flex-row"
+        bodyClassName="flex flex-col overflow-hidden p-0"
         footer={
-          <>
-            <Button variant="secondary" size="sm" onClick={requestClose}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="property-create-form"
-              variant="primary"
-              size="sm"
-              loading={isSubmitting}
-            >
-              {isSubmitting ? "Saving…" : "Save & add rooms"}
-              {!isSubmitting ? <Plus className="size-3.5" aria-hidden /> : null}
-            </Button>
-          </>
+          step === "property" ? (
+            <>
+              <Button variant="secondary" size="sm" onClick={requestClose}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="property-create-form"
+                variant="primary"
+                size="sm"
+                loading={isSubmitting}
+              >
+                {isSubmitting ? "Saving…" : "Save & add first room"}
+                {!isSubmitting ? (
+                  <ArrowRight className="size-3.5" aria-hidden />
+                ) : null}
+              </Button>
+            </>
+          ) : step === "room" ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={roomSubmitting}
+                onClick={() => {
+                  if (createdProperty) {
+                    finishToPropertyDetail(createdProperty.id);
+                  }
+                }}
+              >
+                Skip for now
+              </Button>
+              <Button
+                type="submit"
+                form="property-create-room-form"
+                variant="primary"
+                size="sm"
+                loading={roomSubmitting}
+              >
+                {roomSubmitting ? "Saving…" : "Save room & continue"}
+                {!roomSubmitting ? (
+                  <Plus className="size-3.5" aria-hidden />
+                ) : null}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={submittingReview}
+                onClick={() => {
+                  if (createdProperty) {
+                    finishToPropertyDetail(createdProperty.id);
+                  }
+                }}
+              >
+                Keep as draft
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={submittingReview}
+                disabled={!canSubmitReview}
+                onClick={() => void handleSubmitForReview()}
+              >
+                {submittingReview ? "Submitting…" : "Submit for review"}
+                {!submittingReview ? (
+                  <Send className="size-3.5" aria-hidden />
+                ) : null}
+              </Button>
+            </>
+          )
         }
       >
-        <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-canvas/50 px-4 py-2 md:hidden">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={activeSection === item.id ? "step" : undefined}
-              onClick={() => scrollToSection(item.id)}
-              className={cn(
-                "shrink-0 rounded-control px-2.5 py-1 text-xs font-medium transition-colors",
-                activeSection === item.id
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted hover:text-ink",
-              )}
-            >
-              {item.mobileLabel}
-            </button>
-          ))}
+        <div
+          aria-label="Property creation steps"
+          className="flex shrink-0 items-center gap-2 border-b border-line bg-canvas/60 px-5 py-2.5 text-xs sm:px-6"
+        >
+          {(
+            [
+              { id: "property", number: 1, label: "Property" },
+              { id: "room", number: 2, label: "First room" },
+              { id: "review", number: 3, label: "Submit for review" },
+            ] as const
+          ).map((item, index) => {
+            const done =
+              (item.id === "property" && Boolean(createdProperty)) ||
+              (item.id === "room" && Boolean(createdRoom));
+            const current = step === item.id;
+            return (
+              <div key={item.id} className="flex items-center gap-2">
+                {index > 0 ? (
+                  <span className="h-px w-4 bg-line sm:w-6" aria-hidden />
+                ) : null}
+                <span
+                  aria-current={current ? "step" : undefined}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 font-medium",
+                    done
+                      ? "text-success"
+                      : current
+                        ? "text-primary"
+                        : "text-muted",
+                  )}
+                >
+                  {done ? (
+                    <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+                  ) : (
+                    <span
+                      className={cn(
+                        "inline-flex size-4 items-center justify-center rounded-full font-mono text-[10px]",
+                        current
+                          ? "bg-primary text-white"
+                          : "border border-line text-muted",
+                      )}
+                    >
+                      {item.number}
+                    </span>
+                  )}
+                  <span>{item.label}</span>
+                </span>
+              </div>
+            );
+          })}
         </div>
 
-        <aside className="hidden w-56 shrink-0 flex-col justify-between border-r border-line bg-canvas/40 p-3 md:flex">
-          <nav aria-label="Form sections" className="space-y-1">
-            {navItems.map((item) => {
-              const active = activeSection === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={active ? "step" : undefined}
-                  onClick={() => scrollToSection(item.id)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-control border-l-2 px-3 py-2 text-left text-xs transition-colors",
-                    active
-                      ? "border-primary bg-primary/8 font-medium text-primary"
-                      : "border-transparent text-muted hover:bg-canvas hover:text-ink",
-                  )}
-                >
-                  <span className="truncate">{item.label}</span>
-                  <span
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+          {step === "room" && createdProperty ? (
+            <PropertyCreateRoomStep
+              property={createdProperty}
+              onCreated={(room) => {
+                setCreatedRoom(room);
+                setStep("review");
+              }}
+              onSubmittingChange={setRoomSubmitting}
+            />
+          ) : step === "review" && createdProperty && createdRoom ? (
+            <PropertyCreateReviewStep
+              property={createdProperty}
+              room={createdRoom}
+              onCanSubmitChange={setCanSubmitReview}
+            />
+          ) : (
+            <>
+              <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-canvas/50 px-4 py-2 md:hidden">
+                {navItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={
+                      activeSection === item.id ? "step" : undefined
+                    }
+                    onClick={() => scrollToSection(item.id)}
                     className={cn(
-                      "shrink-0 font-mono text-[10px]",
-                      item.complete
-                        ? "text-success"
-                        : active
-                          ? "text-primary"
-                          : "text-muted",
+                      "inline-flex shrink-0 items-center gap-1 rounded-control px-2.5 py-1 text-xs font-medium transition-colors",
+                      activeSection === item.id
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted hover:text-ink",
                     )}
                   >
-                    {item.meta}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-          <p className="px-3 pb-1 text-[11px] leading-4 text-muted">
-            Sections highlight as you scroll.
-          </p>
-        </aside>
-
-        <div
-          ref={scrollContainerRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin"
-        >
-          <form
-            id="property-create-form"
-            onSubmit={onSubmit}
-            noValidate
-            className="divide-y divide-line"
-          >
-            <section
-              ref={(node) => {
-                sectionRefs.current.identity = node;
-              }}
-              data-section-id="identity"
-              className="space-y-4 px-5 py-5 sm:px-6"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-                  Identity &amp; location
-                </h3>
-                {identityComplete ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
-                    <CheckCircle2 className="size-3.5" aria-hidden />
-                    Essentials complete
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label="Property name"
-                  htmlFor="create-property-name"
-                  required
-                  error={errors.name?.message}
-                  className="sm:col-span-2"
-                >
-                  <Input
-                    id="create-property-name"
-                    placeholder="Casa Solis Intramuros"
-                    invalid={Boolean(errors.name)}
-                    valid={watchedName.trim().length >= 2}
-                    {...register("name")}
-                  />
-                </Field>
-                <Field
-                  label="City"
-                  htmlFor="create-property-city"
-                  required
-                  error={errors.city?.message}
-                >
-                  <Input
-                    id="create-property-city"
-                    placeholder="Manila"
-                    invalid={Boolean(errors.city)}
-                    valid={watchedCity.trim().length >= 2}
-                    {...register("city")}
-                  />
-                </Field>
-                <Field
-                  label="Province / region"
-                  htmlFor="create-property-province"
-                  hint="Optional"
-                  error={errors.province?.message}
-                >
-                  <Input
-                    id="create-property-province"
-                    placeholder="Metro Manila"
-                    invalid={Boolean(errors.province)}
-                    {...register("province")}
-                  />
-                </Field>
-                <Field
-                  label="Address"
-                  htmlFor="create-property-address"
-                  required
-                  error={errors.address?.message}
-                  className="sm:col-span-2"
-                >
-                  <Input
-                    id="create-property-address"
-                    placeholder="148 General Luna St, Intramuros"
-                    invalid={Boolean(errors.address)}
-                    valid={watchedAddress.trim().length >= 4}
-                    {...register("address")}
-                  />
-                </Field>
-              </div>
-
-              <Field
-                label="Amenities"
-                required
-                hint="Select at least one"
-                error={errors.amenities?.message}
-              >
-                <Controller
-                  control={control}
-                  name="amenities"
-                  render={({ field }) => (
-                    <AmenityChipGroup
-                      options={PROPERTY_AMENITY_OPTIONS}
-                      selected={field.value ?? []}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-              </Field>
-
-              <Field
-                label="Description"
-                htmlFor="create-property-description"
-                required
-                error={errors.description?.message}
-              >
-                <Textarea
-                  id="create-property-description"
-                  className="min-h-20"
-                  placeholder="Boutique heritage suites inside historic Intramuros."
-                  invalid={Boolean(errors.description)}
-                  {...register("description")}
-                />
-              </Field>
-            </section>
-
-            <section
-              ref={(node) => {
-                sectionRefs.current.operations = node;
-              }}
-              data-section-id="operations"
-              className="space-y-4 px-5 py-5 sm:px-6"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-                  Operations &amp; contact
-                </h3>
-                {operationsStatusLabel ? (
-                  <span className="text-[11px] font-medium text-warning">
-                    {operationsStatusLabel}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
-                    <CheckCircle2 className="size-3.5" aria-hidden />
-                    Complete
-                  </span>
-                )}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label="Manager name"
-                  htmlFor="create-property-manager"
-                  required
-                  error={errors.managerName?.message}
-                >
-                  <Input
-                    id="create-property-manager"
-                    placeholder="Elena Ramos"
-                    invalid={Boolean(errors.managerName)}
-                    valid={
-                      watchedManagerName.trim().length >= 2 &&
-                      isStrictPersonName(watchedManagerName)
-                    }
-                    {...register("managerName")}
-                  />
-                </Field>
-                <Field
-                  label="Manager phone"
-                  htmlFor="create-property-phone"
-                  required
-                  error={errors.managerPhone?.message}
-                >
-                  <Controller
-                    control={control}
-                    name="managerPhone"
-                    render={({ field }) => (
-                      <PhoneInput
-                        id="create-property-phone"
-                        value={field.value}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        invalid={Boolean(errors.managerPhone)}
+                    {item.complete ? (
+                      <CheckCircle2
+                        className="size-3 text-success"
+                        aria-hidden
                       />
-                    )}
-                  />
-                </Field>
-                <Field
-                  label="Check-in time"
-                  htmlFor="create-property-checkin"
-                  error={errors.checkInTime?.message}
-                >
-                  <Input
-                    id="create-property-checkin"
-                    type="time"
-                    invalid={Boolean(errors.checkInTime)}
-                    {...register("checkInTime")}
-                  />
-                </Field>
-                <Field
-                  label="Check-out time"
-                  htmlFor="create-property-checkout"
-                  error={errors.checkOutTime?.message}
-                >
-                  <Input
-                    id="create-property-checkout"
-                    type="time"
-                    invalid={Boolean(errors.checkOutTime)}
-                    {...register("checkOutTime")}
-                  />
-                </Field>
+                    ) : null}
+                    {item.mobileLabel}
+                  </button>
+                ))}
               </div>
 
-              <Field
-                label="House rules"
-                htmlFor="create-property-rules"
-                hint="Optional · one rule per line"
-                error={errors.houseRules?.message}
+              <aside className="hidden w-56 shrink-0 flex-col justify-between border-r border-line bg-canvas/40 p-3 md:flex">
+                <nav aria-label="Form sections" className="space-y-1">
+                  {navItems.map((item) => {
+                    const active = activeSection === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-current={active ? "step" : undefined}
+                        onClick={() => scrollToSection(item.id)}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-2 rounded-control border-l-2 px-3 py-2 text-left text-xs transition-colors",
+                          active
+                            ? "border-primary bg-primary/8 font-medium text-primary"
+                            : "border-transparent text-muted hover:bg-canvas hover:text-ink",
+                        )}
+                      >
+                        <span className="truncate">{item.label}</span>
+                        <span
+                          className={cn(
+                            "inline-flex shrink-0 items-center gap-1 font-mono text-[10px]",
+                            item.complete
+                              ? "text-success"
+                              : active
+                                ? "text-primary"
+                                : "text-muted",
+                          )}
+                        >
+                          {item.complete ? (
+                            <CheckCircle2
+                              className="size-3 shrink-0"
+                              aria-hidden
+                            />
+                          ) : null}
+                          {item.meta}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
+                <p className="px-3 pb-1 text-[11px] leading-4 text-muted">
+                  Sections highlight as you scroll.
+                </p>
+              </aside>
+
+              <div
+                ref={scrollContainerRef}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin"
               >
-                <Textarea
-                  id="create-property-rules"
-                  className="min-h-24"
-                  invalid={Boolean(errors.houseRules)}
-                  {...register("houseRules")}
-                />
-              </Field>
-            </section>
-
-            <section
-              ref={(node) => {
-                sectionRefs.current.access = node;
-              }}
-              data-section-id="access"
-              className="space-y-4 px-5 py-5 sm:px-6"
-            >
-              <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-                Access release conditions
-              </h3>
-
-              <Alert tone="info" className="text-xs leading-5">
-                {formatAccessPolicySummary({
-                  requireRegistrationSubmitted: watchedReqReg,
-                  requireIdentityReviewed: watchedReqId,
-                  requirePaymentCleared: watchedReqPay,
-                  hoursBeforeArrival: watchedHours,
-                })}
-              </Alert>
-
-              <div className="space-y-3.5 rounded-control border border-line bg-canvas/40 p-4">
-                <Switch
-                  label="Require submitted registration"
-                  {...register("requireRegistrationSubmitted")}
-                />
-                <Switch
-                  label="Require staff ID review"
-                  {...register("requireIdentityReviewed")}
-                />
-                <Switch
-                  label="Require cleared payment"
-                  {...register("requirePaymentCleared")}
-                />
-                <Field
-                  label="Hours before arrival"
-                  htmlFor="create-property-hours"
-                  error={errors.hoursBeforeArrival?.message}
+                <form
+                  id="property-create-form"
+                  onSubmit={onSubmit}
+                  noValidate
+                  className="divide-y divide-line"
                 >
-                  <Input
-                    id="create-property-hours"
-                    type="number"
-                    min={0}
-                    max={168}
-                    className="w-32 tabular-nums"
-                    invalid={Boolean(errors.hoursBeforeArrival)}
-                    {...register("hoursBeforeArrival", { valueAsNumber: true })}
-                  />
-                </Field>
+                  <section
+                    ref={(node) => {
+                      sectionRefs.current.identity = node;
+                    }}
+                    data-section-id="identity"
+                    className="space-y-4 px-5 py-5 sm:px-6"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+                        Identity &amp; location
+                      </h3>
+                      {identityStatusLabel ? (
+                        <span className="text-[11px] font-medium text-warning">
+                          {identityStatusLabel}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                          <CheckCircle2 className="size-3.5" aria-hidden />
+                          Essentials complete
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field
+                        label="Property name"
+                        htmlFor="create-property-name"
+                        required
+                        error={errors.name?.message}
+                        className="sm:col-span-2"
+                      >
+                        <Input
+                          id="create-property-name"
+                          placeholder="Casa Solis Intramuros"
+                          invalid={Boolean(errors.name)}
+                          valid={watchedName.trim().length >= 2}
+                          {...register("name")}
+                        />
+                      </Field>
+                      <Field
+                        label="City"
+                        htmlFor="create-property-city"
+                        required
+                        error={errors.city?.message}
+                      >
+                        <Input
+                          id="create-property-city"
+                          placeholder="Manila"
+                          invalid={Boolean(errors.city)}
+                          valid={watchedCity.trim().length >= 2}
+                          {...register("city")}
+                        />
+                      </Field>
+                      <Field
+                        label="Province / region"
+                        htmlFor="create-property-province"
+                        hint="Optional"
+                        error={errors.province?.message}
+                      >
+                        <Input
+                          id="create-property-province"
+                          placeholder="Metro Manila"
+                          invalid={Boolean(errors.province)}
+                          {...register("province")}
+                        />
+                      </Field>
+                      <Field
+                        label="Address"
+                        htmlFor="create-property-address"
+                        required
+                        error={errors.address?.message}
+                        className="sm:col-span-2"
+                      >
+                        <Input
+                          id="create-property-address"
+                          placeholder="148 General Luna St, Intramuros"
+                          invalid={Boolean(errors.address)}
+                          valid={watchedAddress.trim().length >= 4}
+                          {...register("address")}
+                        />
+                      </Field>
+                    </div>
+
+                    <Field
+                      label="Amenities"
+                      required
+                      hint="Select at least one"
+                      error={errors.amenities?.message}
+                    >
+                      <Controller
+                        control={control}
+                        name="amenities"
+                        render={({ field }) => (
+                          <AmenityChipGroup
+                            options={PROPERTY_AMENITY_OPTIONS}
+                            selected={field.value ?? []}
+                            onChange={field.onChange}
+                          />
+                        )}
+                      />
+                    </Field>
+
+                    <Field
+                      label="Description"
+                      htmlFor="create-property-description"
+                      required
+                      error={errors.description?.message}
+                    >
+                      <Textarea
+                        id="create-property-description"
+                        className="min-h-20"
+                        placeholder="Boutique heritage suites inside historic Intramuros."
+                        invalid={Boolean(errors.description)}
+                        {...register("description")}
+                      />
+                    </Field>
+                  </section>
+
+                  <section
+                    ref={(node) => {
+                      sectionRefs.current.operations = node;
+                    }}
+                    data-section-id="operations"
+                    className="space-y-4 px-5 py-5 sm:px-6"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+                        Operations &amp; contact
+                      </h3>
+                      {operationsStatusLabel ? (
+                        <span className="text-[11px] font-medium text-warning">
+                          {operationsStatusLabel}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                          <CheckCircle2 className="size-3.5" aria-hidden />
+                          Complete
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field
+                        label="Manager name"
+                        htmlFor="create-property-manager"
+                        required
+                        error={errors.managerName?.message}
+                      >
+                        <Input
+                          id="create-property-manager"
+                          placeholder="Elena Ramos"
+                          invalid={Boolean(errors.managerName)}
+                          valid={
+                            watchedManagerName.trim().length >= 2 &&
+                            isStrictPersonName(watchedManagerName)
+                          }
+                          {...register("managerName")}
+                        />
+                      </Field>
+                      <Field
+                        label="Manager phone"
+                        htmlFor="create-property-phone"
+                        required
+                        error={errors.managerPhone?.message}
+                      >
+                        <Controller
+                          control={control}
+                          name="managerPhone"
+                          render={({ field }) => (
+                            <PhoneInput
+                              id="create-property-phone"
+                              value={field.value}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              invalid={Boolean(errors.managerPhone)}
+                            />
+                          )}
+                        />
+                      </Field>
+                      <Field
+                        label="Check-in time"
+                        htmlFor="create-property-checkin"
+                        error={errors.checkInTime?.message}
+                      >
+                        <Input
+                          id="create-property-checkin"
+                          type="time"
+                          invalid={Boolean(errors.checkInTime)}
+                          {...register("checkInTime")}
+                        />
+                      </Field>
+                      <Field
+                        label="Check-out time"
+                        htmlFor="create-property-checkout"
+                        error={errors.checkOutTime?.message}
+                      >
+                        <Input
+                          id="create-property-checkout"
+                          type="time"
+                          invalid={Boolean(errors.checkOutTime)}
+                          {...register("checkOutTime")}
+                        />
+                      </Field>
+                    </div>
+
+                    <Field
+                      label="House rules"
+                      htmlFor="create-property-rules"
+                      hint="Optional · one rule per line"
+                      error={errors.houseRules?.message}
+                    >
+                      <Textarea
+                        id="create-property-rules"
+                        className="min-h-24"
+                        invalid={Boolean(errors.houseRules)}
+                        {...register("houseRules")}
+                      />
+                    </Field>
+                  </section>
+
+                  <section
+                    ref={(node) => {
+                      sectionRefs.current.access = node;
+                    }}
+                    data-section-id="access"
+                    className="space-y-4 px-5 py-5 sm:px-6"
+                  >
+                    <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+                      Access release conditions
+                    </h3>
+
+                    <Alert tone="info" className="text-xs leading-5">
+                      {formatAccessPolicySummary({
+                        requireRegistrationSubmitted: watchedReqReg,
+                        requireIdentityReviewed: watchedReqId,
+                        requirePaymentCleared: watchedReqPay,
+                        hoursBeforeArrival: watchedHours,
+                      })}
+                    </Alert>
+
+                    <div className="space-y-3.5 rounded-control border border-line bg-canvas/40 p-4">
+                      <Switch
+                        label="Require submitted registration"
+                        {...register("requireRegistrationSubmitted")}
+                      />
+                      <Switch
+                        label="Require staff ID review"
+                        {...register("requireIdentityReviewed")}
+                      />
+                      <Switch
+                        label="Require cleared payment"
+                        {...register("requirePaymentCleared")}
+                      />
+                      <Field
+                        label="Hours before arrival"
+                        htmlFor="create-property-hours"
+                        error={errors.hoursBeforeArrival?.message}
+                      >
+                        <Input
+                          id="create-property-hours"
+                          type="number"
+                          min={0}
+                          max={168}
+                          className="w-32 tabular-nums"
+                          invalid={Boolean(errors.hoursBeforeArrival)}
+                          {...register("hoursBeforeArrival", {
+                            valueAsNumber: true,
+                          })}
+                        />
+                      </Field>
+                    </div>
+                  </section>
+                </form>
               </div>
-            </section>
-          </form>
+            </>
+          )}
         </div>
       </Dialog>
 
