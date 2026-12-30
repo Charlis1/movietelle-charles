@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { NumberStepper } from "@/components/ui/number-stepper";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import type { PaymentMethod } from "@/controllers/domain-types";
@@ -371,13 +372,19 @@ export function ReservationCreateDialog({
               required
               error={errors.adults?.message}
             >
-              <Input
-                id="mb-adults"
-                type="number"
-                min={1}
-                max={20}
-                invalid={Boolean(errors.adults)}
-                {...register("adults", { valueAsNumber: true })}
+              <Controller
+                control={control}
+                name="adults"
+                render={({ field }) => (
+                  <NumberStepper
+                    id="mb-adults"
+                    label="adults"
+                    value={field.value}
+                    min={1}
+                    max={20}
+                    onChange={field.onChange}
+                  />
+                )}
               />
             </Field>
             <Field
@@ -385,13 +392,19 @@ export function ReservationCreateDialog({
               htmlFor="mb-children"
               error={errors.children?.message}
             >
-              <Input
-                id="mb-children"
-                type="number"
-                min={0}
-                max={20}
-                invalid={Boolean(errors.children)}
-                {...register("children", { valueAsNumber: true })}
+              <Controller
+                control={control}
+                name="children"
+                render={({ field }) => (
+                  <NumberStepper
+                    id="mb-children"
+                    label="children"
+                    value={field.value}
+                    min={0}
+                    max={20}
+                    onChange={field.onChange}
+                  />
+                )}
               />
             </Field>
           </div>

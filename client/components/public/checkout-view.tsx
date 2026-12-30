@@ -144,12 +144,19 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     },
   });
 
-  const watchedPaymentOption = useWatch({
-    control: form.control,
-    name: "paymentOption",
-  });
+  const [watchedPaymentOption, watchedFullName, watchedEmail, watchedAddress] =
+    useWatch({
+      control: form.control,
+      name: ["paymentOption", "fullName", "email", "address"],
+    });
   const paymentOption: PaymentOption =
     watchedPaymentOption === "deposit" ? "deposit" : "full";
+  const fullNameValid =
+    Boolean(watchedFullName?.trim()) &&
+    isStrictPersonName(watchedFullName ?? "");
+  const emailValid =
+    Boolean(watchedEmail?.trim()) && isStrictEmail(watchedEmail ?? "");
+  const addressValid = (watchedAddress ?? "").trim().length >= 5;
 
   const roomType = data.roomTypes.find((item) => item.id === roomTypeId);
   const property = roomType
@@ -500,6 +507,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                         autoComplete="name"
                         placeholder="As shown on your ID"
                         invalid={Boolean(form.formState.errors.fullName)}
+                        valid={fullNameValid}
                         {...form.register("fullName")}
                       />
                     </Field>
@@ -516,6 +524,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                         autoComplete="email"
                         placeholder="you@example.com"
                         invalid={Boolean(form.formState.errors.email)}
+                        valid={emailValid}
                         {...form.register("email")}
                       />
                     </Field>
@@ -549,6 +558,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                       <Input
                         id="checkout-address"
                         autoComplete="street-address"
+                        valid={addressValid}
                         placeholder="House, street, barangay"
                         invalid={Boolean(form.formState.errors.address)}
                         {...form.register("address")}

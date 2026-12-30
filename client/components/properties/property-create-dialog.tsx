@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
+import { NumberStepper } from "@/components/ui/number-stepper";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
@@ -17,7 +18,7 @@ import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { isStrictInternationalPhone, isStrictPersonName } from "@/lib/phone";
 import { slugifyName, uniqueSlug } from "@/lib/slug";
-import type { Property } from "@/controllers/domain-types";
+import type { Property, Room, RoomType } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -75,6 +76,10 @@ const propertyCreateSchema = z.object({
     .int("Use whole hours.")
     .min(0, "Use zero or more hours.")
     .max(168, "Use 168 hours or fewer."),
+  firstRoomTypeName: z.string().trim().optional().default(""),
+  firstRoomRate: z.number().min(0).optional().default(0),
+  firstRoomCapacity: z.number().int().min(1).max(20).optional().default(2),
+  firstRoomNumber: z.string().trim().optional().default(""),
 });
 
 type PropertyCreateInput = z.input<typeof propertyCreateSchema>;
@@ -96,6 +101,10 @@ const defaultValues: PropertyCreateValues = {
   requireIdentityReviewed: true,
   requirePaymentCleared: true,
   hoursBeforeArrival: 24,
+  firstRoomTypeName: "",
+  firstRoomRate: 0,
+  firstRoomCapacity: 2,
+  firstRoomNumber: "",
 };
 
 export function PropertyCreateDialog({
@@ -105,7 +114,7 @@ export function PropertyCreateDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { data, upsertProperty } = useAppData();
+  const { data, upsertProperty, upsertRoomType, upsertRoom } = useAppData();
   const { toast } = useToast();
   const router = useRouter();
   const deskHref = useHostDeskHref();
@@ -174,6 +183,8 @@ export function PropertyCreateDialog({
     rawName,
     rawCity,
     rawAddress,
+    rawDescription,
+    rawAmenities,
     rawManagerName,
     rawManagerPhone,
     rawReqReg,
@@ -186,6 +197,8 @@ export function PropertyCreateDialog({
       "name",
       "city",
       "address",
+      "description",
+      "amenities",
       "managerName",
       "managerPhone",
       "requireRegistrationSubmitted",
@@ -198,6 +211,8 @@ export function PropertyCreateDialog({
   const watchedName = rawName ?? "";
   const watchedCity = rawCity ?? "";
   const watchedAddress = rawAddress ?? "";
+  const watchedDescription = rawDescription ?? "";
+  const watchedAmenities = rawAmenities ?? [];
   const watchedManagerName = rawManagerName ?? "";
   const watchedManagerPhone = rawManagerPhone ?? "";
   const watchedReqReg = rawReqReg ?? true;
@@ -205,10 +220,13 @@ export function PropertyCreateDialog({
   const watchedReqPay = rawReqPay ?? true;
   const watchedHours = rawHours ?? 24;
 
-  const identityComplete =
-    watchedName.trim().length >= 2 &&
-    watchedCity.trim().length >= 2 &&
-    watchedAddress.trim().length >= 4;
+  const identityMissingCount =
+    (watchedName.trim().length < 2 ? 1 : 0) +
+    (watchedCity.trim().length < 2 ? 1 : 0) +
+    (watchedAddress.trim().length < 4 ? 1 : 0) +
+    (watchedDescription.trim().length < 12 ? 1 : 0) +
+    (watchedAmenities.length < 1 ? 1 : 0);
+  const identityComplete = identityMissingCount === 0;
   const phoneValid = isStrictInternationalPhone(watchedManagerPhone);
   const operationsMissingCount =
     (watchedManagerName.trim().length < 2 ? 1 : 0) + (phoneValid ? 0 : 1);
@@ -218,7 +236,7 @@ export function PropertyCreateDialog({
       : watchedManagerName.trim().length < 2
         ? "Manager name required"
         : !phoneValid
-          ? "Valid +63 phone required"
+          ? "Valid phone required"
           : null;
 
   const scrollToSection = (sectionId: SectionId) => {
@@ -282,6 +300,49 @@ export function PropertyCreateDialog({
         },
       };
       await upsertProperty(property);
+      const hasFirstRoom =
+        values.firstRoomTypeName.trim().length >= 2 &&
+        values.firstRoomRate > 0 &&
+        values.firstRoomNumber.trim().length >= 1;
+      if (hasFirstRoom) {
+        const roomTypeId = crypto.randomUUID();
+        const roomType: RoomType = {
+          id: roomTypeId,
+          propertyId: property.id,
+          name: values.firstRoomTypeName.trim(),
+          description: `${values.firstRoomTypeName.trim()} at ${property.name}.`,
+          bedConfiguration: "1 Queen bed",
+          capacity: values.firstRoomCapacity || 2,
+          sizeSqm: 28,
+          baseRate: values.firstRoomRate,
+          amenities: values.amenities,
+          photos: [],
+        };
+        await upsertRoomType(roomType);
+        const room: Room = {
+          id: crypto.randomUUID(),
+          propertyId: property.id,
+          roomTypeId,
+          name: values.firstRoomNumber.trim(),
+          type: values.firstRoomTypeName.trim(),
+          floor: "1",
+          capacity: values.firstRoomCapacity || 2,
+          ratePerNight: values.firstRoomRate,
+          sizeSqm: 28,
+          status: "ready",
+          amenities: values.amenities,
+          readinessNote: "",
+          lastInspectedAt: new Date().toISOString(),
+        };
+        await upsertRoom(room);
+        toast.success("Property and first room created", {
+          description: `${property.name} is ready to submit for review.`,
+        });
+        reset(defaultValues);
+        onClose();
+        router.push(deskHref(`/admin/properties/${property.id}`));
+        return;
+      }
       toast.success("Property created", {
         description: `${property.name} is ready for rooms and bookings.`,
       });
@@ -307,7 +368,7 @@ export function PropertyCreateDialog({
       id: "identity",
       label: "Identity & location",
       mobileLabel: "Identity",
-      meta: identityComplete ? "Done" : "Required",
+      meta: identityComplete ? "Done" : `${identityMissingCount} req`,
       complete: identityComplete,
     },
     {
@@ -571,6 +632,10 @@ export function PropertyCreateDialog({
                     id="create-property-manager"
                     placeholder="Elena Ramos"
                     invalid={Boolean(errors.managerName)}
+                    valid={
+                      watchedManagerName.trim().length >= 2 &&
+                      isStrictPersonName(watchedManagerName)
+                    }
                     {...register("managerName")}
                   />
                 </Field>
@@ -683,6 +748,63 @@ export function PropertyCreateDialog({
                     {...register("hoursBeforeArrival", { valueAsNumber: true })}
                   />
                 </Field>
+              </div>
+              <div className="rounded-control border border-line bg-canvas/50 p-4">
+                <p className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+                  First room &amp; rate (optional)
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Add your first room type and unit now to unlock marketplace
+                  submission immediately.
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label="Room type name"
+                    htmlFor="create-first-room-type"
+                  >
+                    <Input
+                      id="create-first-room-type"
+                      placeholder="Deluxe Queen"
+                      {...register("firstRoomTypeName")}
+                    />
+                  </Field>
+                  <Field label="Room number" htmlFor="create-first-room-number">
+                    <Input
+                      id="create-first-room-number"
+                      placeholder="101"
+                      {...register("firstRoomNumber")}
+                    />
+                  </Field>
+                  <Field
+                    label="Nightly rate (PHP)"
+                    htmlFor="create-first-room-rate"
+                  >
+                    <Input
+                      id="create-first-room-rate"
+                      type="number"
+                      min={0}
+                      step={50}
+                      placeholder="3500"
+                      {...register("firstRoomRate", { valueAsNumber: true })}
+                    />
+                  </Field>
+                  <Field label="Max guests" htmlFor="create-first-room-cap">
+                    <Controller
+                      control={control}
+                      name="firstRoomCapacity"
+                      render={({ field }) => (
+                        <NumberStepper
+                          id="create-first-room-cap"
+                          label="max guests"
+                          value={field.value ?? 2}
+                          min={1}
+                          max={20}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                  </Field>
+                </div>
               </div>
             </section>
           </form>
