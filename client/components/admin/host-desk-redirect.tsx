@@ -38,7 +38,7 @@ function HostDeskRedirectInner({ deskPath }: { deskPath: string }) {
   });
 
   useEffect(() => {
-    if (memberships && memberships.length === 1) {
+    if (memberships && memberships.length >= 1) {
       router.replace(hostDeskHref(memberships[0].slug, deskPathWithQuery));
       return;
     }
@@ -79,7 +79,7 @@ function HostDeskRedirectInner({ deskPath }: { deskPath: string }) {
     );
   }
 
-  if (memberships.length === 1) {
+  if (memberships.length >= 1) {
     return <PageSkeleton />;
   }
 
