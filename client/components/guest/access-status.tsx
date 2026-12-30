@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useToday } from "@/hooks/use-today";
+import { formatDateTime } from "@/lib/dates";
 import { humanize } from "@/lib/format";
 import { accessEligibility } from "@/controllers/app-data-queries";
 import type {
@@ -84,9 +85,33 @@ export function AccessStatus({
           </div>
         </div>
       ) : unlocked && property ? (
-        property.accessInstructions.length > 0 ? (
-          <div className="divide-y divide-line">
-            {property.accessInstructions.map((instruction) => (
+        <div className="divide-y divide-line">
+          {reservation.accessPasscode ? (
+            <div className="bg-success/5 px-5 py-4">
+              <p className="text-[11px] font-semibold tracking-[0.1em] text-success uppercase">
+                Door lock passcode
+              </p>
+              <p className="mt-1.5 font-mono text-2xl font-semibold tracking-[0.22em] text-ink">
+                {reservation.accessPasscode}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Valid{" "}
+                <span className="font-medium text-ink">
+                  {formatDateTime(
+                    reservation.accessPasscodeValidFrom ?? reservation.checkIn,
+                  )}
+                </span>{" "}
+                –{" "}
+                <span className="font-medium text-ink">
+                  {formatDateTime(
+                    reservation.accessPasscodeValidUntil ?? reservation.checkOut,
+                  )}
+                </span>
+              </p>
+            </div>
+          ) : null}
+          {property.accessInstructions.length > 0 ? (
+            property.accessInstructions.map((instruction) => (
               <div key={instruction.id} className="px-5 py-4">
                 <div className="flex items-center gap-2">
                   <span className="rounded-full bg-primary/8 px-2 py-0.5 text-[10px] font-medium text-primary">
@@ -100,18 +125,18 @@ export function AccessStatus({
                   {instruction.details}
                 </p>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="px-5 py-5 text-xs leading-5 text-muted">
-            Access has been released, but no manual access instructions are
-            listed yet. Contact {property.managerName} at{" "}
-            <span className="font-medium text-ink">
-              {property.managerPhone}
-            </span>{" "}
-            for arrival details.
-          </div>
-        )
+            ))
+          ) : !reservation.accessPasscode ? (
+            <div className="px-5 py-5 text-xs leading-5 text-muted">
+              Access has been released, but no manual access instructions are
+              listed yet. Contact {property.managerName} at{" "}
+              <span className="font-medium text-ink">
+                {property.managerPhone}
+              </span>{" "}
+              for arrival details.
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div className="px-5 py-5">
           <div className="flex items-start gap-2.5 rounded-control border border-warning/25 bg-warning/8 p-3.5">

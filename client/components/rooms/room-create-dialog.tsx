@@ -63,6 +63,11 @@ const roomCreateSchema = z.object({
     .max(200, "Keep notes under 200 characters.")
     .optional()
     .default(""),
+  ttlockLockId: z
+    .number({ error: "Enter a valid TTLock lock ID." })
+    .int("Lock ID must be a whole number.")
+    .min(1, "Lock ID must be positive.")
+    .optional(),
 });
 
 type RoomCreateInput = z.input<typeof roomCreateSchema>;
@@ -80,6 +85,7 @@ function emptyRoomValues(propertyId: string): RoomCreateInput {
     amenities: ["Wi-Fi", "Air conditioning"],
     status: "ready",
     readinessNote: "Inspected and ready",
+    ttlockLockId: undefined,
   };
 }
 
@@ -319,6 +325,7 @@ export function RoomCreateDialog({
         amenities: values.amenities,
         readinessNote: values.readinessNote.trim(),
         lastInspectedAt: new Date().toISOString(),
+        ttlockLockId: values.ttlockLockId ?? null,
       };
       await upsertRoom(room);
       toast.success("Room added", {
@@ -723,6 +730,28 @@ export function RoomCreateDialog({
                       placeholder="Inspected and ready"
                       invalid={Boolean(errors.readinessNote)}
                       {...register("readinessNote")}
+                    />
+                  </Field>
+
+                  <Field
+                    label="TTLock lock ID"
+                    htmlFor="create-room-ttlock-lock-id"
+                    hint="Optional — provisions a booking-hour passcode via TTLock gateway"
+                    error={errors.ttlockLockId?.message}
+                  >
+                    <Input
+                      id="create-room-ttlock-lock-id"
+                      type="number"
+                      min={1}
+                      placeholder="e.g. 555111"
+                      className="tabular-nums"
+                      invalid={Boolean(errors.ttlockLockId)}
+                      {...register("ttlockLockId", {
+                        setValueAs: (value: unknown) =>
+                          value === "" || value === null || value === undefined
+                            ? undefined
+                            : Number(value),
+                      })}
                     />
                   </Field>
                 </section>
