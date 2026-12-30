@@ -89,6 +89,9 @@ export async function roomPassesInventorySoftChecks(
   if (!room) {
     return false;
   }
+  if (room.payload.archived === true) {
+    return false;
+  }
   const status = String(room.payload.status ?? "ready");
   if (status === "blocked" || status === "maintenance") {
     return false;

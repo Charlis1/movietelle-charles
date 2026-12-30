@@ -90,7 +90,8 @@ export async function loadPublicCatalogRows(
        JOIN organizations o ON o.id = p.organization_id
        WHERE p.organization_id = $1
          AND ${marketplaceListingSqlClause("o")}
-         AND ${approvedProperty}`,
+         AND ${approvedProperty}
+         AND COALESCE((r.payload->>'archived')::boolean, false) = false`,
       [orgId],
     ),
     pool.query<Identified>(
@@ -210,7 +211,9 @@ export async function loadMarketplaceCatalogRows(
        FROM rooms r
        JOIN properties p ON p.id = r.property_id
        JOIN organizations o ON o.id = p.organization_id
-       WHERE ${approvedOrg} AND ${approvedProperty}`,
+       WHERE ${approvedOrg}
+         AND ${approvedProperty}
+         AND COALESCE((r.payload->>'archived')::boolean, false) = false`,
       ),
       pool.query<Identified>(
         `SELECT rb.id,

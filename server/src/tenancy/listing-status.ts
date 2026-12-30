@@ -51,14 +51,17 @@ export function propertyListingStatusFromPayload(
 export function isPropertyVisibleOnMarketplace(
   payload: ListingPayloadLike,
 ): boolean {
-  return propertyListingStatusFromPayload(payload) === "approved";
+  return (
+    propertyListingStatusFromPayload(payload) === "approved" &&
+    payload.archived !== true
+  );
 }
 
 export function propertyMarketplaceListingSqlClause(
   propertyAlias = "p",
 ): string {
   const payload = `${propertyAlias}.payload`;
-  return `${payload}->>'listingStatus' = 'approved'`;
+  return `(${payload}->>'listingStatus' = 'approved' AND COALESCE((${payload}->>'archived')::boolean, false) = false)`;
 }
 
 const PROPERTY_LISTING_PAYLOAD_KEYS = [
