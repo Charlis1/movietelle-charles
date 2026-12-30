@@ -19,11 +19,9 @@ flows.
 
 ## Layout
 
-- `app/(public)/` — booking website, marketplace explore, host storefronts
-  (`/hosts/[slug]`), and host onboarding
+- `app/(public)/` — booking website (`/`, `/properties`, `/search`, `/book/[roomId]`) and host onboarding (`/become-a-host`)
 - `app/(guest)/` — self check-in and check-out
-- `app/(admin)/` — staff workspace, including host-scoped desks
-  (`/hosts/[slug]/…`) and the platform listing review desk
+- `app/(admin)/` — staff workspace under `/admin/*` and the platform listing review desk (`/admin/platform/listings`)
 
 `AppDataProvider` hydrates from `GET /api/snapshot`; list views for reservations,
 guests, and payments also call `GET /api/admin/lists/*`.

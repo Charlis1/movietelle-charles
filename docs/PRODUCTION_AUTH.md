@@ -46,9 +46,9 @@ Set `TRUST_PROXY_HOPS` to the number of reverse proxies in front of the API. If 
 Every admin request resolves an organization (tenant) and then checks the
 caller's membership in it.
 
-- **Tenant resolution:** the client sends `X-Organization-Slug` from the
-  `/hosts/[slug]` route. There is no tenant-slug env var (single hosted
-  multi-tenant deployment). When the header is absent the request is
+- **Tenant resolution:** the client sends `X-Organization-Slug` for the
+  authenticated user's organization. There is no tenant-slug env var (single
+  hosted multi-tenant deployment). When the header is absent the request is
   platform-level: the public catalog aggregates all hosts, and
   booking/guest routes derive the organization from the record accessed.
 - **Membership roles:** `organization_members.role` is `owner`, `admin`, or

@@ -68,9 +68,9 @@ refreshes `GET /api/snapshot` when the sealed query changes.
 ```text
 client/
 ├── app/
-│   ├── (public)/                # Booking site, marketplace explore, host storefronts, host onboarding
+│   ├── (public)/                # Booking site and host onboarding
 │   ├── (guest)/                 # Guest self check-in and check-out portal
-│   ├── (admin)/                 # Staff workspace: default desk, host-scoped `/hosts/[slug]`, `/platform`
+│   ├── (admin)/                 # Staff workspace under `/admin/*` and `/admin/platform`
 │   ├── auth/                    # Staff sign-in / sign-up
 │   ├── api/                     # Neon Auth proxy + admin access-token bridge
 │   ├── globals.css              # Tailwind v4 theme + global styles
@@ -175,11 +175,6 @@ consistent 4px spacing rhythm.
 
 - `/` is the customer-facing landing page with property highlights and a
   date/party availability search.
-- `/explore` is the marketplace host directory and `/explore/search` searches
-  availability across hosts (dates, party size, query, max stay total).
-- `/hosts/[slug]` is a host storefront (brand, rating, reviews, featured
-  properties); `/hosts/[slug]/properties`, `/search`, and `/book/[roomId]` are
-  the host-scoped catalog, availability, and checkout.
 - `/become-a-host` lets a signed-in staff user create a host workspace, which
   starts as a `pending` marketplace listing.
 - `/properties` and `/properties/[slug]` browse the default workspace
@@ -209,49 +204,45 @@ consistent 4px spacing rhythm.
 ## Multi-tenant host platform
 
 - Each host is an `organization` with a unique slug, resolved from the
-  `X-Organization-Slug` header (from the `/hosts/[slug]` route). MovieTelle is
-  a single hosted deployment — tenants never deploy this project — so there
-  is no tenant-slug env var. Requests without the header are platform-level:
-  the public catalog aggregates all hosts, and booking/guest routes derive
-  the organization from the record being accessed.
+  `X-Organization-Slug` header. MovieTelle is a single hosted deployment —
+  tenants never deploy this project — so there is no tenant-slug env var.
+  Requests without the header are platform-level: the public catalog aggregates
+  all hosts, and booking/guest routes derive the organization from the record
+  being accessed.
 - Admin requests must hold an `organization_members` row with role `owner`,
   `admin`, or `staff` (ranked in that order). Invites are claimed on first
   authorized request and require a verified email. Platform admins
   (`PLATFORM_ADMIN_USER_IDS`) review listings across hosts; organization-scoped
   routes still require membership.
-- Host workspaces are reached at `/hosts/[slug]/…`. The legacy paths
-  (`/dashboard`, `/reservations`, `/admin/check-in`, etc.) redirect to the
-  user's only membership or a workspace picker, and the header switcher moves
-  between memberships.
+- Staff workspaces live under `/admin/*`.
 - Host listings are `pending`, `approved`, or `rejected`; rejected hosts can
   resubmit. Property listings add `draft` and are only sellable once approved.
-  Platform admins review both at `/platform/listings`.
+  Platform admins review both at `/admin/platform/listings`.
 
 ## Staff routes
 
-Every desk below exists under `/hosts/[slug]/…` (and at the legacy path via
-redirect):
+Every desk below lives under `/admin/*`:
 
-- `/dashboard` is the operational overview.
-- `/reservations` uses server-paginated lists, status filters, deep links,
+- `/admin/dashboard` is the operational overview.
+- `/admin/reservations` uses server-paginated lists, status filters, deep links,
   guest-link copying, cancellation, and **Edit stay** (dates/room with availability
   re-check).
 - `/admin/check-in` is the registration review desk: approve or reject uploaded
   ID, release access when eligible, then confirm arrival separately. The public
   guest portal remains at `/check-in`.
 - `/admin/check-out` tracks departures and records staff-confirmed check-outs.
-- `/calendar` shows occupancy, movement markers, and room conflicts.
+- `/admin/calendar` shows occupancy, movement markers, and room conflicts.
 - `/admin/properties` and `/admin/properties/[propertyId]` manage property
   details, release conditions, and marketplace publication.
-- `/rooms` tracks room readiness and supports status changes.
-- `/guests` and `/payments` load server-paginated directories; guests filter by
-  identity status and edit contact metadata without exposing documents.
-- `/payments` edits amounts and refunds, recalculates reservation balances, and
-  shows charge/refund transactions.
-- `/settings` saves workspace preferences, host brand, and team/invite
+- `/admin/rooms` tracks room readiness and supports status changes.
+- `/admin/guests` and `/admin/payments` load server-paginated directories; guests
+  filter by identity status and edit contact metadata without exposing documents.
+- `/admin/payments` edits amounts and refunds, recalculates reservation balances,
+  and shows charge/refund transactions.
+- `/admin/settings` saves workspace preferences, host brand, and team/invite
   management through the admin API, with form reset to the last saved values.
-- `/platform/listings` (also `/hosts/[slug]/platform/listings`) is the
-  platform-wide host and property listing review console.
+- `/admin/platform/listings` is the platform-wide host and property listing
+  review console.
 
 Property scoping in the header applies across the staff views.
 
@@ -263,7 +254,9 @@ Property scoping in the header applies across the staff views.
   public marketplace routes stay public.
 - Platform administrator access comes from the `PLATFORM_ADMIN_USER_IDS` env
   allowlist, not a database role.
-- No real payment processing, smart locks, or email/SMS delivery.
+- HitPay (`gcash`/`qrph` payments) and TTLock (smart lock passcodes)
+  integrations live in `server/src/integrations/` and are optional via env
+  vars; email/SMS delivery is not yet implemented.
 - Property photos are styled placeholders until real imagery is approved.
 - Browser QA is manual; the automated gate is `npm run check` (lint, format,
   typecheck, and server unit/integration tests against a reachable database).

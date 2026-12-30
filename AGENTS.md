@@ -12,7 +12,7 @@ Browser (Next.js client)
      AppDataProvider hydrates from GET /api/snapshot and persists desk/guest flows via the API.
 ```
 
-- **Route groups** (`client/app/`): `(public)` booking site plus marketplace explore and host storefronts (`/hosts/[slug]`), `(guest)` check-in/out, `(admin)` staff workspace with host-scoped desks (`/hosts/[slug]/…`) and the platform listing desk (`/platform`). Each uses its own shell under `client/components/layout/{public,guest,admin}/`.
+- **Route groups** (`client/app/`): `(public)` booking site and host onboarding (`/`, `/properties`, `/search`, `/book/[roomId]`, `/become-a-host`), `(guest)` check-in/out (`/check-in`, `/check-out`), `(admin)` staff workspace under `/admin/*` (including `/admin/platform` and `/admin/platform/listings`). Each uses its own shell under `client/components/layout/{public,guest,admin}/`.
 - **API surface** (`server/src/app.ts`): guest under `/api/guest/*`, public marketplace/catalog under `/api/public/*`, admin read `GET /api/snapshot`, paginated `GET /api/admin/lists/*`, admin CRUD `PUT/PATCH /api/admin/*`, organization/membership routes under `/api/admin/{organizations,organization,memberships,marketplace}/*`, staff transitions `/api/staff/reservations/:id/*` (including `approve`, `reject-identity`, `release-access`, `id-document`), staff profile `/api/admin/staff-profile`, diagnostics `GET /api/neon/{config,smoke}`.
 - **Contract boundary:** `client/services/contracts.ts` defines `MovietelleApi`; `client/services/api.ts` exports `httpMovietelleApi`.
 - **UI state:** `AppDataProvider` (`client/components/providers/app-data-provider.tsx`) owns `AppData` via `applyAction` in `client/services/app-data/store.ts`. It hydrates from `GET /api/snapshot` and persists guest registration/checkout, staff desk actions, booking checkout, and admin CRUD through the API.
@@ -116,7 +116,7 @@ curl http://localhost:3001/api/neon/smoke
 - **Client:** Next **16.4.6**, Turbopack dev, `cacheComponents` + `partialPrefetching` in `next.config.ts`.
 - **Server:** TypeScript compile to `server/dist/`; run `node dist/src/index.js`. Env loaded from **`server/.env.local`** only (`load-env.ts`).
 - **Neon CLI:** **Only** under `server/` (`neon.ts`, `.neon`). Never commit `.env.local`.
-- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification). Tenant selection uses `X-Organization-Slug` from the `/hosts/[slug]` route only — one hosted multi-tenant deployment, no tenant-slug env vars; headerless requests are platform-level (catalog aggregates all hosts, booking/guest derive org from the record).
+- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification). Tenant selection uses `X-Organization-Slug` when provided (resolved from the authenticated user's organization in `/admin/*`); one hosted multi-tenant deployment, no tenant-slug env vars; headerless requests are platform-level (catalog aggregates all hosts, booking/guest derive org from the record).
 
 ## Testing & QA
 
