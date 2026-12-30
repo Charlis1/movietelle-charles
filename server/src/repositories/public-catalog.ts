@@ -128,7 +128,7 @@ export async function loadPublicCatalogRows(
          AND ${approvedProperty}
          AND r.booking_status <> 'cancelled'
          AND r.operational_status NOT IN ('cancelled', 'expired')
-         AND r.check_out >= $2::date`,
+         AND (r.check_out AT TIME ZONE 'Asia/Manila')::date >= $2::date`,
       [orgId, todayIso],
     ),
     // Anonymize public hold IDs so third parties cannot release another guest's hold.
@@ -236,8 +236,8 @@ export async function loadMarketplaceCatalogRows(
         `SELECT r.id,
               r.property_id AS "propertyId",
               r.room_id AS "roomId",
-              r.check_in::text AS "checkIn",
-              r.check_out::text AS "checkOut",
+              ${localTimestampExpr("r.check_in")} AS "checkIn",
+              ${localTimestampExpr("r.check_out")} AS "checkOut",
               r.operational_status AS "operationalStatus"
        FROM reservations r
        JOIN properties p ON p.id = r.property_id
@@ -246,7 +246,7 @@ export async function loadMarketplaceCatalogRows(
          AND ${approvedProperty}
          AND r.booking_status <> 'cancelled'
          AND r.operational_status NOT IN ('cancelled', 'expired')
-         AND r.check_out >= $1::date`,
+         AND (r.check_out AT TIME ZONE 'Asia/Manila')::date >= $1::date`,
         [minDateIso],
       ),
       pool.query<Identified>(
