@@ -15,6 +15,39 @@ import {
 } from "../storage.js";
 import { evaluateAccessEligibility } from "./access-eligibility.js";
 import { applyStaffCheckout } from "./apply-checkout.js";
+import {
+  computePasscodeValidityWindow,
+  generateNumericPasscode,
+  getTtlockClient,
+  parseTtlockLockId,
+  TtlockApiError,
+} from "../integrations/ttlock/index.js";
+
+async function revokeReservationPasscode(
+  row: StaffReservationRow,
+): Promise<void> {
+  const client = getTtlockClient();
+  const lockId = parseTtlockLockId(row.room_payload?.ttlockLockId);
+  const keyboardPwdId = row.reservation_payload.accessPasscodeId;
+  if (
+    !client ||
+    lockId === null ||
+    typeof keyboardPwdId !== "number" ||
+    !Number.isInteger(keyboardPwdId)
+  ) {
+    return;
+  }
+  try {
+    await client.deletePasscode({ lockId, keyboardPwdId });
+  } catch (error) {
+    console.warn("ttlock passcode revoke failed", {
+      reservationId: row.reservation_id,
+      lockId,
+      keyboardPwdId,
+      error,
+    });
+  }
+}
 
 export type TransitionResult<T> =
   | { ok: true; data: T }
@@ -246,8 +279,57 @@ export async function releaseAccess(
     }
 
     const releasedAt = new Date().toISOString();
+    let passcodeFields: Record<string, unknown> = {};
+    const ttlockClient = getTtlockClient();
+    const lockId = parseTtlockLockId(row.room_payload?.ttlockLockId);
+    if (ttlockClient && lockId !== null) {
+      let window;
+      try {
+        window = computePasscodeValidityWindow(
+          row.reservation_payload.checkIn,
+          row.reservation_payload.checkOut,
+        );
+      } catch (error) {
+        return failure(
+          400,
+          error instanceof Error
+            ? error.message
+            : "Reservation booking hours are invalid for door lock access.",
+        );
+      }
+      const passcode = generateNumericPasscode(6);
+      const codeLabel = String(
+        row.reservation_payload.code ?? row.reservation_id,
+      );
+      try {
+        const created = await ttlockClient.createCustomPasscode({
+          lockId,
+          passcode,
+          name: `Movietelle ${codeLabel}`.slice(0, 50),
+          startDateMs: window.startDateMs,
+          endDateMs: window.endDateMs,
+        });
+        passcodeFields = {
+          accessPasscode: created.passcode,
+          accessPasscodeId: created.keyboardPwdId,
+          accessPasscodeValidFrom: new Date(created.startDateMs).toISOString(),
+          accessPasscodeValidUntil: new Date(created.endDateMs).toISOString(),
+          accessPasscodeProvider: "ttlock",
+        };
+      } catch (error) {
+        console.error("ttlock passcode creation failed", error);
+        const detail =
+          error instanceof TtlockApiError ? ` (${error.message})` : "";
+        return failure(
+          502,
+          `Unable to provision smart lock passcode via TTLock gateway${detail}.`,
+        );
+      }
+    }
+
     const reservation = {
       ...row.reservation_payload,
+      ...passcodeFields,
       registrationStatus: currentRegStatus,
       operationalStatus: "ready_for_arrival",
       accessReleasedAt: releasedAt,
@@ -298,12 +380,19 @@ export async function rejectIdentity(
       return failure(409, "Only registrations under review can be sent back.");
     }
 
+    await revokeReservationPasscode(row);
+
     const updatedAt = new Date().toISOString();
     const reservation = {
       ...row.reservation_payload,
       registrationStatus: "in_progress",
       operationalStatus: "in_progress",
       accessReleasedAt: null,
+      accessPasscode: null,
+      accessPasscodeId: null,
+      accessPasscodeValidFrom: null,
+      accessPasscodeValidUntil: null,
+      accessPasscodeProvider: null,
     };
     const registration = row.registration_payload
       ? {
@@ -411,6 +500,7 @@ export async function checkoutReservation(
     }
 
     const { reservation, checkOut, room } = await applyStaffCheckout(row);
+    await revokeReservationPasscode(row);
     return { ok: true, data: { reservation, checkOut, room } };
   } catch (error) {
     if (

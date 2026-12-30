@@ -77,6 +77,14 @@ export function validateRoomUpsert(
   if (room.archived !== undefined && typeof room.archived !== "boolean") {
     return "Room archived flag must be a boolean.";
   }
+  if (
+    room.ttlockLockId !== undefined &&
+    room.ttlockLockId !== null &&
+    (!isFiniteNumberInRange(room.ttlockLockId, 1, Number.MAX_SAFE_INTEGER) ||
+      !Number.isInteger(room.ttlockLockId))
+  ) {
+    return "Room TTLock lock ID must be a positive integer.";
+  }
   return null;
 }
 

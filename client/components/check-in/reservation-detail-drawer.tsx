@@ -501,6 +501,36 @@ export function ReservationDetailDrawer({
         </div>
       </section>
 
+      {reservation.accessPasscode ? (
+        <section className="border-t border-line px-5 py-4">
+          <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+            Door lock passcode
+          </h3>
+          <div className="mt-2.5 divide-y divide-line/70">
+            <LedgerRow
+              label="Passcode"
+              value={
+                <span className="font-mono text-sm font-semibold tracking-[0.18em] text-ink">
+                  {reservation.accessPasscode}
+                </span>
+              }
+            />
+            <LedgerRow
+              label="Valid window"
+              value={`${formatDateTime(reservation.accessPasscodeValidFrom ?? reservation.checkIn)} – ${formatDateTime(reservation.accessPasscodeValidUntil ?? reservation.checkOut)}`}
+            />
+            <LedgerRow
+              label="Provider"
+              value={
+                reservation.accessPasscodeProvider === "ttlock"
+                  ? "TTLock Smart Gateway"
+                  : "Manual"
+              }
+            />
+          </div>
+        </section>
+      ) : null}
+
       <section className="border-t border-line px-5 py-4">
         <h3 className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
           Identity review

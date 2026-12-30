@@ -239,6 +239,7 @@ export interface Room {
   amenities: string[];
   readinessNote: string;
   lastInspectedAt: string;
+  ttlockLockId?: number | null;
 }
 
 export interface Guest {
@@ -322,6 +323,10 @@ export interface Reservation {
   checkedInAt: string | null;
   checkedOutAt: string | null;
   accessReleasedAt: string | null;
+  accessPasscode?: string | null;
+  accessPasscodeValidFrom?: string | null;
+  accessPasscodeValidUntil?: string | null;
+  accessPasscodeProvider?: "ttlock" | null;
   notes: string;
   createdAt: string;
 }
