@@ -73,6 +73,21 @@ export async function updatePendingPropertyListingPayload(
   return updated.rows[0] ?? null;
 }
 
+export async function updateReviewedPropertyListingPayload(
+  propertyId: string,
+  patchJson: string,
+): Promise<{ payload: unknown } | null> {
+  const updated = await pool.query<{ payload: unknown }>(
+    `UPDATE properties
+     SET payload = payload || $2::jsonb
+     WHERE id = $1
+       AND COALESCE(payload->>'listingStatus', 'draft') IN ('pending', 'approved', 'rejected')
+     RETURNING payload`,
+    [propertyId, patchJson],
+  );
+  return updated.rows[0] ?? null;
+}
+
 export async function findHostAndPropertyPayload(
   organizationId: string,
   propertyId: string,

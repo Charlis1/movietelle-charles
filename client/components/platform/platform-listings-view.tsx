@@ -57,7 +57,7 @@ export function PlatformListingsView() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeReview, setActiveReview] = useState<{
     id: string;
-    listingStatus: "approved" | "rejected";
+    listingStatus: ListingTab;
   } | null>(null);
 
   const sessionQuery = useQuery({
@@ -83,7 +83,7 @@ export function PlatformListingsView() {
     mutationFn: async (input: {
       id: string;
       scope: ReviewScope;
-      listingStatus: "approved" | "rejected";
+      listingStatus: ListingTab;
       label: string;
     }) => {
       if (input.scope === "hosts") {
@@ -120,17 +120,25 @@ export function PlatformListingsView() {
         queryClient.invalidateQueries({ queryKey: ["host-listing-summary"] }),
       ]);
       const actionLabel =
-        variables.listingStatus === "approved" ? "approved" : "rejected";
+        variables.listingStatus === "approved"
+          ? "approved"
+          : variables.listingStatus === "pending"
+            ? "moved back to review"
+            : "suspended / rejected";
       toast.success(
         `${variables.scope === "hosts" ? "Host workspace" : "Property"} ${actionLabel}`,
         {
-          description: `${variables.label} moved to the ${actionLabel} tab.`,
+          description: `${variables.label} moved to the ${variables.listingStatus} tab.`,
         },
       );
     },
     onError: (error, variables) => {
       const action =
-        variables.listingStatus === "approved" ? "approve" : "reject";
+        variables.listingStatus === "approved"
+          ? "approve"
+          : variables.listingStatus === "pending"
+            ? "move to review"
+            : "suspend or reject";
       toast.error(`Could not ${action} listing`, {
         description: userFacingError(error, "Please try again."),
       });
@@ -532,12 +540,20 @@ export function PlatformListingsView() {
               ? activeReview.listingStatus
               : null
           }
-          showReviewActions={tab === "pending"}
+          currentTab={tab}
           onApprove={() =>
             reviewMutation.mutate({
               id: selectedProperty.propertyId,
               scope: "properties",
               listingStatus: "approved",
+              label: selectedProperty.propertyName,
+            })
+          }
+          onMoveToPending={() =>
+            reviewMutation.mutate({
+              id: selectedProperty.propertyId,
+              scope: "properties",
+              listingStatus: "pending",
               label: selectedProperty.propertyName,
             })
           }
@@ -569,12 +585,20 @@ export function PlatformListingsView() {
               ? activeReview.listingStatus
               : null
           }
-          showReviewActions={tab === "pending"}
+          currentTab={tab}
           onApprove={() =>
             reviewMutation.mutate({
               id: selectedHost.organizationId,
               scope: "hosts",
               listingStatus: "approved",
+              label: selectedHost.name,
+            })
+          }
+          onMoveToPending={() =>
+            reviewMutation.mutate({
+              id: selectedHost.organizationId,
+              scope: "hosts",
+              listingStatus: "pending",
               label: selectedHost.name,
             })
           }
@@ -599,8 +623,9 @@ function PropertyReviewDrawer({
   onNoteChange,
   pending,
   activeAction,
-  showReviewActions,
+  currentTab,
   onApprove,
+  onMoveToPending,
   onReject,
   onClose,
 }: {
@@ -608,9 +633,10 @@ function PropertyReviewDrawer({
   note: string;
   onNoteChange: (value: string) => void;
   pending: boolean;
-  activeAction: "approved" | "rejected" | null;
-  showReviewActions: boolean;
+  activeAction: ListingTab | null;
+  currentTab: ListingTab;
   onApprove: () => void;
+  onMoveToPending: () => void;
   onReject: () => void;
   onClose: () => void;
 }) {
@@ -629,18 +655,33 @@ function PropertyReviewDrawer({
         description={`${listing.hostName} · @${listing.hostSlug}`}
         footerClassName="justify-end"
         footer={
-          showReviewActions ? (
-            <>
+          <>
+            {currentTab !== "pending" ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                loading={activeAction === "pending"}
+                disabled={pending}
+                onClick={onMoveToPending}
+              >
+                Move to review
+              </Button>
+            ) : null}
+            {currentTab !== "rejected" ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-danger hover:bg-danger/8 hover:text-danger"
                 loading={activeAction === "rejected"}
                 disabled={pending}
                 onClick={() => setConfirmReject(true)}
               >
-                Reject
+                {currentTab === "approved" ? "Suspend / unpublish" : "Reject"}
               </Button>
+            ) : null}
+            {currentTab !== "approved" ? (
               <Button
                 type="button"
                 variant="primary"
@@ -651,8 +692,8 @@ function PropertyReviewDrawer({
               >
                 Approve property
               </Button>
-            </>
-          ) : undefined
+            ) : null}
+          </>
         }
       >
         <div className="space-y-5">
@@ -693,19 +734,17 @@ function PropertyReviewDrawer({
             </section>
           ) : null}
 
-          {showReviewActions ? (
-            <Field
-              label="Review note (shown on reject)"
-              htmlFor={`property-note-${listing.propertyId}`}
-            >
-              <Input
-                id={`property-note-${listing.propertyId}`}
-                value={note}
-                onChange={(event) => onNoteChange(event.target.value)}
-                placeholder="Optional feedback for the host"
-              />
-            </Field>
-          ) : null}
+          <Field
+            label="Moderation note (shown on reject/suspend)"
+            htmlFor={`property-note-${listing.propertyId}`}
+          >
+            <Input
+              id={`property-note-${listing.propertyId}`}
+              value={note}
+              onChange={(event) => onNoteChange(event.target.value)}
+              placeholder="Optional feedback for the host"
+            />
+          </Field>
         </div>
       </Drawer>
       <ConfirmationDialog
@@ -717,9 +756,19 @@ function PropertyReviewDrawer({
           setConfirmReject(false);
           onReject();
         }}
-        title="Reject property listing?"
-        description={`Reject "${listing.propertyName}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
-        confirmLabel="Reject property"
+        title={
+          currentTab === "approved"
+            ? "Suspend property listing?"
+            : "Reject property listing?"
+        }
+        description={
+          currentTab === "approved"
+            ? `Unpublish "${listing.propertyName}" from the public marketplace? The host will see your note if provided.`
+            : `Reject "${listing.propertyName}"? The host will be notified${note.trim() ? " with your review note" : ""}.`
+        }
+        confirmLabel={
+          currentTab === "approved" ? "Suspend property" : "Reject property"
+        }
         tone="danger"
         loading={pending && activeAction === "rejected"}
       />
@@ -733,8 +782,9 @@ function HostReviewDrawer({
   onNoteChange,
   pending,
   activeAction,
-  showReviewActions,
+  currentTab,
   onApprove,
+  onMoveToPending,
   onReject,
   onClose,
 }: {
@@ -742,9 +792,10 @@ function HostReviewDrawer({
   note: string;
   onNoteChange: (value: string) => void;
   pending: boolean;
-  activeAction: "approved" | "rejected" | null;
-  showReviewActions: boolean;
+  activeAction: ListingTab | null;
+  currentTab: ListingTab;
   onApprove: () => void;
+  onMoveToPending: () => void;
   onReject: () => void;
   onClose: () => void;
 }) {
@@ -763,18 +814,33 @@ function HostReviewDrawer({
         description={`@${listing.slug}`}
         footerClassName="justify-end"
         footer={
-          showReviewActions ? (
-            <>
+          <>
+            {currentTab !== "pending" ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                loading={activeAction === "pending"}
+                disabled={pending}
+                onClick={onMoveToPending}
+              >
+                Move to review
+              </Button>
+            ) : null}
+            {currentTab !== "rejected" ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-danger hover:bg-danger/8 hover:text-danger"
                 loading={activeAction === "rejected"}
                 disabled={pending}
                 onClick={() => setConfirmReject(true)}
               >
-                Reject
+                {currentTab === "approved" ? "Suspend / unpublish" : "Reject"}
               </Button>
+            ) : null}
+            {currentTab !== "approved" ? (
               <Button
                 type="button"
                 variant="primary"
@@ -785,8 +851,8 @@ function HostReviewDrawer({
               >
                 Approve listing
               </Button>
-            </>
-          ) : undefined
+            ) : null}
+          </>
         }
       >
         <div className="space-y-5">
@@ -807,19 +873,17 @@ function HostReviewDrawer({
             </div>
           </section>
 
-          {showReviewActions ? (
-            <Field
-              label="Review note (shown on reject)"
-              htmlFor={`note-${listing.organizationId}`}
-            >
-              <Input
-                id={`note-${listing.organizationId}`}
-                value={note}
-                onChange={(event) => onNoteChange(event.target.value)}
-                placeholder="Optional feedback for the host"
-              />
-            </Field>
-          ) : null}
+          <Field
+            label="Moderation note (shown on reject/suspend)"
+            htmlFor={`note-${listing.organizationId}`}
+          >
+            <Input
+              id={`note-${listing.organizationId}`}
+              value={note}
+              onChange={(event) => onNoteChange(event.target.value)}
+              placeholder="Optional feedback for the host"
+            />
+          </Field>
         </div>
       </Drawer>
       <ConfirmationDialog
@@ -831,9 +895,19 @@ function HostReviewDrawer({
           setConfirmReject(false);
           onReject();
         }}
-        title="Reject host listing?"
-        description={`Reject "${listing.name}"? The host will be notified${note.trim() ? " with your review note" : ""}.`}
-        confirmLabel="Reject listing"
+        title={
+          currentTab === "approved"
+            ? "Suspend host listing?"
+            : "Reject host listing?"
+        }
+        description={
+          currentTab === "approved"
+            ? `Unpublish "${listing.name}" from the public marketplace? The host will see your note if provided.`
+            : `Reject "${listing.name}"? The host will be notified${note.trim() ? " with your review note" : ""}.`
+        }
+        confirmLabel={
+          currentTab === "approved" ? "Suspend host" : "Reject listing"
+        }
         tone="danger"
         loading={pending && activeAction === "rejected"}
       />

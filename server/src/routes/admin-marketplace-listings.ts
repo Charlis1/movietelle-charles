@@ -48,7 +48,9 @@ adminMarketplaceListingsRouter.patch(
     if (!input) {
       return res
         .status(400)
-        .json(errorMessage("listingStatus must be approved or rejected."));
+        .json(
+          errorMessage("listingStatus must be approved, rejected, or pending."),
+        );
     }
     const updated = await updateOrganizationListingStatus({
       organizationId,
@@ -85,17 +87,15 @@ adminMarketplaceListingsRouter.patch(
     if (!input) {
       return res
         .status(400)
-        .json(errorMessage("listingStatus must be approved or rejected."));
+        .json(
+          errorMessage("listingStatus must be approved, rejected, or pending."),
+        );
     }
     const updated = await updatePropertyListingStatus({ propertyId, ...input });
     if (!updated) {
       return res
         .status(404)
-        .json(
-          errorMessage(
-            "Property not found or not awaiting marketplace review.",
-          ),
-        );
+        .json(errorMessage("Property not found or still in draft state."));
     }
     return res.json({
       property: {

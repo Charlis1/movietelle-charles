@@ -7,7 +7,7 @@ import {
 import {
   findRoomTypesByProperty,
   findRoomsByProperty,
-  updatePendingPropertyListingPayload,
+  updateReviewedPropertyListingPayload,
 } from "../repositories/tenancy-properties.js";
 import {
   listingStatusFromPayload,
@@ -27,11 +27,15 @@ export function parseListingStatusFilter(value: unknown): ListingStatus {
 }
 
 export function parseListingReviewInput(body: Record<string, unknown>): {
-  listingStatus: "approved" | "rejected";
+  listingStatus: ListingStatus;
   reviewNote: string;
 } | null {
   const nextStatus = body.listingStatus;
-  if (nextStatus !== "approved" && nextStatus !== "rejected") {
+  if (
+    nextStatus !== "approved" &&
+    nextStatus !== "rejected" &&
+    nextStatus !== "pending"
+  ) {
     return null;
   }
   return {
@@ -83,7 +87,7 @@ export async function updateOrganizationListingStatus(input: {
     listingStatus: input.listingStatus,
     listed: input.listingStatus === "approved",
     listingReviewNote:
-      input.listingStatus === "rejected" ? input.reviewNote : "",
+      input.listingStatus === "approved" ? "" : input.reviewNote,
   };
   const row = await updateOrganizationListingPayload(
     input.organizationId,
@@ -166,9 +170,9 @@ export async function updatePropertyListingStatus(input: {
     listingStatus: input.listingStatus,
     listed: input.listingStatus === "approved",
     listingReviewNote:
-      input.listingStatus === "rejected" ? input.reviewNote : "",
+      input.listingStatus === "approved" ? "" : input.reviewNote,
   };
-  const row = await updatePendingPropertyListingPayload(
+  const row = await updateReviewedPropertyListingPayload(
     input.propertyId,
     JSON.stringify(patch),
   );

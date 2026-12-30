@@ -76,7 +76,7 @@ export async function httpListMarketplacePropertyListingReviews(
 export async function httpReviewMarketplacePropertyListing(
   propertyId: string,
   input: {
-    listingStatus: "approved" | "rejected";
+    listingStatus: "approved" | "rejected" | "pending";
     listingReviewNote?: string;
   },
 ): Promise<void> {
@@ -96,7 +96,7 @@ export async function httpReviewMarketplacePropertyListing(
 export async function httpReviewMarketplaceListing(
   organizationId: string,
   input: {
-    listingStatus: "approved" | "rejected";
+    listingStatus: "approved" | "rejected" | "pending";
     listingReviewNote?: string;
   },
 ): Promise<void> {
