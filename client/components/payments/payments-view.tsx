@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { PaymentCreateDialog } from "@/components/payments/payment-create-dialog";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Avatar } from "@/components/ui/avatar";
@@ -37,7 +38,7 @@ import {
 } from "@/controllers/app-data-queries";
 import type { Payment } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Receipt, Search } from "lucide-react";
+import { Plus, Receipt, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -330,6 +331,7 @@ export function PaymentsView() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [method, setMethod] = useState("all");
+  const [recordOpen, setRecordOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [refundTarget, setRefundTarget] = useState<{
     id: string;
@@ -425,7 +427,29 @@ export function PaymentsView() {
 
   return (
     <div className="flex flex-1 flex-col bg-canvas">
-      <PageHeader variant="full-bleed" eyebrow="Portfolio" title="Payments" />
+      <PageHeader
+        variant="full-bleed"
+        eyebrow="Portfolio"
+        title="Payments"
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setRecordOpen(true)}
+            disabled={!data.reservations.length}
+            className="text-xs"
+          >
+            <Plus className="size-3.5" aria-hidden />
+            Record payment
+          </Button>
+        }
+      />
+      {recordOpen ? (
+        <PaymentCreateDialog
+          open={recordOpen}
+          onClose={() => setRecordOpen(false)}
+        />
+      ) : null}
 
       <section
         aria-label="Payment summary metrics"
