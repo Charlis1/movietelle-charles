@@ -14,6 +14,7 @@ import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
 import {
   calendarCells,
+  datePart,
   formatDate,
   formatShortDate,
   monthLabel,
@@ -41,10 +42,10 @@ const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 type StayKind = "arrival" | "departure" | "in_house";
 
 function stayKind(reservation: Reservation, date: string): StayKind {
-  if (reservation.checkIn === date) {
+  if (datePart(reservation.checkIn) === date) {
     return "arrival";
   }
-  if (reservation.checkOut === date) {
+  if (datePart(reservation.checkOut) === date) {
     return "departure";
   }
   return "in_house";
@@ -186,8 +187,13 @@ export function CalendarView() {
     if (!ranges) {
       return false;
     }
-    // Strict < on end ensures same-day turnover is never marked as an overlap.
-    return ranges.some((range) => date >= range.start && date < range.end);
+    return ranges.some((range) => {
+      const startDay = datePart(range.start);
+      const endDay = datePart(range.end);
+      return startDay === endDay
+        ? date === startDay
+        : date >= startDay && date < endDay;
+    });
   };
 
   const reservationsFor = (date: string) => {
@@ -195,7 +201,8 @@ export function CalendarView() {
     return scopedReservations
       .filter(
         (reservation) =>
-          reservation.checkIn <= date && date <= reservation.checkOut,
+          datePart(reservation.checkIn) <= date &&
+          date <= datePart(reservation.checkOut),
       )
       .filter((reservation) => {
         if (!term) {
@@ -234,22 +241,22 @@ export function CalendarView() {
   };
 
   const jumpToDate = (isoDate: string) => {
+    const day = datePart(isoDate);
     setCursor({
-      year: Number(isoDate.slice(0, 4)),
-      month: Number(isoDate.slice(5, 7)) - 1,
+      year: Number(day.slice(0, 4)),
+      month: Number(day.slice(5, 7)) - 1,
     });
-    setSelectedDate(isoDate);
+    setSelectedDate(day);
   };
 
+  const monthEnd = new Date(Date.UTC(view.year, view.month + 1, 0))
+    .toISOString()
+    .slice(0, 10);
   const upcoming = scopedReservations
-    .filter(
-      (reservation) =>
-        reservation.checkIn >= todayValue &&
-        reservation.checkIn <=
-          new Date(Date.UTC(view.year, view.month + 1, 0))
-            .toISOString()
-            .slice(0, 10),
-    )
+    .filter((reservation) => {
+      const checkInDay = datePart(reservation.checkIn);
+      return checkInDay >= todayValue && checkInDay <= monthEnd;
+    })
     .toSorted((a, b) => a.checkIn.localeCompare(b.checkIn))
     .slice(0, 6);
 

@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePagination } from "@/hooks/use-pagination";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { datePart, formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import {
   enrichReservation,
@@ -68,7 +68,7 @@ export function CheckOutView() {
     const today = todayValue;
     const filtered = matches.filter((reservation) => {
       if (status === "due") {
-        return reservation.checkOut === today;
+        return datePart(reservation.checkOut) === today;
       }
       if (status === "in_house") {
         return reservation.operationalStatus === "checked_in";
@@ -118,7 +118,7 @@ export function CheckOutView() {
     ),
   ).length;
   const dueToday = scopedReservations.filter(
-    (reservation) => reservation.checkOut === todayValue,
+    (reservation) => datePart(reservation.checkOut) === todayValue,
   ).length;
   const inHouse = scopedReservations.filter(
     (reservation) => reservation.operationalStatus === "checked_in",
