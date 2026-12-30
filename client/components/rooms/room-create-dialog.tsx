@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
+import { Switch } from "@/components/ui/form-controls";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
@@ -37,38 +38,53 @@ const INITIAL_STATUS_OPTIONS: {
   { value: "maintenance", label: "Out of service" },
 ];
 
-const roomCreateSchema = z.object({
-  propertyId: z.string().trim().min(1, "Choose a property."),
-  name: z.string().trim().min(2, "Enter a room name."),
-  type: z.string().trim().min(2, "Enter a room category."),
-  floor: z.string().trim().optional().default(""),
-  capacity: z
-    .number({ error: "Enter a number of guests." })
-    .int("Use whole guests.")
-    .min(1, "Capacity must be at least one.")
-    .max(20, "Capacity cannot exceed 20."),
-  ratePerNight: z
-    .number({ error: "Enter a nightly rate." })
-    .min(1, "Rate must be at least ₱1."),
-  sizeSqm: z
-    .number({ error: "Enter a valid size." })
-    .min(1, "Size must be at least 1 sqm.")
-    .max(100_000, "Size is too large.")
-    .optional(),
-  amenities: z.array(z.string()).default([]),
-  status: z.enum(["ready", "cleaning", "maintenance"]).default("ready"),
-  readinessNote: z
-    .string()
-    .trim()
-    .max(200, "Keep notes under 200 characters.")
-    .optional()
-    .default(""),
-  ttlockLockId: z
-    .number({ error: "Enter a valid TTLock lock ID." })
-    .int("Lock ID must be a whole number.")
-    .min(1, "Lock ID must be positive.")
-    .optional(),
-});
+const roomCreateSchema = z
+  .object({
+    propertyId: z.string().trim().min(1, "Choose a property."),
+    name: z.string().trim().min(2, "Enter a room name."),
+    type: z.string().trim().min(2, "Enter a room category."),
+    floor: z.string().trim().optional().default(""),
+    capacity: z
+      .number({ error: "Enter a number of guests." })
+      .int("Use whole guests.")
+      .min(1, "Capacity must be at least one.")
+      .max(20, "Capacity cannot exceed 20."),
+    ratePerNight: z
+      .number({ error: "Enter a nightly rate." })
+      .min(1, "Rate must be at least ₱1."),
+    sizeSqm: z
+      .number({ error: "Enter a valid size." })
+      .min(1, "Size must be at least 1 sqm.")
+      .max(100_000, "Size is too large.")
+      .optional(),
+    amenities: z.array(z.string()).default([]),
+    status: z.enum(["ready", "cleaning", "maintenance"]).default("ready"),
+    readinessNote: z
+      .string()
+      .trim()
+      .max(200, "Keep notes under 200 characters.")
+      .optional()
+      .default(""),
+    useTtlock: z.boolean().default(false),
+    ttlockLockId: z
+      .number({ error: "Enter a valid TTLock lock ID." })
+      .int("Lock ID must be a whole number.")
+      .min(1, "Lock ID must be positive.")
+      .optional(),
+  })
+  .superRefine((values, ctx) => {
+    if (
+      values.useTtlock &&
+      (typeof values.ttlockLockId !== "number" ||
+        !Number.isFinite(values.ttlockLockId))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ttlockLockId"],
+        message: "Enter a TTLock lock ID or turn off TTLock.",
+      });
+    }
+  });
 
 type RoomCreateInput = z.input<typeof roomCreateSchema>;
 type RoomCreateValues = z.output<typeof roomCreateSchema>;
@@ -85,6 +101,7 @@ function emptyRoomValues(propertyId: string): RoomCreateInput {
     amenities: ["Wi-Fi", "Air conditioning"],
     status: "ready",
     readinessNote: "Inspected and ready",
+    useTtlock: false,
     ttlockLockId: undefined,
   };
 }
@@ -147,6 +164,8 @@ export function RoomCreateDialog({
     control,
     handleSubmit,
     reset,
+    setValue,
+    clearErrors,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<RoomCreateInput, unknown, RoomCreateValues>({
     resolver: zodResolver(roomCreateSchema),
@@ -208,9 +227,18 @@ export function RoomCreateDialog({
     rawCapacity,
     rawRatePerNight,
     rawStatus,
+    rawUseTtlock,
   ] = useWatch({
     control,
-    name: ["propertyId", "name", "type", "capacity", "ratePerNight", "status"],
+    name: [
+      "propertyId",
+      "name",
+      "type",
+      "capacity",
+      "ratePerNight",
+      "status",
+      "useTtlock",
+    ],
   });
 
   const watchedPropertyId = rawPropertyId ?? "";
@@ -219,6 +247,7 @@ export function RoomCreateDialog({
   const watchedCapacity = rawCapacity ?? 0;
   const watchedRate = rawRatePerNight ?? 0;
   const watchedStatus = rawStatus ?? "ready";
+  const watchedUseTtlock = Boolean(rawUseTtlock);
 
   const identityMissingFields = [
     watchedPropertyId.trim().length < 1 ? "Property" : null,
@@ -325,7 +354,7 @@ export function RoomCreateDialog({
         amenities: values.amenities,
         readinessNote: values.readinessNote.trim(),
         lastInspectedAt: new Date().toISOString(),
-        ttlockLockId: values.ttlockLockId ?? null,
+        ttlockLockId: values.useTtlock ? (values.ttlockLockId ?? null) : null,
       };
       await upsertRoom(room);
       toast.success("Room added", {
@@ -733,27 +762,55 @@ export function RoomCreateDialog({
                     />
                   </Field>
 
-                  <Field
-                    label="TTLock lock ID"
-                    htmlFor="create-room-ttlock-lock-id"
-                    hint="Optional — provisions a booking-hour passcode via TTLock gateway"
-                    error={errors.ttlockLockId?.message}
-                  >
-                    <Input
-                      id="create-room-ttlock-lock-id"
-                      type="number"
-                      min={1}
-                      placeholder="e.g. 555111"
-                      className="tabular-nums"
-                      invalid={Boolean(errors.ttlockLockId)}
-                      {...register("ttlockLockId", {
-                        setValueAs: (value: unknown) =>
-                          value === "" || value === null || value === undefined
-                            ? undefined
-                            : Number(value),
-                      })}
+                  <div className="space-y-3 rounded-control border border-line bg-canvas/50 p-3.5">
+                    <Controller
+                      control={control}
+                      name="useTtlock"
+                      render={({ field }) => (
+                        <Switch
+                          label="Use TTLock smart lock (optional)"
+                          description="Leave off to use manual access instructions (such as keybox or front desk) for this unit."
+                          checked={Boolean(field.value)}
+                          onChange={(event) => {
+                            const nextChecked = event.target.checked;
+                            field.onChange(nextChecked);
+                            if (!nextChecked) {
+                              setValue("ttlockLockId", undefined, {
+                                shouldDirty: true,
+                              });
+                              clearErrors("ttlockLockId");
+                            }
+                          }}
+                        />
+                      )}
                     />
-                  </Field>
+                    {watchedUseTtlock ? (
+                      <Field
+                        label="TTLock lock ID"
+                        htmlFor="create-room-ttlock-lock-id"
+                        required
+                        hint="Provisions a booking-hour passcode via TTLock gateway"
+                        error={errors.ttlockLockId?.message}
+                      >
+                        <Input
+                          id="create-room-ttlock-lock-id"
+                          type="number"
+                          min={1}
+                          placeholder="e.g. 555111"
+                          className="tabular-nums"
+                          invalid={Boolean(errors.ttlockLockId)}
+                          {...register("ttlockLockId", {
+                            setValueAs: (value: unknown) =>
+                              value === "" ||
+                              value === null ||
+                              value === undefined
+                                ? undefined
+                                : Number(value),
+                          })}
+                        />
+                      </Field>
+                    ) : null}
+                  </div>
                 </section>
               </form>
             </div>
