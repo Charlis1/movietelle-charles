@@ -133,41 +133,39 @@ export function PropertyCreateRoomStep({
     if (!container) {
       return;
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .toSorted(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
-          )[0];
-        const id = visible?.target.getAttribute("data-section-id");
-        if (id === "identity" || id === "pricing" || id === "housekeeping") {
-          setActiveSection(id);
-        }
-      },
-      { root: container, rootMargin: "-12% 0px -65% 0px", threshold: 0 },
-    );
 
-    const nodes = Object.values(sectionRefs.current).filter(
-      (node): node is HTMLElement => node !== null,
-    );
-    for (const node of nodes) {
-      observer.observe(node);
-    }
-
-    const handleScroll = () => {
+    const orderedIds: RoomSectionId[] = ["identity", "pricing", "housekeeping"];
+    const updateActiveSection = () => {
+      if (container.scrollTop <= 8) {
+        setActiveSection("identity");
+        return;
+      }
       if (
         container.scrollTop + container.clientHeight >=
         container.scrollHeight - 8
       ) {
         setActiveSection("housekeeping");
+        return;
       }
+      const containerTop = container.getBoundingClientRect().top;
+      let current: RoomSectionId = "identity";
+      for (const id of orderedIds) {
+        const node = sectionRefs.current[id];
+        if (!node) {
+          continue;
+        }
+        if (node.getBoundingClientRect().top - containerTop <= 72) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
     };
-    container.addEventListener("scroll", handleScroll, { passive: true });
 
+    container.addEventListener("scroll", updateActiveSection, {
+      passive: true,
+    });
     return () => {
-      container.removeEventListener("scroll", handleScroll);
-      observer.disconnect();
+      container.removeEventListener("scroll", updateActiveSection);
     };
   }, []);
 

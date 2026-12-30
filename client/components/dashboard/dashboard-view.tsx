@@ -148,11 +148,7 @@ export function DashboardView() {
 
       <div className="grid flex-1 grid-cols-1 xl:grid-cols-[1.38fr_1fr]">
         <div className="min-w-0 border-b border-line xl:border-r xl:border-b-0">
-          <section className="relative border-b border-line bg-canvas px-6 py-6 sm:px-7">
-            <div
-              className="absolute top-0 left-0 h-0.5 w-14 bg-primary"
-              aria-hidden
-            />
+          <section className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
             <p className="font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
               {formatDate(today)}
             </p>

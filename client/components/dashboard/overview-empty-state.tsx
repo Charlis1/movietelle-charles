@@ -40,11 +40,7 @@ export function OverviewEmptyState() {
 
   return (
     <div className="flex flex-1 flex-col border-b border-line bg-surface">
-      <section className="relative border-b border-line bg-canvas px-6 py-7 sm:px-8">
-        <div
-          className="absolute top-0 left-0 h-0.5 w-16 bg-primary"
-          aria-hidden
-        />
+      <section className="border-b border-line bg-canvas px-6 py-7 sm:px-8">
         <p className="font-brand text-[10px] font-semibold tracking-[0.16em] text-muted uppercase">
           New workspace · Getting started
         </p>
