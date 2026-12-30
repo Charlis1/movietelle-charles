@@ -193,6 +193,93 @@ export async function upsertSettingsRow(input: {
   );
 }
 
+export async function selectReservationPayloadInOrganization(
+  reservationId: string,
+  organizationId: string,
+): Promise<Record<string, unknown> | null> {
+  const result = await pool.query<{
+    id: string;
+    booking_status: string;
+    operational_status: string;
+    payload: Record<string, unknown>;
+  }>(
+    `SELECT r.id, r.booking_status, r.operational_status, r.payload
+     FROM reservations r
+     JOIN properties p ON p.id = r.property_id
+     WHERE r.id = $1 AND p.organization_id = $2`,
+    [reservationId, organizationId],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  const payload = asRecord(row.payload);
+  return {
+    ...payload,
+    id: row.id,
+    bookingStatus: payload.bookingStatus ?? row.booking_status,
+    operationalStatus: payload.operationalStatus ?? row.operational_status,
+  };
+}
+
+export async function selectPaymentsForReservation(
+  reservationId: string,
+): Promise<Record<string, unknown>[]> {
+  const result = await pool.query<{
+    id: string;
+    payload: Record<string, unknown>;
+  }>(`SELECT id, payload FROM payments WHERE reservation_id = $1`, [
+    reservationId,
+  ]);
+  return result.rows.map((row) => ({ ...asRecord(row.payload), id: row.id }));
+}
+
+export async function selectPaymentPayloadInOrganization(
+  paymentId: string,
+  organizationId: string,
+): Promise<Record<string, unknown> | null> {
+  const result = await pool.query<{
+    id: string;
+    payload: Record<string, unknown>;
+  }>(
+    `SELECT pay.id, pay.payload
+     FROM payments pay
+     JOIN reservations r ON r.id = pay.reservation_id
+     JOIN properties p ON p.id = r.property_id
+     WHERE pay.id = $1 AND p.organization_id = $2`,
+    [paymentId, organizationId],
+  );
+  const row = result.rows[0];
+  return row ? { ...asRecord(row.payload), id: row.id } : null;
+}
+
+export async function selectTaskPayloadInOrganization(
+  taskId: string,
+  organizationId: string,
+): Promise<Record<string, unknown> | null> {
+  const result = await pool.query<{
+    id: string;
+    payload: Record<string, unknown>;
+  }>(
+    `SELECT t.id, t.payload
+     FROM staff_tasks t
+     JOIN rooms rm ON rm.id = t.payload->>'roomId'
+     JOIN properties p ON p.id = rm.property_id
+     WHERE t.id = $1 AND p.organization_id = $2`,
+    [taskId, organizationId],
+  );
+  const row = result.rows[0];
+  return row ? { ...asRecord(row.payload), id: row.id } : null;
+}
+
+export async function selectSettingsPayload(
+  organizationId: string,
+): Promise<Record<string, unknown>> {
+  const result = await pool.query<{ payload: Record<string, unknown> }>(
+    `SELECT payload FROM app_settings WHERE id = $1`,
+    [organizationId],
+  );
+  return asRecord(result.rows[0]?.payload);
+}
+
 export interface ManualBookingRoomContext {
   roomId: string;
   propertyId: string;

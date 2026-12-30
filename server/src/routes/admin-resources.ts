@@ -5,7 +5,12 @@ import {
   deleteRoomInOrganization,
   deleteRoomTypeInOrganization,
   persistPaymentUpdate,
+  selectPaymentPayloadInOrganization,
+  selectPaymentsForReservation,
   selectPropertyPayload,
+  selectReservationPayloadInOrganization,
+  selectSettingsPayload,
+  selectTaskPayloadInOrganization,
   upsertGuestRow,
   upsertPropertyRow,
   upsertRoomRow,
@@ -36,7 +41,6 @@ import {
   mergeWorkspaceSettings,
   validateWorkspaceSettingsPatch,
 } from "../settings/workspace-defaults.js";
-import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { requireOrganizationMembership } from "../tenancy/membership.js";
 import { requireOrganization } from "../tenancy/organization.js";
 import {
@@ -378,9 +382,9 @@ adminResourcesRouter.post(
           .status(404)
           .json(errorMessage("Reservation not found in this host workspace."));
       }
-      const data = await buildAppSnapshot(organizationId);
-      const found = data.reservations.find(
-        (item) => asRecord(item).id === reservationId,
+      const found = await selectReservationPayloadInOrganization(
+        reservationId,
+        organizationId,
       );
       if (!found) {
         return res
@@ -401,13 +405,9 @@ adminResourcesRouter.post(
         reference,
         refundedAmount: 0,
       };
-      const total = Number(asRecord(found).totalAmount ?? 0);
-      const reservationPayments = [
-        ...data.payments
-          .map((item) => asRecord(item))
-          .filter((item) => item.reservationId === reservationId),
-        payment,
-      ];
+      const total = Number(found.totalAmount ?? 0);
+      const existingPayments = await selectPaymentsForReservation(reservationId);
+      const reservationPayments = [...existingPayments, payment];
       const summary = paymentSummary(total, reservationPayments, status);
       const reservation = {
         ...asRecord(found),
@@ -460,10 +460,10 @@ adminResourcesRouter.patch(
         return res.status(404).json(errorMessage("Payment not found."));
       }
 
-      const data = await buildAppSnapshot(organizationId);
-      const current = data.payments.find((item) => asRecord(item).id === id) as
-        | Record<string, unknown>
-        | undefined;
+      const current = await selectPaymentPayloadInOrganization(
+        id,
+        organizationId,
+      );
       if (!current) {
         return res.status(404).json(errorMessage("Payment not found."));
       }
@@ -485,15 +485,17 @@ adminResourcesRouter.patch(
             .status(404)
             .json(errorMessage("Payment reservation not found."));
         }
-        const found = data.reservations.find(
-          (item) => asRecord(item).id === reservationId,
+        const found = await selectReservationPayloadInOrganization(
+          reservationId,
+          organizationId,
         );
         if (found) {
-          const total = Number(asRecord(found).totalAmount ?? 0);
-          const reservationPayments = data.payments
-            .map((item) => asRecord(item))
-            .filter((item) => item.reservationId === reservationId)
-            .map((item) => (item.id === id ? payment : item));
+          const total = Number(found.totalAmount ?? 0);
+          const existingPayments =
+            await selectPaymentsForReservation(reservationId);
+          const reservationPayments = existingPayments.map((item) =>
+            item.id === id ? payment : item,
+          );
           const summary = paymentSummary(
             total,
             reservationPayments,
@@ -589,8 +591,7 @@ adminResourcesRouter.patch(
     const patch = asRecord(req.body);
     const organizationId = req.organization!.id;
     try {
-      const data = await buildAppSnapshot(organizationId);
-      const current = data.tasks.find((item) => asRecord(item).id === id);
+      const current = await selectTaskPayloadInOrganization(id, organizationId);
       if (!current) {
         return res.status(404).json(errorMessage("Task not found."));
       }
@@ -632,9 +633,9 @@ adminResourcesRouter.patch(
     }
     try {
       const organizationId = req.organization!.id;
-      const data = await buildAppSnapshot(organizationId);
+      const currentSettings = await selectSettingsPayload(organizationId);
       const mergedSettings = mergeWorkspaceSettings({
-        ...asRecord(data.settings),
+        ...currentSettings,
         ...patch,
       });
       if (
