@@ -188,9 +188,11 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
       : null,
   );
   const holdState: "active" | "cancelled" | "failed" | "expired" =
-    hold?.status === "active" &&
-    remainingSeconds > 0 &&
-    activeAttempt?.status === "PENDING_PAYMENT"
+    (hold?.status === "active" &&
+      remainingSeconds > 0 &&
+      activeAttempt?.status === "PENDING_PAYMENT") ||
+    activeAttempt?.status === "CONFIRMED" ||
+    hold?.status === "converted"
       ? "active"
       : activeAttempt?.status === "CANCELLED" || hold?.status === "released"
         ? "cancelled"

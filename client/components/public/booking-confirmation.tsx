@@ -11,7 +11,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { usePublicHref } from "@/hooks/use-public-href";
-import { formatDate, formatDateTime, hoursBetween } from "@/lib/dates";
+import {
+  formatDate,
+  formatDateTime,
+  formatTimeLabel,
+  hoursBetween,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import { snapshotStayUnits } from "@/controllers/stay-pricing";
 import { formatCurrency, humanize } from "@/lib/format";
 import { fetchPublicBookingConfirmation } from "@/controllers/public-booking-controller";
@@ -437,7 +443,13 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
                 </p>
                 <p className="mt-1">
                   {hours} {hours === 1 ? "hour" : "hours"} · check-in from{" "}
-                  {property?.checkInTime}, check-out by {property?.checkOutTime}
+                  {formatTimeLabel(
+                    normalizeStayTimestamp(reservation.checkIn).slice(11, 16),
+                  )}
+                  , check-out by{" "}
+                  {formatTimeLabel(
+                    normalizeStayTimestamp(reservation.checkOut).slice(11, 16),
+                  )}
                 </p>
                 <p className="mt-2 flex items-center gap-1.5">
                   <Users className="size-3.5" aria-hidden />

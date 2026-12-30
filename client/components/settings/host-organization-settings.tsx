@@ -387,7 +387,7 @@ function HostTeamSection() {
   });
 
   const roleOptions = useMemo(() => {
-    const options: OrganizationMemberRole[] = ["admin"];
+    const options: OrganizationMemberRole[] = ["staff", "admin"];
     if (canAssignOwner) {
       options.push("owner");
     }
