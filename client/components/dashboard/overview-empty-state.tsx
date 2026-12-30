@@ -162,10 +162,10 @@ export function OverviewEmptyState() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">
-                    Preview your storefront
+                    Preview your listing
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    Open your live host site and run a quick test booking.
+                    Open your live property listing and run a quick test booking.
                   </p>
                 </div>
               </div>

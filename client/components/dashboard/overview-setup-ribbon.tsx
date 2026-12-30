@@ -268,9 +268,9 @@ export function OverviewSetupRibbon() {
     },
     {
       number: "04",
-      title: "Preview your storefront",
+      title: "Preview your listing",
       description:
-        "After approval, open your host site and run through a test booking.",
+        "After approval, open your live property listing and run through a test booking.",
       state: step4Done ? "done" : "upcoming",
       statusLabel: step4Done ? "Done" : "After approval",
     },
