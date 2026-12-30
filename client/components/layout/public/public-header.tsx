@@ -113,13 +113,7 @@ export function PublicHeader({
   reserveSpace?: boolean;
 }) {
   return (
-    <Suspense
-      fallback={
-        reserveSpace ? (
-          <div className="h-[60px] min-[901px]:h-[76px]" aria-hidden />
-        ) : null
-      }
-    >
+    <Suspense fallback={null}>
       <PublicHeaderInner reserveSpace={reserveSpace} />
     </Suspense>
   );

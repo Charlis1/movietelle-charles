@@ -3,6 +3,7 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { DropdownMenu } from "@/components/ui/dropdown";
+import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth/client";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { useMounted } from "@/lib/use-mounted";
@@ -19,7 +20,7 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const queryClient = useQueryClient();
   const { hostSlug } = useOrganizationScope();
   const { data } = useAppData();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const mounted = useMounted();
   const userId = session?.user?.id;
   const email = session?.user?.email;
@@ -29,6 +30,8 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
     enabled: Boolean(userId),
   });
 
+  const isLoading =
+    !mounted || sessionPending || (Boolean(userId) && profileQuery.isPending);
   const profileName = profileQuery.data
     ? `${profileQuery.data.firstName} ${profileQuery.data.lastName}`
     : null;
@@ -65,16 +68,24 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
       label={
         collapsed ? undefined : (
           <span className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-medium text-surface">
-              {(primaryLabel || "M").trim().charAt(0).toUpperCase()}
-            </span>
+            {isLoading ? (
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+            ) : (
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-medium text-surface">
+                {(primaryLabel || "M").trim().charAt(0).toUpperCase()}
+              </span>
+            )}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-medium text-ink">
-                {primaryLabel}
+                <Skeleton loading={isLoading}>
+                  {isLoading ? "Staff Member" : primaryLabel}
+                </Skeleton>
               </span>
-              {secondaryLabel !== primaryLabel ? (
+              {isLoading || secondaryLabel !== primaryLabel ? (
                 <span className="block truncate text-[11px] font-normal text-muted">
-                  {secondaryLabel}
+                  <Skeleton loading={isLoading}>
+                    {isLoading ? "staff@movietelle.com" : secondaryLabel}
+                  </Skeleton>
                 </span>
               ) : null}
             </span>

@@ -1,11 +1,14 @@
 "use client";
 
+import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { ArrivalDeparturePanel } from "@/components/dashboard/arrival-departure-panel";
+import { OccupancyChart } from "@/components/dashboard/occupancy-chart";
 import { OverviewCheckInQueue } from "@/components/dashboard/overview-check-in-queue";
 import { OverviewEmptyState } from "@/components/dashboard/overview-empty-state";
 import { OverviewSetupRibbon } from "@/components/dashboard/overview-setup-ribbon";
 import { StaffOperations } from "@/components/dashboard/staff-operations";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
@@ -13,7 +16,6 @@ import { useToday } from "@/hooks/use-today";
 import { formatDate, formatMonthYear, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { isOccupiedOn } from "@/controllers/app-data-queries";
-import dynamic from "next/dynamic";
 import { useMemo } from "react";
 
 function OccupancyChartFallback() {
@@ -42,29 +44,14 @@ function ActivityFeedFallback() {
   );
 }
 
-const OccupancyChart = dynamic(
-  () =>
-    import("@/components/dashboard/occupancy-chart").then(
-      (mod) => mod.OccupancyChart,
-    ),
-  { ssr: false, loading: OccupancyChartFallback },
-);
-
-const ActivityFeed = dynamic(
-  () =>
-    import("@/components/dashboard/activity-feed").then(
-      (mod) => mod.ActivityFeed,
-    ),
-  { ssr: false, loading: ActivityFeedFallback },
-);
-
 export function DashboardView() {
   const { data, ready } = useAppData();
+  const { hostSlug } = useOrganizationScope();
   const { selectedPropertyId } = usePropertyFilter();
   const todayValue = useToday();
   const { isStaffOnly } = useActiveOrganizationRole();
   const today = todayValue || "2026-01-15";
-  const isLoading = !ready || todayValue.length === 0;
+  const isLoading = !ready || !hostSlug || todayValue.length === 0;
 
   const scoped = useMemo(() => {
     const reservations = data.reservations.filter(

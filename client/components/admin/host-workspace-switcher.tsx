@@ -1,6 +1,7 @@
 "use client";
 
 import { useOrganizationScope } from "@/components/providers/organization-provider";
+import { Skeleton } from "@/components/ui/skeleton";
 import { listHostMemberships } from "@/controllers/memberships-controller";
 import { authClient } from "@/lib/auth/client";
 import { formatOrganizationRole } from "@/lib/organization-role";
@@ -12,8 +13,11 @@ export function HostWorkspaceSwitcher() {
   const pathname = usePathname() ?? "/";
   const { hostSlug } = useOrganizationScope();
   const isPlatformConsole =
-    pathname === "/platform" || pathname.startsWith("/platform/");
-  const { data: session } = authClient.useSession();
+    pathname === "/admin/platform" ||
+    pathname.startsWith("/admin/platform/") ||
+    pathname === "/platform" ||
+    pathname.startsWith("/platform/");
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const userId = session?.user?.id ?? null;
   const query = useQuery({
     queryKey: ["host-memberships", userId],
@@ -42,12 +46,33 @@ export function HostWorkspaceSwitcher() {
     );
   }
 
+  const isLoading = sessionPending || (Boolean(userId) && query.isPending);
   const memberships = query.data ?? [];
   const current = hostSlug
     ? memberships.find((entry) => entry.slug === hostSlug)
     : memberships[0];
 
-  if (query.isPending || memberships.length === 0) {
+  if (isLoading) {
+    return (
+      <div
+        className="flex min-w-0 items-center gap-2.5 px-1.5 py-1.5"
+        aria-busy="true"
+        aria-label="Loading workspace"
+      >
+        <Skeleton className="size-8 shrink-0 rounded-control" />
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <Skeleton as="span" className="block w-fit text-xs font-semibold">
+            Workspace name
+          </Skeleton>
+          <Skeleton as="span" className="block w-fit text-[11px] font-normal">
+            Owner
+          </Skeleton>
+        </span>
+      </div>
+    );
+  }
+
+  if (memberships.length === 0) {
     return null;
   }
 

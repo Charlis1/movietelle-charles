@@ -14,17 +14,28 @@ import {
   formatTimeLabel,
 } from "@/lib/dates";
 
-function safeImageUrl(candidate: string | undefined): string | null {
-  if (!candidate) return null;
-  const trimmed = candidate.trim();
-  return /^(\/(?!\/)|https?:\/\/)/i.test(trimmed) ? trimmed : null;
-}
-
-interface HeroSlide {
-  id: string;
-  label: string;
-  image: string;
-}
+const HERO_SUITES = [
+  {
+    id: "cinema-suite",
+    label: "Signature Cinema Suite · Cebu IT Park",
+    image: "/images/movietelle/it-park-cinema-suite.jpg",
+  },
+  {
+    id: "main-suite",
+    label: "Main Suite · Maribago, Mactan",
+    image: "/images/movietelle/suite-bedroom.jpg",
+  },
+  {
+    id: "bunk-loft",
+    label: "Bunk Loft · Lapu-Lapu",
+    image: "/images/movietelle/lapu-lapu-bunk-loft.jpg",
+  },
+  {
+    id: "soaking-bath",
+    label: "Private Soaking Bath · Cebu City",
+    image: "/images/movietelle/bathroom-bathtub.jpg",
+  },
+] as const;
 
 function fmtShortDate(d: Date) {
   return d.toLocaleDateString("en-US", {
@@ -61,38 +72,6 @@ export function MovietelleHero() {
   const [isFading, setIsFading] = useState(false);
   const [thumbsHovered, setThumbsHovered] = useState(false);
 
-  const heroSlides = useMemo<HeroSlide[]>(() => {
-    const slides: HeroSlide[] = [];
-    const seen = new Set<string>();
-    for (const rt of data.roomTypes) {
-      if (slides.length >= 4) break;
-      const prop = data.properties.find((p) => p.id === rt.propertyId);
-      const image = safeImageUrl(rt.photos[0]) ?? safeImageUrl(prop?.photos[0]);
-      if (!image || seen.has(image)) continue;
-      seen.add(image);
-      const cityShort = prop?.city?.split("·")[0]?.trim();
-      slides.push({
-        id: rt.id,
-        label: cityShort ? `${rt.name} · ${cityShort}` : rt.name,
-        image,
-      });
-    }
-    if (slides.length < 4) {
-      for (const prop of data.properties) {
-        if (slides.length >= 4) break;
-        const image = safeImageUrl(prop.photos[0]);
-        if (!image || seen.has(image)) continue;
-        seen.add(image);
-        slides.push({
-          id: prop.id,
-          label: prop.city ? `${prop.name} · ${prop.city}` : prop.name,
-          image,
-        });
-      }
-    }
-    return slides;
-  }, [data.properties, data.roomTypes]);
-
   const today = useToday();
   const [propertyId, setPropertyId] = useState("all");
   const [whereQuery, setWhereQuery] = useState("");
@@ -106,16 +85,17 @@ export function MovietelleHero() {
   const [durationHours, setDurationHours] = useState(minimumHours);
   const todayDate = useMemo(() => parseYmd(today), [today]);
   const effectiveCheckin = checkin ?? todayDate;
-  const effectiveCheckout =
-    checkout ??
-    (todayDate
-      ? parseYmd(
-          addHours(
-            `${toYmd(todayDate)}T${String(startHour).padStart(2, "0")}:00`,
-            durationHours,
-          ).slice(0, 10),
-        )
-      : todayDate);
+  const duration = Math.max(minimumHours, durationHours);
+  const effectiveCheckout = useMemo(() => {
+    if (checkout) return checkout;
+    if (!effectiveCheckin) return null;
+    return parseYmd(
+      addHours(
+        `${toYmd(effectiveCheckin)}T${String(startHour).padStart(2, "0")}:00`,
+        duration,
+      ).slice(0, 10),
+    );
+  }, [checkout, effectiveCheckin, startHour, duration]);
   const [calYear, setCalYear] = useState(2026);
   const [calMonth, setCalMonth] = useState(11);
   const [draftStart, setDraftStart] = useState<Date | null>(null);
@@ -139,8 +119,7 @@ export function MovietelleHero() {
   const fadeTimerRef = useRef<number | null>(null);
 
   function goToSlide(nextIdx: number) {
-    if (heroSlides.length === 0) return;
-    const normalized = (nextIdx + heroSlides.length) % heroSlides.length;
+    const normalized = (nextIdx + HERO_SUITES.length) % HERO_SUITES.length;
     if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
     setIsFading(true);
     fadeTimerRef.current = window.setTimeout(() => {
@@ -150,16 +129,15 @@ export function MovietelleHero() {
   }
 
   useEffect(() => {
-    if (heroSlides.length <= 1) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (mq.matches) return;
     const id = window.setInterval(() => {
       if (!thumbsHovered) {
-        setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+        setActiveSlide((prev) => (prev + 1) % HERO_SUITES.length);
       }
     }, 6000);
     return () => window.clearInterval(id);
-  }, [thumbsHovered, heroSlides.length]);
+  }, [thumbsHovered]);
 
   useEffect(() => {
     return () => {
@@ -209,9 +187,7 @@ export function MovietelleHero() {
     };
   }, [openField]);
 
-  const safeSlideIndex =
-    heroSlides.length > 0 ? activeSlide % heroSlides.length : 0;
-  const current = heroSlides[safeSlideIndex] ?? null;
+  const current = HERO_SUITES[activeSlide] ?? HERO_SUITES[0];
   const selectedProperty = data.properties.find(
     (p) => p.slug === propertyId || p.id === propertyId,
   );
@@ -224,7 +200,6 @@ export function MovietelleHero() {
     );
   }, [data.properties, whereQuery]);
   const totalGuests = adults + childrenCount;
-  const duration = Math.max(minimumHours, durationHours);
   const hours = effectiveCheckin ? duration : 0;
 
   const previewStart =
@@ -404,18 +379,15 @@ export function MovietelleHero() {
   return (
     <section className="hero-cinema">
       <div className="hero-bg-clip">
-        {current ? (
-          <Image
-            id="heroBgPhoto"
-            className={cn("hero-bg-photo", isFading && "is-fading")}
-            src={current.image}
-            alt={current.label}
-            fill
-            priority
-            unoptimized
-            sizes="100vw"
-          />
-        ) : null}
+        <Image
+          id="heroBgPhoto"
+          className={cn("hero-bg-photo", isFading && "is-fading")}
+          src={current.image}
+          alt={current.label}
+          fill
+          priority
+          sizes="100vw"
+        />
         <div className="hero-scrim" aria-hidden="true" />
       </div>
 
@@ -430,74 +402,65 @@ export function MovietelleHero() {
           </p>
         </div>
 
-        {current ? (
-          <div className="hero-thumbs-block">
-            <div
-              id="heroLocationCaption"
-              className={cn("hero-thumb-caption", isFading && "is-fading")}
+        <div className="hero-thumbs-block">
+          <div
+            id="heroLocationCaption"
+            className={cn("hero-thumb-caption", isFading && "is-fading")}
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--mt-rose)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="var(--mt-rose)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <span id="heroLocText">{current.label}</span>
-            </div>
-
-            {heroSlides.length > 1 ? (
-              <div
-                id="heroThumbs"
-                className="hero-thumbs"
-                aria-label="Featured suites"
-              >
-                {heroSlides.map((suite, idx) => {
-                  const active = idx === safeSlideIndex;
-                  return (
-                    <button
-                      key={suite.id}
-                      type="button"
-                      className={cn("hero-thumb-btn", active && "is-active")}
-                      aria-label={suite.label}
-                      onClick={() => goToSlide(idx)}
-                      onMouseEnter={() => setThumbsHovered(true)}
-                      onMouseLeave={() => setThumbsHovered(false)}
-                    >
-                      <Image
-                        src={suite.image}
-                        alt={suite.label}
-                        fill
-                        unoptimized
-                        sizes="80px"
-                      />
-                      <span className="hero-thumb-progress">
-                        <span
-                          key={
-                            active
-                              ? `run-${safeSlideIndex}`
-                              : `idle-${suite.id}`
-                          }
-                          className={cn(
-                            "hero-thumb-progress-fill",
-                            active && "is-running",
-                          )}
-                        />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span id="heroLocText">{current.label}</span>
           </div>
-        ) : null}
+
+          <div
+            id="heroThumbs"
+            className="hero-thumbs"
+            aria-label="Featured suites"
+          >
+            {HERO_SUITES.map((suite, idx) => {
+              const active = idx === activeSlide;
+              return (
+                <button
+                  key={suite.id}
+                  type="button"
+                  className={cn("hero-thumb-btn", active && "is-active")}
+                  aria-label={suite.label}
+                  onClick={() => goToSlide(idx)}
+                  onMouseEnter={() => setThumbsHovered(true)}
+                  onMouseLeave={() => setThumbsHovered(false)}
+                >
+                  <Image
+                    src={suite.image}
+                    alt={suite.label}
+                    fill
+                    sizes="80px"
+                  />
+                  <span className="hero-thumb-progress">
+                    <span
+                      key={active ? `run-${activeSlide}` : `idle-${suite.id}`}
+                      className={cn(
+                        "hero-thumb-progress-fill",
+                        active && "is-running",
+                      )}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <button
           id="mobileSearchPill"
@@ -689,51 +652,10 @@ export function MovietelleHero() {
                   <path d="M3 10h18" />
                 </svg>
               </button>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1 text-[10.5px] font-medium text-mt-muted">
-                  Check-in time
-                  <select
-                    aria-label="Check-in time"
-                    value={String(startHour).padStart(2, "0")}
-                    onChange={(e) => setStartHour(Number(e.target.value))}
-                    className="h-8 rounded-[8px] border border-mt-line bg-mt-bg px-2 text-[12px] text-mt-ink"
-                  >
-                    {Array.from({ length: 24 }, (_, h) => (
-                      <option key={h} value={String(h).padStart(2, "0")}>
-                        {formatTimeLabel(`${String(h).padStart(2, "0")}:00`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-[10.5px] font-medium text-mt-muted">
-                  Duration
-                  <select
-                    aria-label="Stay duration in hours"
-                    value={String(duration)}
-                    onChange={(e) => setDurationHours(Number(e.target.value))}
-                    className="h-8 rounded-[8px] border border-mt-line bg-mt-bg px-2 text-[12px] text-mt-ink"
-                  >
-                    {Array.from(
-                      { length: 25 - minimumHours },
-                      (_, i) => minimumHours + i,
-                    )
-                      .concat([36, 48, 72])
-                      .map((h) => (
-                        <option key={h} value={String(h)}>
-                          {h === 24
-                            ? "24 hours · Full day"
-                            : h > 24
-                              ? `${h} hours`
-                              : `${h} hours`}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              </div>
               <div
                 id="dockCalendarPopover"
                 className="dock-popover cal-popover select-none"
-                aria-label="Select stay dates"
+                aria-label="Select stay dates, check-in time, and duration"
                 onMouseLeave={() => {
                   if (!isDraggingRef.current) {
                     setHoverDate(null);
@@ -805,25 +727,87 @@ export function MovietelleHero() {
                     </button>
                   ))}
                 </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-mt-line pt-3">
+                  <label className="flex flex-col gap-1 text-[10.5px] font-medium text-mt-muted">
+                    Check-in time
+                    <select
+                      aria-label="Check-in time"
+                      value={String(startHour).padStart(2, "0")}
+                      onChange={(e) => {
+                        setStartHour(Number(e.target.value));
+                        setCheckout(null);
+                      }}
+                      className="h-8 rounded-[8px] border border-mt-line bg-mt-bg px-2 text-[12px] text-mt-ink"
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={String(h).padStart(2, "0")}>
+                          {formatTimeLabel(`${String(h).padStart(2, "0")}:00`)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1 text-[10.5px] font-medium text-mt-muted">
+                    Duration
+                    <select
+                      aria-label="Stay duration in hours"
+                      value={String(duration)}
+                      onChange={(e) => {
+                        setDurationHours(Number(e.target.value));
+                        setCheckout(null);
+                        setDraftEnd(null);
+                      }}
+                      className="h-8 rounded-[8px] border border-mt-line bg-mt-bg px-2 text-[12px] text-mt-ink"
+                    >
+                      {Array.from(
+                        new Set([
+                          ...Array.from(
+                            { length: 25 - minimumHours },
+                            (_, i) => minimumHours + i,
+                          ),
+                          36,
+                          48,
+                          72,
+                          duration,
+                        ]),
+                      )
+                        .toSorted((a, b) => a - b)
+                        .map((h) => (
+                          <option key={h} value={String(h)}>
+                            {h === 24 ? "24 hours · Full day" : `${h} hours`}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
                 <div className="cal-foot-hint">
                   <span id="calRangeSummary">
                     {draftStart && !draftEnd
-                      ? "Pick check-out date"
+                      ? `${fmtShortDate(draftStart)} · ${duration} hrs`
                       : previewHours > 0
                         ? `${previewHours} ${previewHours === 1 ? "hour" : "hours"} selected`
-                        : "Pick or drag check-in"}
+                        : `${duration} ${duration === 1 ? "hour" : "hours"} stay`}
                   </span>
                   <button
                     type="button"
-                    disabled={!draftStart || !draftEnd}
                     onClick={() => {
                       if (draftStart && draftEnd) {
+                        const spanHours = Math.max(
+                          minimumHours,
+                          Math.round(
+                            (draftEnd.getTime() - draftStart.getTime()) /
+                              86_400_000,
+                          ) * 24,
+                        );
                         setCheckin(draftStart);
                         setCheckout(draftEnd);
-                        setOpenField(null);
+                        setDurationHours(spanHours);
+                      } else if (draftStart) {
+                        setCheckin(draftStart);
+                        setCheckout(null);
                       }
+                      setOpenField(null);
                     }}
-                    className="cursor-pointer rounded-full bg-mt-burgundy px-3 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="cursor-pointer rounded-full bg-mt-burgundy px-3 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
                   >
                     Save
                   </button>

@@ -100,10 +100,25 @@ export function AdminSidebar({
         <Suspense
           fallback={
             <nav
-              className="flex flex-col gap-3 px-3 py-3"
+              className="flex flex-col gap-2.5 px-3 py-3"
+              aria-busy="true"
               aria-label="Main navigation loading"
             >
-              <Skeleton className="h-80 rounded-control bg-canvas" />
+              {[
+                "Dashboard",
+                "Reservations",
+                "Check-in",
+                "Check-out",
+                "Properties",
+                "Rooms",
+                "Guests",
+                "Payments",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2.5 px-2 py-1.5">
+                  <Skeleton className="size-4 shrink-0 rounded-sm" />
+                  <Skeleton className="text-xs font-medium">{item}</Skeleton>
+                </div>
+              ))}
             </nav>
           }
         >
