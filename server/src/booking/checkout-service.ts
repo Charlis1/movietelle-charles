@@ -106,6 +106,13 @@ export async function organizationIdForAttempt(
   return findOrganizationIdForAttempt(attemptId);
 }
 
+export async function getPublicBookingAttempt(
+  attemptId: string,
+  organizationId: string,
+): Promise<JsonRecord | null> {
+  return loadAttemptForOrganization(attemptId, organizationId);
+}
+
 export async function organizationIdForHold(
   holdId: string,
 ): Promise<string | null> {

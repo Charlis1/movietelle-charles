@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { parseBeginBookingInput } from "../booking/begin-input.js";
+import { isSimulatedPaymentSuccessAllowed } from "../booking/payment-policy.js";
 import {
   beginPublicBooking,
   getPublicBookingConfirmation,
@@ -136,6 +137,15 @@ publicBookingRouter.post(
       outcome !== "cancelled"
     ) {
       return res.status(400).json(errorMessage("Invalid payment outcome."));
+    }
+    if (outcome === "success" && !isSimulatedPaymentSuccessAllowed()) {
+      return res
+        .status(403)
+        .json(
+          errorMessage(
+            "Direct client payment confirmation is disabled in production. Complete payment through HitPay.",
+          ),
+        );
     }
     try {
       const organizationId = await organizationIdForAttempt(attemptId);
