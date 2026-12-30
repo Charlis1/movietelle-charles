@@ -81,7 +81,10 @@ export function StaySearchBar({
   const isStacked = layout === "stacked";
   const hours =
     checkIn && checkOut
-      ? hoursBetween(normalizeStayTimestamp(checkIn), normalizeStayTimestamp(checkOut))
+      ? hoursBetween(
+          normalizeStayTimestamp(checkIn),
+          normalizeStayTimestamp(checkOut),
+        )
       : 0;
   const totalGuests = adults + childrenCount;
 

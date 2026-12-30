@@ -183,9 +183,7 @@ export function accessEligibility(
 
 /** True when any part of the hourly stay falls on the given Manila date. */
 export function isOccupiedOn(reservation: Reservation, date: string): boolean {
-  const lastOccupiedDate = datePart(
-    addHours(reservation.checkOut, -1 / 60),
-  );
+  const lastOccupiedDate = datePart(addHours(reservation.checkOut, -1 / 60));
   return date >= datePart(reservation.checkIn) && date <= lastOccupiedDate;
 }
 
@@ -244,7 +242,12 @@ export function findConflicts(data: AppData): Array<{
       const second = active[j];
       if (
         first.roomId === second.roomId &&
-        stayOverlaps(first.checkIn, first.checkOut, second.checkIn, second.checkOut)
+        stayOverlaps(
+          first.checkIn,
+          first.checkOut,
+          second.checkIn,
+          second.checkOut,
+        )
       ) {
         conflicts.push({ roomId: first.roomId, first, second });
       }

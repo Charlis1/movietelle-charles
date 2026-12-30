@@ -83,17 +83,17 @@ export function OccupancyChart() {
                 role="tab"
                 aria-selected={metric === item}
                 onClick={() => setSelectedMetric(item)}
-              className={cn(
-                "rounded-control px-2.5 py-1 text-xs capitalize transition-colors",
-                metric === item
-                  ? "bg-surface font-medium text-ink"
-                  : "text-muted hover:text-ink",
-              )}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+                className={cn(
+                  "rounded-control px-2.5 py-1 text-xs capitalize transition-colors",
+                  metric === item
+                    ? "bg-surface font-medium text-ink"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         ) : null}
       </div>
 

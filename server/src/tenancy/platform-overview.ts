@@ -59,8 +59,7 @@ export async function getPlatformOverview(): Promise<PlatformOverview> {
       roomCount: Number(row.room_count) || 0,
       reservationCount: Number(row.reservation_count) || 0,
       collectedRevenue: Number(row.collected_revenue) || 0,
-      createdAt:
-        typeof payload.createdAt === "string" ? payload.createdAt : "",
+      createdAt: typeof payload.createdAt === "string" ? payload.createdAt : "",
     };
   });
 

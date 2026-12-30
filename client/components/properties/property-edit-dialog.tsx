@@ -39,10 +39,7 @@ const propertySchema = z.object({
   city: z.string().trim().min(2, "Enter the city."),
   province: z.string().trim().optional().default(""),
   address: z.string().trim().min(4, "Enter the street address."),
-  description: z
-    .string()
-    .trim()
-    .min(1, "Add a guest-facing description."),
+  description: z.string().trim().min(1, "Add a guest-facing description."),
   amenities: z
     .array(z.string())
     .min(1, "Select at least one amenity.")

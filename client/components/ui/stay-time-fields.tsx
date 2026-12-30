@@ -25,15 +25,17 @@ function durationOptions(minimumHours: number): Array<{
   hours.add(36);
   hours.add(48);
   hours.add(72);
-  return [...hours].toSorted((a, b) => a - b).map((h) => ({
-    value: String(h),
-    label:
-      h === 24
-        ? "24 hours · Full day"
-        : h > 24
-          ? `${h} hours · ${Math.round(h / 24)} days`
-          : `${h} ${h === 1 ? "hour" : "hours"}`,
-  }));
+  return [...hours]
+    .toSorted((a, b) => a - b)
+    .map((h) => ({
+      value: String(h),
+      label:
+        h === 24
+          ? "24 hours · Full day"
+          : h > 24
+            ? `${h} hours · ${Math.round(h / 24)} days`
+            : `${h} ${h === 1 ? "hour" : "hours"}`,
+    }));
 }
 
 /** Hourly check-in time and duration controls for a Manila-local stay. */
@@ -72,7 +74,10 @@ export function StayTimeFields({
             const date = datePart(checkIn);
             const nextIn = `${date}T${event.target.value}:00`;
             const nextDuration = Math.max(minimumHours, duration);
-            onChange({ checkIn: nextIn, checkOut: addHours(nextIn, nextDuration) });
+            onChange({
+              checkIn: nextIn,
+              checkOut: addHours(nextIn, nextDuration),
+            });
           }}
           className="h-[42px] w-full cursor-pointer rounded-[10px] border border-mt-line bg-mt-surface px-2.5 text-[13.5px] font-medium text-mt-ink focus-visible:outline-2 focus-visible:outline-mt-burgundy"
         >

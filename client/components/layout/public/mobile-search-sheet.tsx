@@ -9,11 +9,7 @@ import { useToday } from "@/hooks/use-today";
 import { CustomDateRangePicker } from "@/components/ui/custom-date-range-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { StayTimeFields } from "@/components/ui/stay-time-fields";
-import {
-  addHours,
-  hoursBetween,
-  normalizeStayTimestamp,
-} from "@/lib/dates";
+import { addHours, hoursBetween, normalizeStayTimestamp } from "@/lib/dates";
 
 const emptySubscribe = () => () => {};
 

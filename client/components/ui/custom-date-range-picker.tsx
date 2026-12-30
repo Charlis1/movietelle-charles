@@ -307,9 +307,10 @@ export function CustomDateRangePicker({
 
   function applySelection(startDate: string, endDate: string | null) {
     const nextIn = `${startDate}T${startHour}`;
-    const nextOut = endDate && endDate !== startDate
-      ? `${endDate}T${startHour}`
-      : addHours(nextIn, duration);
+    const nextOut =
+      endDate && endDate !== startDate
+        ? `${endDate}T${startHour}`
+        : addHours(nextIn, duration);
     onChange({ checkIn: nextIn, checkOut: nextOut });
     setOpen(false);
   }

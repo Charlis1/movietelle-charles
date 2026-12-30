@@ -94,7 +94,12 @@ test("hourly overlap checks distinguish slots on the same calendar day", () => {
     checkOut: "2032-08-11T00:00",
   });
   assert.equal(
-    stayOverlaps("2032-08-10T14:00", "2032-08-10T18:00", block.checkIn, block.checkOut),
+    stayOverlaps(
+      "2032-08-10T14:00",
+      "2032-08-10T18:00",
+      block.checkIn,
+      block.checkOut,
+    ),
     true,
   );
 });

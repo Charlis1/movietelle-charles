@@ -80,7 +80,8 @@ export function MovietelleHero() {
   const [checkin, setCheckin] = useState<Date | null>(null);
   const [checkout, setCheckout] = useState<Date | null>(null);
   const [startHour, setStartHour] = useState(14);
-  const minimumHours = data.settings.minimumHours || DEFAULT_MINIMUM_BOOKING_HOURS;
+  const minimumHours =
+    data.settings.minimumHours || DEFAULT_MINIMUM_BOOKING_HOURS;
   const [durationHours, setDurationHours] = useState(minimumHours);
   const todayDate = useMemo(() => parseYmd(today), [today]);
   const effectiveCheckin = checkin ?? todayDate;
@@ -622,7 +623,9 @@ export function MovietelleHero() {
                     {effectiveCheckin ? fmtShortDate(effectiveCheckin) : "—"}
                   </span>
                   <span className="text-mt-muted" aria-hidden="true">
-                    {formatTimeLabel(`${String(startHour).padStart(2, "0")}:00`)}
+                    {formatTimeLabel(
+                      `${String(startHour).padStart(2, "0")}:00`,
+                    )}
                   </span>
                   <span className="text-mt-muted" aria-hidden="true">
                     &rarr;

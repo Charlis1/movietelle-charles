@@ -165,7 +165,8 @@ export function PlatformOverviewView() {
               Platform overview
             </h1>
             <p className="mt-1 text-sm text-muted">
-              Monitor marketplace health, booking volume, and host organizations.
+              Monitor marketplace health, booking volume, and host
+              organizations.
             </p>
           </div>
           <Link
@@ -205,7 +206,8 @@ export function PlatformOverviewView() {
             {totalPendingReviews}
           </dd>
           <p className="mt-1 text-xs text-muted">
-            {metrics.pendingHosts} hosts · {metrics.pendingProperties} properties
+            {metrics.pendingHosts} hosts · {metrics.pendingProperties}{" "}
+            properties
           </p>
         </div>
         <div className="border-b border-line px-6 py-5 lg:border-r lg:border-b-0">

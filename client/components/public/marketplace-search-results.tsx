@@ -188,8 +188,8 @@ export function MarketplaceSearchResultsView() {
                     {formatCurrency(result.total)}
                   </p>
                   <p className="text-xs text-muted">
-                    {formatCurrency(result.hourlyRate)} / hour ·{" "}
-                    {result.hours} {result.hours === 1 ? "hour" : "hours"}
+                    {formatCurrency(result.hourlyRate)} / hour · {result.hours}{" "}
+                    {result.hours === 1 ? "hour" : "hours"}
                   </p>
                   <Link
                     href={bookHref(result, {

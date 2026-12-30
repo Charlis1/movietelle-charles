@@ -58,8 +58,7 @@ export function BookingSearchForm({
   });
   const [error, setError] = useState("");
   const effectiveCheckIn =
-    normalizeStayTimestamp(values.checkIn) ||
-    (today ? `${today}T14:00` : "");
+    normalizeStayTimestamp(values.checkIn) || (today ? `${today}T14:00` : "");
   const effectiveValues: BookingSearchValues = {
     ...values,
     checkIn: effectiveCheckIn,

@@ -45,9 +45,7 @@ export function SearchResultsView() {
     (today ? `${today}T14:00` : "");
   const checkOut =
     normalizeStayTimestamp(params.get("checkOut") || "") ||
-    (checkIn
-      ? addHours(checkIn, Math.max(4, data.settings.minimumHours))
-      : "");
+    (checkIn ? addHours(checkIn, Math.max(4, data.settings.minimumHours)) : "");
   const adults = Math.max(
     1,
     Math.floor(Number(params.get("adults") ?? 2)) || 1,
@@ -114,11 +112,7 @@ export function SearchResultsView() {
         description={
           <>
             {propertyName} ·{" "}
-            {validation.valid && (
-              <>
-                {formatStayWindow(checkIn, checkOut)} ·{" "}
-              </>
-            )}
+            {validation.valid && <>{formatStayWindow(checkIn, checkOut)} · </>}
             {adults} {adults === 1 ? "adult" : "adults"}
             {children
               ? `, ${children} ${children === 1 ? "child" : "children"}`
