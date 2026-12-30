@@ -2,7 +2,7 @@ export const PH_PHONE_REGEX = /^\+63\s?\d{3}\s?\d{3}\s?\d{4}$/;
 
 const E164_CHARS_REGEX = /^\+[0-9\s-]{8,24}$/;
 const E164_COMPACT_REGEX = /^\+[1-9]\d{7,14}$/;
-const PH_COMPACT_REGEX = /^\+63\d{10}$/;
+const PH_COMPACT_REGEX = /^\+63[1-9]\d{9}$/;
 
 export function isStrictInternationalPhone(value: string): boolean {
   const trimmed = value.trim();

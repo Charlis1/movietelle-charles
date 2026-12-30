@@ -27,10 +27,20 @@ export const COUNTRY_DIAL_OPTIONS: readonly CountryDialOption[] = [
 
 function formatLocalDigits(
   input: string,
+  dialCode: string,
   maxDigits: number,
   groups: readonly number[],
 ): string {
-  const digitsOnly = input.replace(/\D/g, "").slice(0, maxDigits);
+  let digitsOnly = input.replace(/\D/g, "");
+  if (dialCode === "+63") {
+    if (digitsOnly.startsWith("63") && digitsOnly.length > maxDigits) {
+      digitsOnly = digitsOnly.slice(2);
+    }
+    if (digitsOnly.startsWith("0")) {
+      digitsOnly = digitsOnly.slice(1);
+    }
+  }
+  digitsOnly = digitsOnly.slice(0, maxDigits);
   if (!digitsOnly) {
     return "";
   }
@@ -128,6 +138,7 @@ export function PhoneInput({
   function handleLocalChange(nextRaw: string) {
     const formatted = formatLocalDigits(
       nextRaw,
+      activeDial,
       activeOption.maxDigits,
       activeOption.groups,
     );
