@@ -32,18 +32,21 @@ export function BookingSearchForm({
   variant = "card",
   layout = "horizontal",
   submitLabel = "Check availability",
+  autoApply,
   className,
 }: {
   initial?: Partial<BookingSearchValues>;
   variant?: "hero" | "card" | "inline";
   layout?: "horizontal" | "stacked";
   submitLabel?: string;
+  autoApply?: boolean;
   className?: string;
 }) {
   const router = useRouter();
   const publicHref = usePublicHref();
   const today = useToday();
   const { data, ready } = useAppData();
+  const isAutoApply = autoApply ?? variant === "inline";
   const [values, setValues] = useState<BookingSearchValues>({
     property: initial?.property ?? "",
     checkIn: initial?.checkIn ?? "",
@@ -72,12 +75,40 @@ export function BookingSearchForm({
           })),
         ];
 
+  const applyNow = (next: BookingSearchValues) => {
+    const resolvedCheckIn = next.checkIn || today;
+    const resolvedCheckOut =
+      next.checkOut || (resolvedCheckIn ? addDays(resolvedCheckIn, 2) : "");
+    if (
+      !resolvedCheckIn ||
+      !resolvedCheckOut ||
+      resolvedCheckOut <= resolvedCheckIn ||
+      (today && resolvedCheckIn < today)
+    ) {
+      return;
+    }
+    router.replace(
+      publicHref(
+        searchHref({
+          ...next,
+          checkIn: resolvedCheckIn,
+          checkOut: resolvedCheckOut,
+        }),
+      ),
+      { scroll: false },
+    );
+  };
+
   const update = <K extends keyof BookingSearchValues>(
     key: K,
     value: BookingSearchValues[K],
   ) => {
-    setValues((current) => ({ ...current, [key]: value }));
+    const next = { ...values, [key]: value };
+    setValues(next);
     setError("");
+    if (isAutoApply) {
+      applyNow(next);
+    }
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -124,14 +155,19 @@ export function BookingSearchForm({
       checkOut={effectiveValues.checkOut}
       minDate={today || undefined}
       onDatesChange={({ checkIn, checkOut }) => {
-        setValues((current) => ({ ...current, checkIn, checkOut }));
+        const next = { ...values, checkIn, checkOut };
+        setValues(next);
         setError("");
+        if (isAutoApply) {
+          applyNow(next);
+        }
       }}
       adults={values.adults}
       onAdultsChange={(next) => update("adults", next)}
       childrenCount={values.children}
       onChildrenChange={(next) => update("children", next)}
       submitLabel={submitLabel}
+      hideSubmit={isAutoApply}
       summaryNote={summaryNote}
       error={error}
       variant={variant}

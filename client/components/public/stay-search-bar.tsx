@@ -38,6 +38,7 @@ export interface StaySearchBarProps {
   onChildrenChange: (children: number) => void;
   extraField?: React.ReactNode;
   submitLabel: string;
+  hideSubmit?: boolean;
   summaryNote?: string;
   error?: string;
   variant?: "hero" | "card" | "inline";
@@ -63,6 +64,7 @@ export function StaySearchBar({
   onChildrenChange,
   extraField,
   submitLabel,
+  hideSubmit = false,
   summaryNote,
   error,
   variant = "card",
@@ -87,7 +89,9 @@ export function StaySearchBar({
         className={cn(
           "grid gap-3 rounded-[12px] border border-mt-line bg-mt-surface p-3.5",
           !isStacked &&
-            "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px_256px_144px] lg:items-end lg:gap-3",
+            (hideSubmit
+              ? "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px_256px] lg:items-end lg:gap-3"
+              : "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px_256px_144px] lg:items-end lg:gap-3"),
           variant === "hero" && "shadow-raised",
         )}
       >
@@ -156,16 +160,18 @@ export function StaySearchBar({
           </div>
         </div>
 
-        <div className={cn(!isStacked && "sm:col-span-2 lg:col-span-1")}>
-          <Button
-            type="submit"
-            variant="primary"
-            className="h-[42px] w-full rounded-[10px] px-4 text-[13.5px] font-semibold"
-          >
-            <SlidersHorizontal className="size-3.5" aria-hidden />
-            {submitLabel}
-          </Button>
-        </div>
+        {!hideSubmit ? (
+          <div className={cn(!isStacked && "sm:col-span-2 lg:col-span-1")}>
+            <Button
+              type="submit"
+              variant="primary"
+              className="h-[42px] w-full rounded-[10px] px-4 text-[13.5px] font-semibold"
+            >
+              <SlidersHorizontal className="size-3.5" aria-hidden />
+              {submitLabel}
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-2 text-[12px] text-mt-muted">
