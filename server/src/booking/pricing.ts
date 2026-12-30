@@ -1,4 +1,4 @@
-import { nightsBetween } from "../lib/dates.js";
+import { hoursBetween } from "../lib/dates.js";
 import type { PaymentOption } from "./types.js";
 
 export interface AppSettingsForPricing {
@@ -8,8 +8,8 @@ export interface AppSettingsForPricing {
 }
 
 export interface StayPricing {
-  nights: number;
-  nightlyRate: number;
+  hours: number;
+  hourlyRate: number;
   subtotal: number;
   taxRatePercent: number;
   taxAmount: number;
@@ -42,27 +42,27 @@ export function depositIsAvailable(
 }
 
 export function calculateStayPricing({
-  nightlyRate,
+  hourlyRate,
   checkIn,
   checkOut,
   settings,
   paymentOption,
 }: {
-  nightlyRate: number;
+  hourlyRate: number;
   checkIn: string;
   checkOut: string;
   settings: AppSettingsForPricing;
   paymentOption: PaymentOption;
 }): StayPricing {
-  const nights = nightsBetween(checkIn, checkOut);
-  const subtotal = nightlyRate * nights;
+  const hours = hoursBetween(checkIn, checkOut);
+  const subtotal = hourlyRate * hours;
   const taxAmount = Math.round(subtotal * (settings.taxRatePercent / 100));
   const total = subtotal + taxAmount;
   const depositAmount = configuredDepositAmount(total, settings);
   const dueNow = paymentOption === "deposit" ? depositAmount : total;
   return {
-    nights,
-    nightlyRate,
+    hours,
+    hourlyRate,
     subtotal,
     taxRatePercent: settings.taxRatePercent,
     taxAmount,
@@ -78,8 +78,8 @@ export function calculateStayPricing({
 
 export function toPricingSnapshot(pricing: StayPricing, capturedAt: string) {
   return {
-    nightlyRate: pricing.nightlyRate,
-    nights: pricing.nights,
+    hourlyRate: pricing.hourlyRate,
+    hours: pricing.hours,
     subtotal: pricing.subtotal,
     taxRatePercent: pricing.taxRatePercent,
     taxAmount: pricing.taxAmount,

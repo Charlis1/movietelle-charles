@@ -7,11 +7,16 @@ import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
-import { formatShortDate } from "@/lib/dates";
+import {
+  datePart,
+  formatShortDate,
+  formatTimeLabel,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import {
   enrichReservation,
   filterReservations,
-  stayNights,
+  stayHours,
   type EnrichedReservation,
 } from "@/controllers/app-data-queries";
 import type { RegistrationStatus } from "@/controllers/domain-types";
@@ -47,14 +52,6 @@ const bucketBadge: Record<
   pending: { label: "Pending forms", tone: "warning" },
   pre_registered: { label: "Pre-registered", tone: "success" },
 };
-
-function format24HourClock(value: string): string {
-  const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
-  if (!match) {
-    return value;
-  }
-  return `${match[1].padStart(2, "0")}:${match[2]}`;
-}
 
 export function OverviewCheckInQueue() {
   const { data } = useAppData();
@@ -191,10 +188,11 @@ export function OverviewCheckInQueue() {
               reservation.registrationStatus,
             );
             const badge = bucketBadge[bucket];
-            const nights = stayNights(reservation);
-            const isTodayArrival = today && reservation.checkIn === today;
+            const hours = stayHours(reservation);
+            const isTodayArrival =
+              Boolean(today) && datePart(reservation.checkIn) === today;
             const timeLabel = isTodayArrival
-              ? `${format24HourClock(property.checkInTime)} ETA`
+              ? `${formatTimeLabel(normalizeStayTimestamp(reservation.checkIn).slice(11, 16))} ETA`
               : formatShortDate(reservation.checkIn);
 
             return (
@@ -209,8 +207,8 @@ export function OverviewCheckInQueue() {
                       {guest.fullName}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted">
-                      {room.name} · {property.name} · {nights}{" "}
-                      {nights === 1 ? "night" : "nights"}
+                      {room.name} · {property.name} · {hours}{" "}
+                      {hours === 1 ? "hour" : "hours"}
                     </p>
                   </div>
 

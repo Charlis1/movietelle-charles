@@ -1,10 +1,12 @@
 "use client";
 
+import { useAppData } from "@/components/providers/app-data-provider";
 import { StaySearchBar } from "@/components/public/stay-search-bar";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
-import { addDays } from "@/lib/dates";
+import { addHours, normalizeStayTimestamp } from "@/lib/dates";
+import { validateStayWindow } from "@/controllers/stay-pricing";
 import { MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -36,30 +38,36 @@ export function MarketplaceExploreSearch({
 }) {
   const router = useRouter();
   const today = useToday();
-  const [checkIn, setCheckIn] = useState(defaultValues?.checkIn ?? "");
-  const [checkOut, setCheckOut] = useState(defaultValues?.checkOut ?? "");
+  const { data } = useAppData();
+  const minimumHours = data.settings.minimumHours;
+  const [checkIn, setCheckIn] = useState(
+    normalizeStayTimestamp(defaultValues?.checkIn ?? ""),
+  );
+  const [checkOut, setCheckOut] = useState(
+    normalizeStayTimestamp(defaultValues?.checkOut ?? ""),
+  );
   const [adults, setAdults] = useState(defaultValues?.adults ?? 2);
   const [children, setChildren] = useState(defaultValues?.children ?? 0);
   const [location, setLocation] = useState(defaultValues?.location ?? "");
   const [maxTotal, setMaxTotal] = useState(defaultValues?.maxTotal ?? "");
   const [error, setError] = useState("");
 
-  const effectiveCheckIn = checkIn || today;
+  const effectiveCheckIn =
+    normalizeStayTimestamp(checkIn) || (today ? `${today}T14:00` : "");
   const effectiveCheckOut =
-    checkOut || (effectiveCheckIn ? addDays(effectiveCheckIn, 2) : "");
+    normalizeStayTimestamp(checkOut) ||
+    (effectiveCheckIn ? addHours(effectiveCheckIn, minimumHours) : "");
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!effectiveCheckIn || !effectiveCheckOut) {
-      setError("Choose your check-in and check-out dates.");
-      return;
-    }
-    if (effectiveCheckOut <= effectiveCheckIn) {
-      setError("Check-out must be after check-in.");
-      return;
-    }
-    if (today && effectiveCheckIn < today) {
-      setError("Check-in cannot be in the past.");
+    const validation = validateStayWindow(
+      effectiveCheckIn,
+      effectiveCheckOut,
+      today || undefined,
+      minimumHours,
+    );
+    if (!validation.valid) {
+      setError(validation.message ?? "Choose a valid stay window.");
       return;
     }
     const params = new URLSearchParams();
@@ -102,6 +110,7 @@ export function MarketplaceExploreSearch({
       checkIn={effectiveCheckIn}
       checkOut={effectiveCheckOut}
       minDate={today || undefined}
+      minimumHours={minimumHours}
       datesRequired
       onDatesChange={({ checkIn: nextIn, checkOut: nextOut }) => {
         setCheckIn(nextIn);

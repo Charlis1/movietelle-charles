@@ -8,7 +8,7 @@ export {
   findConflicts,
   isOccupiedOn,
   registrationProgress,
-  stayNights,
+  stayHours,
 } from "@/services/selectors";
 export type {
   EnrichedReservation,

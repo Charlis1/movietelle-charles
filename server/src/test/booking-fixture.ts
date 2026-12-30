@@ -19,8 +19,8 @@ function id(label: string): string {
 }
 
 export function bookingStayDates(): { checkIn: string; checkOut: string } {
-  const checkIn = "2032-08-10";
-  const checkOut = "2032-08-14";
+  const checkIn = "2032-08-10T14:00";
+  const checkOut = "2032-08-10T18:00";
   return { checkIn, checkOut };
 }
 

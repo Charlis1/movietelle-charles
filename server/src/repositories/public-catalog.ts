@@ -1,4 +1,5 @@
 import { pool } from "../db.js";
+import { localTimestampExpr } from "./stay-timestamps.js";
 import type { Identified } from "../snapshot/app-data.js";
 import {
   marketplaceListingSqlClause,
@@ -116,8 +117,8 @@ export async function loadPublicCatalogRows(
       `SELECT r.id,
               r.property_id AS "propertyId",
               r.room_id AS "roomId",
-              r.check_in::text AS "checkIn",
-              r.check_out::text AS "checkOut",
+              ${localTimestampExpr("r.check_in")} AS "checkIn",
+              ${localTimestampExpr("r.check_out")} AS "checkOut",
               r.operational_status AS "operationalStatus"
        FROM reservations r
        JOIN properties p ON p.id = r.property_id

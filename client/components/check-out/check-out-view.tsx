@@ -23,7 +23,7 @@ import { formatCurrency, humanize } from "@/lib/format";
 import {
   enrichReservation,
   filterReservations,
-  stayNights,
+  stayHours,
 } from "@/controllers/app-data-queries";
 import {
   ArrowUpRight,
@@ -240,7 +240,7 @@ export function CheckOutView() {
                             : "—"}
                         </p>
                         <p className="text-[11px] text-muted tabular-nums">
-                          {stayNights(reservation)} nights
+                          {stayHours(reservation)} hours
                         </p>
                       </Td>
                       <Td className="whitespace-nowrap">
@@ -438,7 +438,7 @@ export function CheckOutView() {
                 />
                 <DrawerLedgerRow
                   label="Stay"
-                  value={`${stayNights(selected.reservation)} nights · ${selected.room.name}`}
+                  value={`${stayHours(selected.reservation)} hours · ${selected.room.name}`}
                 />
                 <DrawerLedgerRow
                   label="Balance"

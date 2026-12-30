@@ -15,13 +15,16 @@ export function hoursUntilArrival(
   checkInTime: string,
   nowMs: number,
 ): number | null {
-  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(checkIn);
+  const timestamp = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(checkIn);
+  const date = timestamp ?? /^(\d{4})-(\d{2})-(\d{2})$/.exec(checkIn);
   if (!date) {
     return null;
   }
-  const time = /^(\d{2}):(\d{2})$/.exec(checkInTime);
-  const hour = time ? Number(time[1]) : 0;
-  const minute = time ? Number(time[2]) : 0;
+  const time = timestamp
+    ? [timestamp[4], timestamp[5]]
+    : /^(\d{2}):(\d{2})$/.exec(checkInTime) ?? [null, null];
+  const hour = time[0] ? Number(time[0]) : 0;
+  const minute = time[1] ? Number(time[1]) : 0;
   const arrivalMs = Date.UTC(
     Number(date[1]),
     Number(date[2]) - 1,

@@ -165,7 +165,7 @@ export async function fetchGuestList(
            AND pay.payload->>'status' IN ('paid', 'partial')
            ${scopedProperty ? `AND r2.property_id = $${propertyParam}` : ""}
        ), 0)::text AS total_spend,
-       MAX(r.check_in)::text AS last_stay
+       to_char(MAX(r.check_in) AT TIME ZONE 'Asia/Manila', 'YYYY-MM-DD"T"HH24:MI') AS last_stay
      ${base}
      GROUP BY g.id, g.payload
      ORDER BY g.payload->>'fullName' ASC, g.id ASC
@@ -268,7 +268,7 @@ export async function fetchReservationList(
   } else if (input.status === "upcoming") {
     params.push(input.today);
     clauses.push(
-      `r.operational_status IN ('not_started', 'in_progress', 'submitted', 'under_review', 'ready_for_arrival') AND r.check_out >= $${params.length}::date`,
+      `r.operational_status IN ('not_started', 'in_progress', 'submitted', 'under_review', 'ready_for_arrival') AND (r.check_out AT TIME ZONE 'Asia/Manila')::date >= $${params.length}::date`,
     );
   } else if (input.status === "in_house") {
     clauses.push(`r.operational_status = 'checked_in'`);

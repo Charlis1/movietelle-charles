@@ -361,7 +361,7 @@ if (!databaseUrl) {
         `INSERT INTO reservations (
            id, token, guest_id, property_id, room_id, check_in, check_out,
            booking_status, operational_status, payload
-         ) VALUES ($1, $2, $3, $4, $5, '2032-09-01', '2032-09-05', 'confirmed', 'not_started', $6::jsonb)
+         ) VALUES ($1, $2, $3, $4, $5, '2032-09-01T14:00+08', '2032-09-01T18:00+08', 'confirmed', 'not_started', $6::jsonb)
          ON CONFLICT (id) DO NOTHING`,
         [
           resId,
@@ -375,8 +375,8 @@ if (!databaseUrl) {
             guestId,
             propertyId: fixture.property,
             roomId: fixture.room,
-            checkIn: "2032-09-01",
-            checkOut: "2032-09-05",
+            checkIn: "2032-09-01T14:00",
+            checkOut: "2032-09-01T18:00",
             operationalStatus: "not_started",
             registrationStatus: "approved",
           }),
@@ -455,9 +455,9 @@ if (!databaseUrl) {
 
     it("caps active holds per email and per IP", async () => {
       const stays = [
-        ["2032-10-01", "2032-10-03"],
-        ["2032-10-05", "2032-10-07"],
-        ["2032-10-09", "2032-10-11"],
+        ["2032-10-01T14:00", "2032-10-01T18:00"],
+        ["2032-10-05T14:00", "2032-10-05T18:00"],
+        ["2032-10-09T14:00", "2032-10-09T18:00"],
       ] as const;
       const beginAll = (email: (index: number) => string) =>
         Promise.all(
@@ -496,8 +496,8 @@ if (!databaseUrl) {
           organizationSlug: fixture.org.slug,
           body: {
             ...beginBookingBody(fixture, "hold-again@http-test.local"),
-            checkIn: "2032-10-13",
-            checkOut: "2032-10-15",
+            checkIn: "2032-10-13T14:00",
+            checkOut: "2032-10-13T18:00",
           },
         });
         assert.equal(again.status, 201);
@@ -733,7 +733,7 @@ if (!databaseUrl) {
       await pool.query(
         `INSERT INTO room_stay_locks (
            id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
-         ) VALUES ($1, $2, $3::date, $4::date, 'hold', $5, 'active', $6::timestamptz)`,
+         ) VALUES ($1, $2, ($3 || '+08:00')::timestamptz, ($4 || '+08:00')::timestamptz, 'hold', $5, 'active', $6::timestamptz)`,
         [
           `${staleHoldId}_lock`,
           fixture.room,
@@ -838,7 +838,7 @@ if (!databaseUrl) {
       );
       const token = await signTestAdminToken(adminId);
 
-      // Booked 2032-08-10 to 08-14; one more night to 08-15.
+      // Booked 2032-08-10 14:00 to 18:00 (4 hours); extend to 22:00 (8 hours).
       const extend = await httpJson(
         baseUrl,
         `/api/admin/reservations/${String(booked.id)}`,
@@ -846,7 +846,7 @@ if (!databaseUrl) {
           method: "PATCH",
           token,
           organizationSlug: fixture.org.slug,
-          body: { checkOut: "2032-08-15" },
+          body: { checkOut: "2032-08-10T22:00" },
         },
       );
       assert.equal(extend.status, 200);

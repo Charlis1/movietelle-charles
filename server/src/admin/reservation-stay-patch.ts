@@ -2,11 +2,11 @@ import type { PoolClient } from "pg";
 import { asArray, asRecord } from "../lib/unknown.js";
 import {
   isPhysicalRoomAvailable,
-  validateStayDates,
+  validateStayWindow,
   type SnapshotForAvailability,
 } from "../booking/availability.js";
 import { calculateStayPricing } from "../booking/pricing.js";
-import { todayISO } from "../lib/dates.js";
+import { DEFAULT_MINIMUM_BOOKING_HOURS, todayISO } from "../lib/dates.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
 import { netPaid, summarizePaidAmount } from "./payment-summary.js";
 import {
@@ -198,19 +198,25 @@ export async function mergeReservationStayPatch(
 
   const today = todayISO();
   const checkInChanged = checkIn !== String(currentPayload.checkIn);
+  const snapshot = await buildAppSnapshot(organizationId);
+  const minimumHours = Number(
+    (snapshot.settings as Record<string, unknown> | undefined)?.minimumHours ??
+      DEFAULT_MINIMUM_BOOKING_HOURS,
+  );
   // Allow reassigning room or extending check-out on a late-arriving stay whose
-  // original check-in date is already in the past, while still blocking past
+  // original check-in time is already in the past, while still blocking past
   // check-outs and any new check-in moved into the past.
-  const dates = validateStayDates(
+  const dates = validateStayWindow(
     checkIn,
     checkOut,
     checkInChanged ? today : undefined,
+    minimumHours,
   );
   if (!dates.valid) {
     return {
       ok: false,
       status: 400,
-      message: dates.message ?? "Invalid dates.",
+      message: dates.message ?? "Invalid stay times.",
     };
   }
   if (!checkInChanged && checkOut < today) {
@@ -233,7 +239,6 @@ export async function mergeReservationStayPatch(
     };
   }
 
-  const snapshot = await buildAppSnapshot(organizationId);
   const availability = snapshotForAvailability(snapshot);
   const now = new Date().toISOString();
   if (
@@ -261,7 +266,7 @@ export async function mergeReservationStayPatch(
   const roomTypePayload = asRecord(
     await findRoomTypePayload(String(roomPayload.roomTypeId ?? "")),
   );
-  const nightlyRate = Number(
+  const hourlyRate = Number(
     roomTypePayload.baseRate ?? roomPayload.ratePerNight ?? 0,
   );
   const settings = asRecord(snapshot.settings);
@@ -275,7 +280,7 @@ export async function mergeReservationStayPatch(
       ? ("deposit" as const)
       : ("full" as const);
   const pricing = calculateStayPricing({
-    nightlyRate,
+    hourlyRate,
     checkIn,
     checkOut,
     settings: {
@@ -307,8 +312,8 @@ export async function mergeReservationStayPatch(
   );
 
   const pricingSnapshot = {
-    nightlyRate: pricing.nightlyRate,
-    nights: pricing.nights,
+    hourlyRate: pricing.hourlyRate,
+    hours: pricing.hours,
     subtotal: pricing.subtotal,
     taxRatePercent: pricing.taxRatePercent,
     taxAmount: pricing.taxAmount,

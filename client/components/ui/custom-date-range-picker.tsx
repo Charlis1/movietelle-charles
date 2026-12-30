@@ -3,8 +3,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToday } from "@/hooks/use-today";
+import {
+  DEFAULT_MINIMUM_BOOKING_HOURS,
+  addHours,
+  datePart,
+  formatTimeLabel,
+  hoursBetween,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import { nightsBetween } from "@/lib/dates";
 
 const MONTH_NAMES = [
   "January",
@@ -33,7 +40,7 @@ function parseIsoDate(value: string): { year: number; month: number } | null {
   return { year: Number(m[1]), month: Number(m[2]) - 1 };
 }
 
-function formatShortDate(value: string): string {
+function formatShortDateOnly(value: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!m) return "Select";
   const monthIdx = Number(m[2]) - 1;
@@ -47,14 +54,16 @@ export function CustomDateRangePicker({
   checkIn,
   checkOut,
   min,
+  minimumHours = DEFAULT_MINIMUM_BOOKING_HOURS,
   onChange,
-  ariaLabel = "Select stay dates",
+  ariaLabel = "Select stay dates and times",
   className,
 }: {
   id?: string;
   checkIn: string;
   checkOut: string;
   min?: string;
+  minimumHours?: number;
   onChange: (next: { checkIn: string; checkOut: string }) => void;
   ariaLabel?: string;
   className?: string;
@@ -75,10 +84,16 @@ export function CustomDateRangePicker({
   const suppressResetTimerRef = useRef<number | null>(null);
 
   const today = useToday();
-  // Dates before today are never selectable, even if the caller omits `min`.
   const effectiveMin = [min ?? "", today].toSorted().at(-1) ?? "";
   const minParts = parseIsoDate(effectiveMin);
-  const initial = parseIsoDate(checkIn) ??
+  const startLocal = normalizeStayTimestamp(checkIn || "");
+  const endLocal = normalizeStayTimestamp(checkOut || "");
+  const startHour = startLocal.slice(11, 16) || "14:00";
+  const duration = Math.max(
+    minimumHours,
+    hoursBetween(startLocal, endLocal) || minimumHours,
+  );
+  const initial = parseIsoDate(datePart(startLocal)) ??
     minParts ?? { year: 2026, month: 11 };
   const [viewYear, setViewYear] = useState(initial.year);
   const [viewMonth, setViewMonth] = useState(initial.month);
@@ -183,18 +198,23 @@ export function CustomDateRangePicker({
     previewEnd = hoverDate;
   }
 
-  const nights =
-    checkIn && checkOut && checkOut > checkIn
-      ? nightsBetween(checkIn, checkOut)
-      : 0;
-  const previewNights =
-    previewStart && previewEnd && previewEnd > previewStart
-      ? nightsBetween(previewStart, previewEnd)
+  const hours = startLocal && endLocal ? hoursBetween(startLocal, endLocal) : 0;
+  const previewHours =
+    previewStart && previewEnd
+      ? previewStart === previewEnd
+        ? duration
+        : Math.max(
+            minimumHours,
+            hoursBetween(
+              `${previewStart}T${startHour}`,
+              `${previewEnd}T${startHour}`,
+            ),
+          )
       : 0;
 
   function toggle() {
     if (!open) {
-      const parsed = parseIsoDate(checkIn) ?? minParts;
+      const parsed = parseIsoDate(datePart(startLocal)) ?? minParts;
       if (parsed) {
         setViewYear(parsed.year);
         setViewMonth(parsed.month);
@@ -285,11 +305,20 @@ export function CustomDateRangePicker({
     setHoverDate(null);
   }
 
+  function applySelection(startDate: string, endDate: string | null) {
+    const nextIn = `${startDate}T${startHour}`;
+    const nextOut = endDate && endDate !== startDate
+      ? `${endDate}T${startHour}`
+      : addHours(nextIn, duration);
+    onChange({ checkIn: nextIn, checkOut: nextOut });
+    setOpen(false);
+  }
+
   return (
     <div ref={rootRef} className={cn("relative", className)}>
-      {nights > 0 ? (
+      {hours > 0 ? (
         <span className="pointer-events-none absolute -top-2.5 right-2.5 z-10 rounded-full border border-mt-line bg-mt-surface px-2 py-0.5 text-[10.5px] leading-none font-semibold text-mt-burgundy">
-          {nights} {nights === 1 ? "night" : "nights"}
+          {hours} {hours === 1 ? "hour" : "hours"}
         </span>
       ) : null}
       <button
@@ -302,11 +331,11 @@ export function CustomDateRangePicker({
         className="flex h-[42px] w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-mt-line bg-mt-surface px-3.5 text-left text-[13.5px] font-medium text-mt-ink transition-colors hover:border-mt-ink/40 focus-visible:outline-2 focus-visible:outline-mt-burgundy"
       >
         <span className="truncate">
-          {checkIn && checkOut
-            ? `${formatShortDate(checkIn)} – ${formatShortDate(checkOut)}`
-            : checkIn
-              ? `${formatShortDate(checkIn)} – Check-out`
-              : "Select stay dates"}
+          {startLocal && endLocal
+            ? `${formatShortDateOnly(datePart(startLocal))} ${formatTimeLabel(startLocal.slice(11, 16))} → ${formatShortDateOnly(datePart(endLocal))} ${formatTimeLabel(endLocal.slice(11, 16))}`
+            : startLocal
+              ? `${formatShortDateOnly(datePart(startLocal))} · ${formatTimeLabel(startLocal.slice(11, 16))}`
+              : "Select stay date"}
         </span>
         <CalendarDays className="size-4 shrink-0 text-mt-muted" aria-hidden />
       </button>
@@ -403,19 +432,16 @@ export function CustomDateRangePicker({
           <div className="mt-2.5 flex items-center justify-between border-t border-mt-line pt-2.5 text-[11.5px] text-mt-muted">
             <span>
               {draftStart && !draftEnd
-                ? "Pick check-out date"
-                : previewNights > 0
-                  ? `${previewNights} ${previewNights === 1 ? "night" : "nights"} · ${formatShortDate(previewStart)} → ${formatShortDate(previewEnd)}`
+                ? "Pick end date, or Save for selected duration"
+                : previewHours > 0
+                  ? `${previewHours} ${previewHours === 1 ? "hour" : "hours"} · ${formatShortDateOnly(previewStart)} → ${formatShortDateOnly(previewEnd)}`
                   : "Pick or drag check-in"}
             </span>
             <button
               type="button"
-              disabled={!draftStart || !draftEnd}
+              disabled={!draftStart}
               onClick={() => {
-                if (draftStart && draftEnd) {
-                  onChange({ checkIn: draftStart, checkOut: draftEnd });
-                  setOpen(false);
-                }
+                if (draftStart) applySelection(draftStart, draftEnd);
               }}
               className="cursor-pointer rounded-full bg-mt-burgundy px-3 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >

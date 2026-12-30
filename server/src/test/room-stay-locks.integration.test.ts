@@ -194,8 +194,8 @@ if (!databaseUrl) {
           JSON.stringify({
             id: holdId,
             roomId: room,
-            checkIn: "2033-03-01",
-            checkOut: "2033-03-05",
+            checkIn: "2033-03-01T14:00",
+            checkOut: "2033-03-01T18:00",
             status: "active",
             expiresAt: past,
           }),
@@ -204,13 +204,13 @@ if (!databaseUrl) {
       await pool.query(
         `INSERT INTO room_stay_locks (
            id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
-         ) VALUES ($1, $2, '2033-03-01', '2033-03-05', 'hold', $3, 'active', $4::timestamptz)`,
+         ) VALUES ($1, $2, '2033-03-01T14:00+08', '2033-03-01T18:00+08', 'hold', $3, 'active', $4::timestamptz)`,
         [`${holdId}_lock`, room, holdId, past],
       );
       await pool.query(
         `INSERT INTO room_stay_locks (
            id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
-         ) VALUES ($1, $2, '2033-04-01', '2033-04-05', 'hold', $3, 'converted', $4::timestamptz)`,
+         ) VALUES ($1, $2, '2033-04-01T14:00+08', '2033-04-01T18:00+08', 'hold', $3, 'converted', $4::timestamptz)`,
         [`${convertedHoldId}_lock`, room, convertedHoldId, past],
       );
 
@@ -257,7 +257,7 @@ if (!databaseUrl) {
       await pool.query(
         `INSERT INTO room_stay_locks (
            id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
-         ) VALUES ($1, $2, $3::date, $4::date, 'hold', $5, 'active', $6::timestamptz)`,
+         ) VALUES ($1, $2, ($3 || '+08:00')::timestamptz, ($4 || '+08:00')::timestamptz, 'hold', $5, 'active', $6::timestamptz)`,
         [
           `${staleHoldId}_lock`,
           fixture.room,

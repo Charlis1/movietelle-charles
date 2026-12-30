@@ -5,8 +5,8 @@ import { parseBeginBookingInput } from "./begin-input.js";
 function validBody(): Record<string, unknown> {
   return {
     roomTypeId: "rt-1",
-    checkIn: "2032-08-10",
-    checkOut: "2032-08-14",
+    checkIn: "2032-08-10T14:00",
+    checkOut: "2032-08-10T18:00",
     adults: 2,
     children: 0,
     guest: {

@@ -1,9 +1,14 @@
 import type { PoolClient } from "pg";
 import { withTransaction } from "../db/with-transaction.js";
 import { bookingId } from "../booking/records.js";
+import { asDbTimestamp, localTimestampExpr } from "./stay-timestamps.js";
 
 /** Serialize sweeps across API instances (booking flows use row-level updates). */
 const HOLD_SWEEP_ADVISORY_LOCK_KEY = 714_932_111;
+
+const LOCAL_TIMESTAMP_SQL =
+  `${localTimestampExpr("check_in")} AS check_in, ` +
+  `${localTimestampExpr("check_out")} AS check_out`;
 
 export function isExclusionViolation(error: unknown): boolean {
   return (
@@ -100,8 +105,8 @@ export async function roomPassesInventorySoftChecks(
     `SELECT 1
      FROM room_blocks
      WHERE room_id = $1
-       AND starts_on < $3::date
-       AND ends_on > $2::date
+       AND starts_on < left($3::text, 10)::date
+       AND ends_on > left($2::text, 10)::date
      LIMIT 1`,
     [roomId, checkIn, checkOut],
   );
@@ -157,12 +162,12 @@ export async function tryInsertActiveHoldLock(
       `INSERT INTO room_stay_locks (
          id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at,
          holder_email_hash, holder_ip_hash
-       ) VALUES ($1, $2, $3::date, $4::date, 'hold', $5, 'active', $6::timestamptz, $7, $8)`,
+       ) VALUES ($1, $2, $3::timestamptz, $4::timestamptz, 'hold', $5, 'active', $6::timestamptz, $7, $8)`,
       [
         lockId,
         input.roomId,
-        input.checkIn,
-        input.checkOut,
+        asDbTimestamp(input.checkIn),
+        asDbTimestamp(input.checkOut),
         input.holdId,
         input.expiresAt,
         input.holder.emailHash,
@@ -205,7 +210,7 @@ export async function convertHoldLockToReservation(
     `UPDATE room_stay_locks
      SET status = 'converted'
      WHERE source_id = $1 AND lock_kind = 'hold' AND status = 'active'
-     RETURNING room_id, check_in::text, check_out::text`,
+     RETURNING room_id, ${LOCAL_TIMESTAMP_SQL}`,
     [input.holdId],
   );
   if (!converted.rowCount) {
@@ -217,7 +222,7 @@ export async function convertHoldLockToReservation(
     await client.query(
       `INSERT INTO room_stay_locks (
          id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
-       ) VALUES ($1, $2, $3::date, $4::date, 'reservation', $5, 'active', NULL)`,
+       ) VALUES ($1, $2, $3::timestamptz, $4::timestamptz, 'reservation', $5, 'active', NULL)`,
       [
         reservationLockId,
         row.room_id,
@@ -278,7 +283,7 @@ export async function syncReservationStayLock(
     await client.query(
       `INSERT INTO room_stay_locks (
          id, room_id, check_in, check_out, lock_kind, source_id, status, expires_at
-       ) VALUES ($1, $2, $3::date, $4::date, 'reservation', $5, 'active', NULL)
+       ) VALUES ($1, $2, $3::timestamptz, $4::timestamptz, 'reservation', $5, 'active', NULL)
        ON CONFLICT (source_id) DO UPDATE SET
          room_id = EXCLUDED.room_id,
          check_in = EXCLUDED.check_in,
@@ -289,8 +294,8 @@ export async function syncReservationStayLock(
       [
         `rsl_res_${input.reservationId}`,
         input.roomId,
-        input.checkIn,
-        input.checkOut,
+        asDbTimestamp(input.checkIn),
+        asDbTimestamp(input.checkOut),
         input.reservationId,
       ],
     );

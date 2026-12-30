@@ -174,7 +174,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
             </p>
             <p className="mt-1 text-2xl font-semibold text-ink">
               {formatCurrency(startingRate)}
-              <span className="text-xs font-normal text-muted"> / night</span>
+              <span className="text-xs font-normal text-muted"> / hour</span>
             </p>
             <p className="mt-1 text-[11px] text-muted">
               Check-in {property.checkInTime} · Check-out{" "}
@@ -204,7 +204,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
             <p className="mt-1 text-sm text-muted">
               {roomTypes.length} room{" "}
               {roomTypes.length === 1 ? "type" : "types"} at this property. Each
-              rate is per night for up to the stated occupancy.
+              rate is per hour for up to the stated occupancy.
             </p>
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
               {roomTypes.map((roomType) => (
@@ -212,7 +212,7 @@ export function PublicPropertyDetail({ slug }: { slug: string }) {
                   key={roomType.id}
                   roomType={roomType}
                   property={property}
-                  nightlyRate={roomType.baseRate}
+                  hourlyRate={roomType.baseRate}
                   action={
                     <Link
                       href={publicHref(`/search?property=${property.slug}`)}

@@ -15,13 +15,18 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
 import { useToday } from "@/hooks/use-today";
-import { addDays, formatDate, nightsBetween } from "@/lib/dates";
+import {
+  addHours,
+  formatStayWindow,
+  hoursBetween,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import {
   configuredDepositAmount,
   depositIsAvailable,
   searchAvailability,
-  validateStayDates,
+  validateStayWindow,
 } from "@/controllers/stay-pricing";
 import { CalendarDays, Search, SlidersHorizontal, Users } from "lucide-react";
 import Link from "next/link";
@@ -35,9 +40,14 @@ export function SearchResultsView() {
   const now = useNow();
   const publicHref = usePublicHref();
 
-  const checkIn = params.get("checkIn") || today;
+  const checkIn =
+    normalizeStayTimestamp(params.get("checkIn") || "") ||
+    (today ? `${today}T14:00` : "");
   const checkOut =
-    params.get("checkOut") || (checkIn ? addDays(checkIn, 2) : "");
+    normalizeStayTimestamp(params.get("checkOut") || "") ||
+    (checkIn
+      ? addHours(checkIn, Math.max(4, data.settings.minimumHours))
+      : "");
   const adults = Math.max(
     1,
     Math.floor(Number(params.get("adults") ?? 2)) || 1,
@@ -48,7 +58,12 @@ export function SearchResultsView() {
   );
   const propertySlug = params.get("property") ?? "";
 
-  const validation = validateStayDates(checkIn, checkOut, today || undefined);
+  const validation = validateStayWindow(
+    checkIn,
+    checkOut,
+    today || undefined,
+    data.settings.minimumHours,
+  );
 
   const results = useMemo(() => {
     if (!ready || !validation.valid) {
@@ -88,7 +103,6 @@ export function SearchResultsView() {
     return <PageSkeleton contentClassName="h-[620px]" />;
   }
 
-  const stayNights = nightsBetween(checkIn, checkOut);
   const depositAmount = (total: number) =>
     configuredDepositAmount(total, data.settings);
 
@@ -102,7 +116,7 @@ export function SearchResultsView() {
             {propertyName} ·{" "}
             {validation.valid && (
               <>
-                {formatDate(checkIn)} to {formatDate(checkOut)} ·{" "}
+                {formatStayWindow(checkIn, checkOut)} ·{" "}
               </>
             )}
             {adults} {adults === 1 ? "adult" : "adults"}
@@ -138,7 +152,7 @@ export function SearchResultsView() {
         <div className="mt-6 rounded-card border border-danger/20 bg-danger/6">
           <EmptyState
             icon={<CalendarDays className="size-4 text-danger" aria-hidden />}
-            title="Check your dates"
+            title="Check your stay times"
             description={validation.message}
           />
         </div>
@@ -153,7 +167,8 @@ export function SearchResultsView() {
             <div className="flex flex-wrap gap-1.5">
               <Badge tone="success">Instant confirmation</Badge>
               <Badge tone="neutral">
-                {stayNights} {stayNights === 1 ? "night" : "nights"}
+                {hoursBetween(checkIn, checkOut)} hours
+                {hoursBetween(checkIn, checkOut) === 24 ? " · Full day" : ""}
               </Badge>
             </div>
           </div>
@@ -168,7 +183,7 @@ export function SearchResultsView() {
                   property={property}
                   showProperty
                   availableCount={availableCount}
-                  nightlyRate={roomType.baseRate}
+                  hourlyRate={roomType.baseRate}
                   total={total}
                   action={
                     <div className="flex flex-col gap-1.5">
@@ -204,8 +219,8 @@ export function SearchResultsView() {
         <div className="mt-8 rounded-[14px] border border-mt-line bg-mt-surface">
           <EmptyState
             icon={<Search className="size-4 text-mt-muted" aria-hidden />}
-            title="No rooms available for these dates"
-            description="Try different dates, a larger property, or fewer guests. Rooms held by another booking are not shown."
+            title="No rooms available for these times"
+            description="Try a different time slot, a larger property, or fewer guests. Rooms held by another booking are not shown."
             action={
               <Link
                 href={publicHref("/properties")}
@@ -225,7 +240,7 @@ export function SearchResultsView() {
         </span>
         <span className="flex items-center gap-1.5">
           <CalendarDays className="size-3.5" aria-hidden />
-          Check-out day is free for the next arrival
+          Hourly slots start on the hour · Choose 24 hours for a full day
         </span>
       </div>
     </PublicContainer>

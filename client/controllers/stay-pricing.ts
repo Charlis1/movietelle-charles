@@ -1,7 +1,8 @@
 export {
+  roomBlockWindow,
   searchAvailability,
   stayOverlaps,
-  validateStayDates,
+  validateStayWindow,
 } from "@/services/booking/availability";
 export type {
   AvailabilityQuery,
@@ -12,6 +13,7 @@ export {
   calculateStayPricing,
   configuredDepositAmount,
   depositIsAvailable,
+  snapshotStayUnits,
   toPricingSnapshot,
 } from "@/services/booking/pricing";
 export type { StayPricing } from "@/services/booking/pricing";

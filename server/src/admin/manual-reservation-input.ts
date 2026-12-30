@@ -1,4 +1,4 @@
-import { isCalendarDate } from "../booking/availability.js";
+import { isCalendarDate } from "../lib/dates.js";
 import { todayISO } from "../lib/dates.js";
 import { asRecord } from "../lib/unknown.js";
 
@@ -55,8 +55,8 @@ export function parseManualReservationInput(
     return { ok: false, message: "Choose a room for this booking." };
   }
 
-  const checkIn = body.checkIn;
-  const checkOut = body.checkOut;
+  const checkIn = typeof body.checkIn === "string" ? body.checkIn : "";
+  const checkOut = typeof body.checkOut === "string" ? body.checkOut : "";
   if (!isCalendarDate(checkIn) || !isCalendarDate(checkOut)) {
     return {
       ok: false,

@@ -20,8 +20,8 @@ export type MarketplaceStayResult = {
   property: CatalogProperty;
   roomType: CatalogRoomType;
   availableCount: number;
-  nightlyRate: number;
-  nights: number;
+  hourlyRate: number;
+  hours: number;
   total: number;
 };
 
@@ -90,6 +90,7 @@ export async function searchMarketplaceStays(input: {
   children: number;
   locationQuery?: string;
   maxTotal?: number | null;
+  minimumHours?: number;
   now: string;
 }): Promise<MarketplaceStayResult[]> {
   const [hosts, catalogRows] = await Promise.all([
@@ -162,6 +163,7 @@ export async function searchMarketplaceStays(input: {
       adults: input.adults,
       children: input.children,
       locationQuery: input.locationQuery,
+      minimumHours: input.minimumHours,
       now: input.now,
     },
   );
@@ -193,6 +195,6 @@ export async function searchMarketplaceStays(input: {
   }
 
   return results.toSorted(
-    (a, b) => a.total - b.total || a.nightlyRate - b.nightlyRate,
+    (a, b) => a.total - b.total || a.hourlyRate - b.hourlyRate,
   );
 }

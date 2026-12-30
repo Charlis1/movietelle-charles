@@ -1,6 +1,11 @@
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { formatDate, nightsBetween } from "@/lib/dates";
+import {
+  formatDate,
+  formatTimeLabel,
+  hoursBetween,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import type { Property, Reservation, Room } from "@/controllers/domain-types";
 import { CalendarDays, MapPin, UserRound } from "lucide-react";
@@ -50,7 +55,10 @@ export function StaySummary({
               {formatDate(reservation.checkIn)}
             </p>
             <p className="text-[11px] text-muted">
-              From {property.checkInTime}
+              From{" "}
+              {formatTimeLabel(
+                normalizeStayTimestamp(reservation.checkIn).slice(11, 16),
+              )}
             </p>
           </div>
         </div>
@@ -65,8 +73,11 @@ export function StaySummary({
               {formatDate(reservation.checkOut)}
             </p>
             <p className="text-[11px] text-muted">
-              By {property.checkOutTime} ·{" "}
-              {nightsBetween(reservation.checkIn, reservation.checkOut)} nights
+              By{" "}
+              {formatTimeLabel(
+                normalizeStayTimestamp(reservation.checkOut).slice(11, 16),
+              )}{" "}
+              · {hoursBetween(reservation.checkIn, reservation.checkOut)} hours
             </p>
           </div>
         </div>

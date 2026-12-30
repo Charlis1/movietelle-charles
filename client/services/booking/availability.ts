@@ -1,4 +1,11 @@
-import { nightsBetween } from "@/lib/dates";
+import {
+  DEFAULT_MINIMUM_BOOKING_HOURS,
+  MAX_BOOKING_HOURS,
+  datePart,
+  hoursBetween,
+  isLocalDateTime,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import type {
   AppData,
   BookingHold,
@@ -22,8 +29,8 @@ export interface AvailableRoomType {
   property: Property;
   availableRooms: Room[];
   availableCount: number;
-  nightlyRate: number;
-  nights: number;
+  hourlyRate: number;
+  hours: number;
   total: number;
 }
 
@@ -38,46 +45,58 @@ export function stayOverlaps(
   secondCheckIn: string,
   secondCheckOut: string,
 ): boolean {
-  return firstCheckIn < secondCheckOut && secondCheckIn < firstCheckOut;
+  const aStart = normalizeStayTimestamp(firstCheckIn);
+  const aEnd = normalizeStayTimestamp(firstCheckOut);
+  const bStart = normalizeStayTimestamp(secondCheckIn);
+  const bEnd = normalizeStayTimestamp(secondCheckOut);
+  return aStart < bEnd && bStart < aEnd;
 }
 
-function isCalendarDate(value: string): boolean {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const date = new Date(value);
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
+export function roomBlockWindow(block: { from: string; to: string }): {
+  checkIn: string;
+  checkOut: string;
+} {
+  return {
+    checkIn: `${datePart(block.from)}T00:00`,
+    checkOut: `${datePart(block.to)}T00:00`,
+  };
 }
 
-export function validateStayDates(
+export function validateStayWindow(
   checkIn: string,
   checkOut: string,
   today?: string,
+  minimumHours: number = DEFAULT_MINIMUM_BOOKING_HOURS,
 ): StayValidation {
   if (!checkIn || !checkOut) {
     return {
       valid: false,
-      message: "Choose both check-in and check-out dates.",
+      message: "Choose both check-in and check-out times.",
     };
   }
-  if (!isCalendarDate(checkIn) || !isCalendarDate(checkOut)) {
+  if (!isLocalDateTime(checkIn) || !isLocalDateTime(checkOut)) {
     return {
       valid: false,
-      message: "Please enter valid check-in and check-out dates.",
+      message: "Please enter valid check-in and check-out times.",
     };
   }
   if (checkOut <= checkIn) {
     return { valid: false, message: "Check-out must be after check-in." };
   }
-  if (today && checkIn < today) {
+  if (today && datePart(checkIn) < datePart(today)) {
     return { valid: false, message: "Check-in cannot be in the past." };
   }
-  if (nightsBetween(checkIn, checkOut) > 30) {
+  const hours = hoursBetween(checkIn, checkOut);
+  if (hours < minimumHours) {
     return {
       valid: false,
-      message: "Stays longer than 30 nights need a direct enquiry.",
+      message: `Bookings require at least ${minimumHours} hours.`,
+    };
+  }
+  if (hours > MAX_BOOKING_HOURS) {
+    return {
+      valid: false,
+      message: "Stays longer than 30 days need a direct enquiry.",
     };
   }
   return { valid: true };
@@ -103,11 +122,11 @@ export function isPhysicalRoomAvailable(
   if (!room || room.status === "blocked" || room.status === "maintenance") {
     return false;
   }
-  const blockedByDates = (data.roomBlocks ?? []).some(
-    (block) =>
-      block.roomId === roomId &&
-      stayOverlaps(checkIn, checkOut, block.from, block.to),
-  );
+  const blockedByDates = (data.roomBlocks ?? []).some((block) => {
+    if (block.roomId !== roomId) return false;
+    const window = roomBlockWindow(block);
+    return stayOverlaps(checkIn, checkOut, window.checkIn, window.checkOut);
+  });
   if (blockedByDates) {
     return false;
   }
@@ -176,15 +195,15 @@ export function searchAvailability(
         (item) => item.id === roomType.propertyId,
       );
       const availableRooms = availableRoomsForType(data, roomType, query);
-      const nights = nightsBetween(query.checkIn, query.checkOut);
+      const hours = hoursBetween(query.checkIn, query.checkOut);
       return {
         roomType,
         property: propertyForType as Property,
         availableRooms,
         availableCount: availableRooms.length,
-        nightlyRate: roomType.baseRate,
-        nights,
-        total: roomType.baseRate * nights,
+        hourlyRate: roomType.baseRate,
+        hours,
+        total: roomType.baseRate * hours,
       };
     })
     .filter((entry) => entry.property && entry.availableCount > 0);

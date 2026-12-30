@@ -177,7 +177,7 @@ export function ReservationCreateDialog({
       return null;
     }
     return calculateStayPricing({
-      nightlyRate,
+      hourlyRate: nightlyRate,
       checkIn,
       checkOut,
       settings: data.settings,
@@ -411,9 +411,9 @@ export function ReservationCreateDialog({
           {estimatedPricing ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-canvas/50 px-3.5 py-2.5 text-xs">
               <span className="text-muted">
-                {estimatedPricing.nights}{" "}
-                {estimatedPricing.nights === 1 ? "night" : "nights"} ·{" "}
-                {formatCurrency(estimatedPricing.nightlyRate)}/night +{" "}
+                {estimatedPricing.hours}{" "}
+                {estimatedPricing.hours === 1 ? "hour" : "hours"} ·{" "}
+                {formatCurrency(estimatedPricing.hourlyRate)}/hour +{" "}
                 {estimatedPricing.taxRatePercent}% tax
               </span>
               <span className="font-semibold text-ink tabular-nums">

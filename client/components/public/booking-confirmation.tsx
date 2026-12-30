@@ -11,7 +11,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { usePublicHref } from "@/hooks/use-public-href";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime, hoursBetween } from "@/lib/dates";
+import { snapshotStayUnits } from "@/controllers/stay-pricing";
 import { formatCurrency, humanize } from "@/lib/format";
 import { fetchPublicBookingConfirmation } from "@/controllers/public-booking-controller";
 import type {
@@ -182,7 +183,9 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
   const { reservation, guest, property, room, payment, cancellationPolicy } =
     details;
   const pricing = reservation.pricingSnapshot;
-  const nights = pricing?.nights ?? 0;
+  const hours = pricing
+    ? snapshotStayUnits(pricing).hours
+    : hoursBetween(reservation.checkIn, reservation.checkOut);
 
   const copyPortalLink = async () => {
     const link = `${window.location.origin}/check-in/${reservation.token}`;
@@ -263,7 +266,7 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
                   {formatDate(reservation.checkOut)}
                 </p>
                 <p className="mt-1">
-                  {nights} {nights === 1 ? "night" : "nights"} · check-in from{" "}
+                  {hours} {hours === 1 ? "hour" : "hours"} · check-in from{" "}
                   {property?.checkInTime}, check-out by {property?.checkOutTime}
                 </p>
                 <p className="mt-2 flex items-center gap-1.5">
@@ -415,7 +418,7 @@ function ConfirmationContent({ details }: { details: ConfirmationDetails }) {
             <CardHeader>
               <CardTitle>Price summary</CardTitle>
               <Badge tone="neutral">
-                {nights} {nights === 1 ? "night" : "nights"}
+                {hours} {hours === 1 ? "hour" : "hours"}
               </Badge>
             </CardHeader>
             <CardBody>

@@ -1,4 +1,4 @@
-import { nightsBetween } from "@/lib/dates";
+import { hoursBetween } from "@/lib/dates";
 import type {
   AppSettings,
   PaymentOption,
@@ -6,8 +6,8 @@ import type {
 } from "@/types/domain";
 
 export interface StayPricing {
-  nights: number;
-  nightlyRate: number;
+  hours: number;
+  hourlyRate: number;
   subtotal: number;
   taxRatePercent: number;
   taxAmount: number;
@@ -32,27 +32,27 @@ export function configuredDepositAmount(
 }
 
 export function calculateStayPricing({
-  nightlyRate,
+  hourlyRate,
   checkIn,
   checkOut,
   settings,
   paymentOption,
 }: {
-  nightlyRate: number;
+  hourlyRate: number;
   checkIn: string;
   checkOut: string;
   settings: AppSettings;
   paymentOption: PaymentOption;
 }): StayPricing {
-  const nights = nightsBetween(checkIn, checkOut);
-  const subtotal = nightlyRate * nights;
+  const hours = hoursBetween(checkIn, checkOut);
+  const subtotal = hourlyRate * hours;
   const taxAmount = Math.round(subtotal * (settings.taxRatePercent / 100));
   const total = subtotal + taxAmount;
   const depositAmount = configuredDepositAmount(total, settings);
   const dueNow = paymentOption === "deposit" ? depositAmount : total;
   return {
-    nights,
-    nightlyRate,
+    hours,
+    hourlyRate,
     subtotal,
     taxRatePercent: settings.taxRatePercent,
     taxAmount,
@@ -79,8 +79,8 @@ export function toPricingSnapshot(
   capturedAt: string,
 ): PricingSnapshot {
   return {
-    nightlyRate: pricing.nightlyRate,
-    nights: pricing.nights,
+    hourlyRate: pricing.hourlyRate,
+    hours: pricing.hours,
     subtotal: pricing.subtotal,
     taxRatePercent: pricing.taxRatePercent,
     taxAmount: pricing.taxAmount,
@@ -91,5 +91,17 @@ export function toPricingSnapshot(
     dueNow: pricing.dueNow,
     remainingBalance: pricing.remainingBalance,
     capturedAt,
+  };
+}
+
+/** Reads hours/rate from hourly or legacy nightly pricing snapshots. */
+export function snapshotStayUnits(pricing: PricingSnapshot): {
+  hours: number;
+  hourlyRate: number;
+} {
+  return {
+    hours: pricing.hours ?? (pricing.nights ?? 0) * 24,
+    hourlyRate:
+      pricing.hourlyRate ?? (pricing.nightlyRate ?? 0) / 24,
   };
 }

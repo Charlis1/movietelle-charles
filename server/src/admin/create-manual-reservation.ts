@@ -52,7 +52,7 @@ export async function createManualReservationInOrganization(input: {
       const paymentOption =
         booking.paymentStatus === "partial" ? "deposit" : "full";
       const pricing = calculateStayPricing({
-        nightlyRate,
+        hourlyRate: nightlyRate,
         checkIn: booking.checkIn,
         checkOut: booking.checkOut,
         settings,

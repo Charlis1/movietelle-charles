@@ -1,9 +1,12 @@
 import {
   addDays,
+  addHours,
+  datePart,
+  hoursBetween,
   hoursUntilArrival,
   manilaDateOf,
-  nightsBetween,
 } from "@/lib/dates";
+import { stayOverlaps } from "./booking/availability";
 import type {
   AppData,
   Guest,
@@ -178,8 +181,12 @@ export function accessEligibility(
   return { allowed: reasons.length === 0, reasons };
 }
 
+/** True when any part of the hourly stay falls on the given Manila date. */
 export function isOccupiedOn(reservation: Reservation, date: string): boolean {
-  return reservation.checkIn <= date && date < reservation.checkOut;
+  const lastOccupiedDate = datePart(
+    addHours(reservation.checkOut, -1 / 60),
+  );
+  return date >= datePart(reservation.checkIn) && date <= lastOccupiedDate;
 }
 
 export interface SeriesPoint {
@@ -237,8 +244,7 @@ export function findConflicts(data: AppData): Array<{
       const second = active[j];
       if (
         first.roomId === second.roomId &&
-        first.checkIn < second.checkOut &&
-        second.checkIn < first.checkOut
+        stayOverlaps(first.checkIn, first.checkOut, second.checkIn, second.checkOut)
       ) {
         conflicts.push({ roomId: first.roomId, first, second });
       }
@@ -247,8 +253,8 @@ export function findConflicts(data: AppData): Array<{
   return conflicts;
 }
 
-export function stayNights(reservation: Reservation): number {
-  return nightsBetween(reservation.checkIn, reservation.checkOut);
+export function stayHours(reservation: Reservation): number {
+  return hoursBetween(reservation.checkIn, reservation.checkOut);
 }
 
 export interface GuestDirectoryEntry {

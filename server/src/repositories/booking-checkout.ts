@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { pool } from "../db.js";
+import { asDbTimestamp } from "./stay-timestamps.js";
 
 export type JsonRecord = Record<string, unknown>;
 
@@ -213,9 +214,11 @@ export async function upsertReservationPayload(
     `INSERT INTO reservations (
        id, token, guest_id, property_id, room_id, check_in, check_out,
        booking_status, operational_status, payload
-     ) VALUES ($1, $2, $3, $4, $5, $6::date, $7::date, $8, $9, $10::jsonb)
+     ) VALUES ($1, $2, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8, $9, $10::jsonb)
      ON CONFLICT (id) DO UPDATE SET
        token = EXCLUDED.token,
+       check_in = EXCLUDED.check_in,
+       check_out = EXCLUDED.check_out,
        booking_status = EXCLUDED.booking_status,
        operational_status = EXCLUDED.operational_status,
        payload = EXCLUDED.payload`,
@@ -225,8 +228,8 @@ export async function upsertReservationPayload(
       row.guestId,
       row.propertyId,
       row.roomId,
-      row.checkIn,
-      row.checkOut,
+      asDbTimestamp(String(row.checkIn)),
+      asDbTimestamp(String(row.checkOut)),
       row.bookingStatus,
       row.operationalStatus,
       JSON.stringify(row),

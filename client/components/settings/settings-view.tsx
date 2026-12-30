@@ -91,6 +91,11 @@ const settingsSchema = z
       .int("Use whole minutes.")
       .min(5, "Use at least 5 minutes.")
       .max(120, "Use 120 minutes or fewer."),
+    minimumHours: z
+      .number({ error: "Enter a minimum booking duration." })
+      .int("Use whole hours.")
+      .min(1, "Use at least 1 hour.")
+      .max(24, "Use 24 hours or fewer."),
     taxRatePercent: z
       .number({ error: "Enter a tax rate." })
       .min(0, "Tax cannot be negative.")
@@ -128,6 +133,7 @@ function valuesFromSettings(settings: AppData["settings"]): SettingsFormValues {
     depositPolicy: settings.depositPolicy,
     depositValue: settings.depositValue,
     holdMinutes: settings.holdMinutes,
+    minimumHours: settings.minimumHours,
     taxRatePercent: settings.taxRatePercent,
     cancellationPolicy: settings.cancellationPolicy,
   };
@@ -451,6 +457,23 @@ function PortfolioPoliciesForm({
                       max={120}
                       invalid={Boolean(errors.holdMinutes)}
                       {...register("holdMinutes", { valueAsNumber: true })}
+                    />
+                  </Field>
+                  <Field
+                    label="Minimum booking hours"
+                    htmlFor="settings-minimum-hours"
+                    required
+                    error={errors.minimumHours?.message}
+                    hint="Guests must book at least this many consecutive hours. Defaults to 4 hours; choose 24 hours for full-day stays."
+                  >
+                    <Input
+                      id="settings-minimum-hours"
+                      type="number"
+                      min={1}
+                      max={24}
+                      step={1}
+                      invalid={Boolean(errors.minimumHours)}
+                      {...register("minimumHours", { valueAsNumber: true })}
                     />
                   </Field>
                   <Field

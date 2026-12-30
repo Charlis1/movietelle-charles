@@ -69,7 +69,7 @@ export function RoomTypeCard({
   roomType,
   property,
   availableCount,
-  nightlyRate,
+  hourlyRate,
   total,
   showProperty = false,
   action,
@@ -78,7 +78,7 @@ export function RoomTypeCard({
   roomType: RoomType;
   property: Property;
   availableCount?: number;
-  nightlyRate: number;
+  hourlyRate: number;
   total?: number;
   showProperty?: boolean;
   action?: React.ReactNode;
@@ -141,10 +141,10 @@ export function RoomTypeCard({
           <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
             <div>
               <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
-                Per night
+                Per hour
               </p>
               <p className="text-lg font-semibold text-ink tabular-nums">
-                {formatCurrency(nightlyRate)}
+                {formatCurrency(hourlyRate)}
               </p>
               {total !== undefined ? (
                 <p className="mt-0.5 text-[11px] text-muted tabular-nums">

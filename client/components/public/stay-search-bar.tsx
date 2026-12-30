@@ -3,8 +3,13 @@
 import { Button } from "@/components/ui/button";
 import { CustomDateRangePicker } from "@/components/ui/custom-date-range-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { StayTimeFields } from "@/components/ui/stay-time-fields";
 import { cn } from "@/lib/cn";
-import { nightsBetween } from "@/lib/dates";
+import {
+  DEFAULT_MINIMUM_BOOKING_HOURS,
+  hoursBetween,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import { CalendarDays, SlidersHorizontal, Users } from "lucide-react";
 
 const ADULT_OPTIONS = [1, 2, 3, 4, 5, 6].map((count) => ({
@@ -30,6 +35,7 @@ export interface StaySearchBarProps {
   checkIn: string;
   checkOut: string;
   minDate?: string;
+  minimumHours?: number;
   datesRequired?: boolean;
   onDatesChange: (next: { checkIn: string; checkOut: string }) => void;
   adults: number;
@@ -56,6 +62,7 @@ export function StaySearchBar({
   checkIn,
   checkOut,
   minDate,
+  minimumHours = DEFAULT_MINIMUM_BOOKING_HOURS,
   datesRequired = false,
   onDatesChange,
   adults,
@@ -72,9 +79,9 @@ export function StaySearchBar({
   className,
 }: StaySearchBarProps) {
   const isStacked = layout === "stacked";
-  const nights =
-    checkIn && checkOut && checkOut > checkIn
-      ? nightsBetween(checkIn, checkOut)
+  const hours =
+    checkIn && checkOut
+      ? hoursBetween(normalizeStayTimestamp(checkIn), normalizeStayTimestamp(checkOut))
       : 0;
   const totalGuests = adults + childrenCount;
 
@@ -90,8 +97,8 @@ export function StaySearchBar({
           "grid gap-3 rounded-[12px] border border-mt-line bg-mt-surface p-3.5",
           !isStacked &&
             (hideSubmit
-              ? "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px_256px] lg:items-end lg:gap-3"
-              : "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_260px_256px_144px] lg:items-end lg:gap-3"),
+              ? "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_290px_minmax(220px,1fr)_256px] lg:items-end lg:gap-3"
+              : "sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_290px_minmax(220px,1fr)_256px_144px] lg:items-end lg:gap-3"),
           variant === "hero" && "shadow-raised",
         )}
       >
@@ -110,17 +117,26 @@ export function StaySearchBar({
             htmlFor={`${idPrefix}-stay-dates`}
             className="mb-1 block text-[11px] font-medium text-mt-muted"
           >
-            Stay dates{datesRequired ? " *" : ""}
+            Check-in date{datesRequired ? " *" : ""}
           </label>
           <CustomDateRangePicker
             id={`${idPrefix}-stay-dates`}
             checkIn={checkIn}
             checkOut={checkOut}
             min={minDate}
+            minimumHours={minimumHours}
             onChange={onDatesChange}
-            ariaLabel="Select check-in and check-out dates"
+            ariaLabel="Select check-in date and stay length"
           />
         </div>
+
+        <StayTimeFields
+          idPrefix={idPrefix}
+          checkIn={normalizeStayTimestamp(checkIn)}
+          checkOut={normalizeStayTimestamp(checkOut)}
+          minimumHours={minimumHours}
+          onChange={onDatesChange}
+        />
 
         <div
           className={cn(
@@ -178,9 +194,9 @@ export function StaySearchBar({
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="flex items-center gap-1.5 font-medium text-mt-ink">
             <CalendarDays className="size-3.5 text-mt-burgundy" aria-hidden />
-            {nights > 0
-              ? `${nights} ${nights === 1 ? "night" : "nights"} stay`
-              : "Select check-in & check-out"}
+            {hours > 0
+              ? `${hours} ${hours === 1 ? "hour" : "hours"} · ${hours === 24 ? "Full day" : `min ${minimumHours} hours`}`
+              : "Select check-in & duration"}
           </span>
           <span className="flex items-center gap-1.5">
             <Users className="size-3.5" aria-hidden />

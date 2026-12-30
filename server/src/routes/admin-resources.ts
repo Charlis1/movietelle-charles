@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { isCalendarDate } from "../booking/availability.js";
 import { asyncRoute } from "../async-route.js";
 import {
   deletePropertyInOrganization,
@@ -18,7 +17,7 @@ import {
   createManualReservationInOrganization,
   parseManualReservationInput,
 } from "../admin/create-manual-reservation.js";
-import { todayISO } from "../lib/dates.js";
+import { isCalendarDate, todayISO } from "../lib/dates.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
 import { bookingId } from "../booking/records.js";
 import { paymentSummary } from "../admin/payment-summary.js";

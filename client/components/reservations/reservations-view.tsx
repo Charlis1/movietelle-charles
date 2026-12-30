@@ -25,12 +25,18 @@ import { useReservationsList } from "@/hooks/use-admin-lists";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import {
+  formatDate,
+  formatDateTime,
+  formatStayWindow,
+  hoursBetween,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
 import {
   accessEligibility,
   enrichReservation,
-  stayNights,
+  stayHours,
 } from "@/controllers/app-data-queries";
 import type { Reservation, Room, RoomType } from "@/controllers/domain-types";
 import { useQueryClient } from "@tanstack/react-query";
@@ -106,6 +112,7 @@ function ReservationStayEditDialog({
   reservation,
   rooms,
   roomTypes,
+  minimumHours,
   onClose,
   onSave,
 }: {
@@ -113,6 +120,7 @@ function ReservationStayEditDialog({
   reservation: Reservation;
   rooms: Room[];
   roomTypes: RoomType[];
+  minimumHours: number;
   onClose: () => void;
   onSave: (input: {
     checkIn: string;
@@ -120,8 +128,12 @@ function ReservationStayEditDialog({
     roomId: string;
   }) => Promise<void>;
 }) {
-  const [checkIn, setCheckIn] = useState(reservation.checkIn);
-  const [checkOut, setCheckOut] = useState(reservation.checkOut);
+  const [checkIn, setCheckIn] = useState(
+    normalizeStayTimestamp(reservation.checkIn),
+  );
+  const [checkOut, setCheckOut] = useState(
+    normalizeStayTimestamp(reservation.checkOut),
+  );
   const [roomId, setRoomId] = useState(reservation.roomId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,7 +182,7 @@ function ReservationStayEditDialog({
           onClose();
         }
       }}
-      title="Edit stay dates and room"
+      title="Edit stay times and room"
       titleClassName="font-heading text-xl font-normal"
       headerMeta={
         <span className="text-[11px] text-muted">
@@ -206,7 +218,8 @@ function ReservationStayEditDialog({
           <Field label="Check-in" htmlFor="stay-check-in" required>
             <Input
               id="stay-check-in"
-              type="date"
+              type="datetime-local"
+              step={3600}
               value={checkIn}
               onChange={(event) => setCheckIn(event.target.value)}
             />
@@ -214,7 +227,8 @@ function ReservationStayEditDialog({
           <Field label="Check-out" htmlFor="stay-check-out" required>
             <Input
               id="stay-check-out"
-              type="date"
+              type="datetime-local"
+              step={3600}
               min={checkIn || undefined}
               value={checkOut}
               onChange={(event) => setCheckOut(event.target.value)}
@@ -237,7 +251,7 @@ function ReservationStayEditDialog({
                   (room.status === "maintenance" || room.status === "blocked");
                 return (
                   <option key={room.id} value={room.id} disabled={unavailable}>
-                    {room.name} · {formatCurrency(rateForRoom(room))}/night
+                    {room.name} · {formatCurrency(rateForRoom(room))}/hour
                     {unavailable ? ` (${room.status})` : ""}
                   </option>
                 );
@@ -245,6 +259,9 @@ function ReservationStayEditDialog({
             </Select>
           </Field>
         </div>
+        <p className="mt-3 text-xs text-muted">
+          {hoursBetween(checkIn, checkOut)} hours · Minimum {minimumHours} hours
+        </p>
         {error ? (
           <p className="mt-3 text-xs leading-5 text-danger">{error}</p>
         ) : null}
@@ -485,7 +502,7 @@ export function ReservationsView({
                             : "—"}
                         </p>
                         <p className="text-[11px] text-muted tabular-nums">
-                          {stayNights(reservation)} nights
+                          {stayHours(reservation)} hours
                         </p>
                       </Td>
                       <Td className="whitespace-nowrap">
@@ -685,7 +702,7 @@ export function ReservationsView({
               <div className="divide-y divide-line/70">
                 <DrawerLedgerRow
                   label="Dates"
-                  value={`${formatDate(selected.reservation.checkIn)} – ${formatDate(selected.reservation.checkOut)} · ${stayNights(selected.reservation)} nights`}
+                  value={`${formatStayWindow(selected.reservation.checkIn, selected.reservation.checkOut)} · ${stayHours(selected.reservation)} hours`}
                 />
                 <DrawerLedgerRow label="Room" value={selected.room.name} />
                 <DrawerLedgerRow
@@ -922,6 +939,7 @@ export function ReservationsView({
           reservation={selected.reservation}
           rooms={data.rooms}
           roomTypes={data.roomTypes}
+          minimumHours={data.settings.minimumHours}
           onClose={() => setEditStayOpen(false)}
           onSave={async (input) => {
             await reassignReservationStay(selected.reservation.id, input);

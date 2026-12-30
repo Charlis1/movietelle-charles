@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
-import { validateStayDates } from "../booking/availability.js";
+import { validateStayWindow } from "../booking/availability.js";
 import { todayISO } from "../lib/dates.js";
 import { getHostReviewSummary } from "../public/host-reviews.js";
 import {
@@ -31,7 +31,7 @@ publicMarketplaceRouter.get(
     const maxTotal =
       Number.isFinite(maxTotalRaw) && maxTotalRaw > 0 ? maxTotalRaw : null;
     const today = todayISO();
-    const validation = validateStayDates(checkIn, checkOut, today);
+    const validation = validateStayWindow(checkIn, checkOut, today);
     if (!validation.valid) {
       return res.status(400).json({
         error: { message: validation.message ?? "Invalid stay dates." },

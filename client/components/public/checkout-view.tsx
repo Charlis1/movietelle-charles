@@ -14,12 +14,19 @@ import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { RadioCard } from "@/components/ui/radio";
+import { StayTimeFields } from "@/components/ui/stay-time-fields";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
 import { usePublicHref } from "@/hooks/use-public-href";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
-import { addDays, formatDate, formatDateTime } from "@/lib/dates";
+import {
+  addHours,
+  formatDate,
+  formatDateTime,
+  formatStayWindow,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import {
   isStrictEmail,
@@ -29,7 +36,8 @@ import {
 import {
   calculateStayPricing,
   depositIsAvailable,
-  validateStayDates,
+  snapshotStayUnits,
+  validateStayWindow,
 } from "@/controllers/stay-pricing";
 import type { PaymentMethod, PaymentOption } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -116,9 +124,20 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const payingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const checkIn = params.get("checkIn") || today;
-  const checkOut =
-    params.get("checkOut") || (checkIn ? addDays(checkIn, 2) : "");
+  const defaultCheckIn =
+    normalizeStayTimestamp(params.get("checkIn") || "") ||
+    (today ? `${today}T14:00` : "");
+  const defaultCheckOut =
+    normalizeStayTimestamp(params.get("checkOut") || "") ||
+    (defaultCheckIn
+      ? addHours(defaultCheckIn, Math.max(4, data.settings.minimumHours))
+      : "");
+  const [stayOverride, setStayOverride] = useState<{
+    checkIn: string;
+    checkOut: string;
+  } | null>(null);
+  const checkIn = stayOverride?.checkIn ?? defaultCheckIn;
+  const checkOut = stayOverride?.checkOut ?? defaultCheckOut;
   const adults = Math.max(
     1,
     Math.floor(Number(params.get("adults") ?? 2)) || 1,
@@ -162,7 +181,12 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const property = roomType
     ? data.properties.find((item) => item.id === roomType.propertyId)
     : undefined;
-  const validation = validateStayDates(checkIn, checkOut, today || undefined);
+  const validation = validateStayWindow(
+    checkIn,
+    checkOut,
+    today || undefined,
+    data.settings.minimumHours,
+  );
 
   const resumableAttempt = data.bookingAttempts.find(
     (attempt) =>
@@ -313,7 +337,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   }
 
   const livePricing = calculateStayPricing({
-    nightlyRate: roomType.baseRate,
+    hourlyRate: roomType.baseRate,
     checkIn,
     checkOut,
     settings: data.settings,
@@ -440,15 +464,27 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
               className="h-36"
             />
             <CardBody className="grid gap-3 text-xs text-muted sm:grid-cols-3">
-              <span className="flex items-center gap-2">
-                <CalendarDays className="size-4 text-primary" aria-hidden />
-                <span>
-                  <strong className="block text-ink">
-                    {formatDate(checkIn)} → {formatDate(checkOut)}
-                  </strong>
-                  {livePricing.nights}{" "}
-                  {livePricing.nights === 1 ? "night" : "nights"}
+              <span className="flex flex-col gap-2">
+                <span className="flex items-center gap-2">
+                  <CalendarDays className="size-4 text-primary" aria-hidden />
+                  <span>
+                    <strong className="block text-ink">
+                      {formatStayWindow(checkIn, checkOut)}
+                    </strong>
+                    {livePricing.hours}{" "}
+                    {livePricing.hours === 1 ? "hour" : "hours"}
+                    {livePricing.hours === 24 ? " · Full day" : ""}
+                  </span>
                 </span>
+                {!activeAttempt ? (
+                  <StayTimeFields
+                    idPrefix="checkout-stay"
+                    checkIn={checkIn}
+                    checkOut={checkOut}
+                    minimumHours={data.settings.minimumHours}
+                    onChange={(next) => setStayOverride(next)}
+                  />
+                ) : null}
               </span>
               <span className="flex items-center gap-2">
                 <Users className="size-4 text-primary" aria-hidden />
@@ -908,8 +944,14 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
             <CardHeader>
               <CardTitle>Price summary</CardTitle>
               <Badge tone="neutral">
-                {displayedPricing.nights}{" "}
-                {displayedPricing.nights === 1 ? "night" : "nights"}
+                {"hours" in displayedPricing
+                  ? displayedPricing.hours
+                  : snapshotStayUnits(displayedPricing).hours}{" "}
+                {("hours" in displayedPricing
+                  ? displayedPricing.hours
+                  : snapshotStayUnits(displayedPricing).hours) === 1
+                  ? "hour"
+                  : "hours"}
               </Badge>
             </CardHeader>
             <CardBody className="space-y-4">
@@ -921,7 +963,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                   {property.name} · {property.city}
                 </p>
                 <p className="mt-2 text-[11px] text-muted">
-                  {formatDate(checkIn)} → {formatDate(checkOut)} · {adults}{" "}
+                  {formatStayWindow(checkIn, checkOut)} · {adults}{" "}
                   {adults === 1 ? "adult" : "adults"}
                   {children
                     ? `, ${children} ${children === 1 ? "child" : "children"}`

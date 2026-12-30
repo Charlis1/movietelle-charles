@@ -17,7 +17,7 @@ import {
   enrichReservation,
   filterReservations,
   registrationProgress,
-  stayNights,
+  stayHours,
 } from "@/controllers/app-data-queries";
 import { ChevronRight, ClipboardCheck, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -210,7 +210,7 @@ export function OperationsQueue() {
                             : "—"}
                         </p>
                         <p className="text-[11px] text-muted tabular-nums">
-                          {stayNights(reservation)} nights
+                          {stayHours(reservation)} hours
                         </p>
                       </Td>
                       <Td className="whitespace-nowrap">

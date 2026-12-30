@@ -538,7 +538,7 @@ if (!databaseUrl) {
           method: "PATCH",
           token: tokenOwnerA,
           organizationSlug: fixture.orgA.slug,
-          body: { checkIn: "2030-06-06", checkOut: "2030-06-08" },
+          body: { checkIn: "2030-06-06T14:00", checkOut: "2030-06-06T18:00" },
         },
       );
       assert.equal(moved.status, 200);
@@ -548,14 +548,16 @@ if (!databaseUrl) {
         check_in: string;
         check_out: string;
       }>(
-        `SELECT status, check_in::text, check_out::text
+        `SELECT status,
+                to_char(check_in AT TIME ZONE 'Asia/Manila', 'YYYY-MM-DD"T"HH24:MI') AS check_in,
+                to_char(check_out AT TIME ZONE 'Asia/Manila', 'YYYY-MM-DD"T"HH24:MI') AS check_out
          FROM room_stay_locks
          WHERE source_id = $1 AND lock_kind = 'reservation'`,
         [fixture.reservationA],
       );
       assert.equal(active.rows[0]?.status, "active");
-      assert.equal(active.rows[0]?.check_in, "2030-06-06");
-      assert.equal(active.rows[0]?.check_out, "2030-06-08");
+      assert.equal(active.rows[0]?.check_in, "2030-06-06T14:00");
+      assert.equal(active.rows[0]?.check_out, "2030-06-06T18:00");
 
       const cancelled = await httpJson(
         baseUrl,

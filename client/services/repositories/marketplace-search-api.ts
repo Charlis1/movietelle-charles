@@ -26,8 +26,8 @@ export type MarketplaceSearchResult = {
     baseRate: number;
   };
   availableCount: number;
-  nightlyRate: number;
-  nights: number;
+  hourlyRate: number;
+  hours: number;
   total: number;
 };
 

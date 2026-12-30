@@ -104,7 +104,7 @@ export function PropertyCard({
               </p>
               <p className="text-lg font-semibold text-ink tabular-nums">
                 {formatCurrency(startingRate)}
-                <span className="text-xs font-normal text-muted"> / night</span>
+                <span className="text-xs font-normal text-muted"> / hour</span>
               </p>
             </div>
             <Link href={propertyHref} className={buttonStyles({ size: "sm" })}>

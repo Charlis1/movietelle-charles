@@ -1,3 +1,4 @@
+import { DEFAULT_MINIMUM_BOOKING_HOURS } from "../lib/dates.js";
 import { asRecord } from "../lib/unknown.js";
 
 export type WorkspaceSettings = {
@@ -18,6 +19,7 @@ export type WorkspaceSettings = {
   depositValue: number;
   holdMinutes: number;
   taxRatePercent: number;
+  minimumHours: number;
   cancellationPolicy: string;
 };
 
@@ -40,6 +42,7 @@ export function defaultWorkspaceSettings(): WorkspaceSettings {
     depositValue: 30,
     holdMinutes: 15,
     taxRatePercent: 12,
+    minimumHours: DEFAULT_MINIMUM_BOOKING_HOURS,
     cancellationPolicy: "",
   };
 }
@@ -50,6 +53,7 @@ const NUMBER_RULES: Record<
 > = {
   depositValue: { min: 0, max: 1_000_000 },
   holdMinutes: { min: 1, max: 1440, integer: true },
+  minimumHours: { min: 1, max: 24, integer: true },
   taxRatePercent: { min: 0, max: 100 },
   registrationReminderHours: { min: 0, max: 8760 },
   checkOutReminderHours: { min: 0, max: 8760 },
@@ -135,9 +139,17 @@ export function mergeWorkspaceSettings(
   const base = defaultWorkspaceSettings();
   const payload = asRecord(stored);
   const notifications = asRecord(payload.notifications);
+  const minimumHours =
+    typeof payload.minimumHours === "number" &&
+    Number.isInteger(payload.minimumHours) &&
+    payload.minimumHours >= 1 &&
+    payload.minimumHours <= 24
+      ? payload.minimumHours
+      : base.minimumHours;
   return {
     ...base,
     ...payload,
+    minimumHours,
     notifications: {
       ...base.notifications,
       ...(notifications as Partial<WorkspaceSettings["notifications"]>),

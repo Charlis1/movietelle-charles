@@ -15,7 +15,7 @@ import {
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { formatDate } from "@/lib/dates";
+import { formatStayWindow } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
@@ -112,8 +112,8 @@ export function MarketplaceSearchResultsView() {
         <div className="mt-8 rounded-[14px] border border-mt-line bg-mt-surface">
           <EmptyState
             icon={<Search className="size-4 text-mt-muted" aria-hidden />}
-            title="Choose your stay dates"
-            description="Use the search bar above to pick check-in and check-out dates across all hosts."
+            title="Choose your stay times"
+            description="Use the search bar above to pick a check-in time and duration across all hosts."
           />
         </div>
       ) : null}
@@ -178,7 +178,7 @@ export function MarketplaceSearchResultsView() {
                     {result.property.city ? ` · ${result.property.city}` : null}
                   </p>
                   <p className="mt-2 text-xs text-muted">
-                    {formatDate(checkIn)} → {formatDate(checkOut)} ·{" "}
+                    {formatStayWindow(checkIn, checkOut)} ·{" "}
                     {result.availableCount}{" "}
                     {result.availableCount === 1 ? "room" : "rooms"} left
                   </p>
@@ -188,8 +188,8 @@ export function MarketplaceSearchResultsView() {
                     {formatCurrency(result.total)}
                   </p>
                   <p className="text-xs text-muted">
-                    {formatCurrency(result.nightlyRate)} / night ·{" "}
-                    {result.nights} {result.nights === 1 ? "night" : "nights"}
+                    {formatCurrency(result.hourlyRate)} / hour ·{" "}
+                    {result.hours} {result.hours === 1 ? "hour" : "hours"}
                   </p>
                   <Link
                     href={bookHref(result, {

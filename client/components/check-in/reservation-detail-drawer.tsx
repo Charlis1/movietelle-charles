@@ -13,13 +13,13 @@ import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime, formatStayWindow } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { fetchStaffIdDocumentDownload } from "@/controllers/guest-controller";
 import {
   accessEligibility,
   enrichReservation,
-  stayNights,
+  stayHours,
 } from "@/controllers/app-data-queries";
 import {
   ArrowUpRight,
@@ -224,7 +224,7 @@ export function ReservationDetailDrawer({
       <div className="mt-2 divide-y divide-line/70">
         <LedgerRow
           label="Dates"
-          value={`${formatDate(reservation.checkIn)} – ${formatDate(reservation.checkOut)} · ${stayNights(reservation)} nights`}
+          value={`${formatStayWindow(reservation.checkIn, reservation.checkOut)} · ${stayHours(reservation)} hours`}
         />
         <LedgerRow
           label="Party"

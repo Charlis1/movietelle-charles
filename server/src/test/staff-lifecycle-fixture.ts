@@ -108,9 +108,9 @@ export async function seedStaffLifecycleFixture(): Promise<StaffLifecycleFixture
        id, token, guest_id, property_id, room_id, check_in, check_out,
        booking_status, operational_status, payload
      ) VALUES
-     ($1, $2, $3, $4, $5, '2031-03-01', '2031-03-05', 'confirmed', 'not_started', $6::jsonb),
-     ($7, $8, $9, $10, $11, '2031-03-01', '2031-03-05', 'confirmed', 'not_started',
-      '{"registrationStatus":"submitted","operationalStatus":"not_started","paymentStatus":"paid","checkIn":"2031-03-01","checkOut":"2031-03-05"}'::jsonb)`,
+     ($1, $2, $3, $4, $5, '2031-03-01T14:00+08', '2031-03-01T18:00+08', 'confirmed', 'not_started', $6::jsonb),
+     ($7, $8, $9, $10, $11, '2031-03-01T14:00+08', '2031-03-01T18:00+08', 'confirmed', 'not_started',
+      '{"registrationStatus":"submitted","operationalStatus":"not_started","paymentStatus":"paid","checkIn":"2031-03-01T14:00","checkOut":"2031-03-01T18:00"}'::jsonb)`,
     [
       fixture.reservation,
       token,
@@ -121,8 +121,8 @@ export async function seedStaffLifecycleFixture(): Promise<StaffLifecycleFixture
         propertyId: fixture.property,
         roomId: fixture.room,
         guestId: fixture.guest,
-        checkIn: "2031-03-01",
-        checkOut: "2031-03-05",
+        checkIn: "2031-03-01T14:00",
+        checkOut: "2031-03-01T18:00",
         registrationStatus: "submitted",
         operationalStatus: "not_started",
         paymentStatus: "paid",

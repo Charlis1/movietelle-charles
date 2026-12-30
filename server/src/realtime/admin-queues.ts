@@ -15,7 +15,7 @@ const ACTIVE_QUEUE_SQL = `SELECT r.id,
        r.operational_status,
        r.booking_status,
        r.property_id,
-       r.check_in::text AS check_in,
+       to_char(r.check_in AT TIME ZONE 'Asia/Manila', 'YYYY-MM-DD"T"HH24:MI') AS check_in,
        COALESCE(reg.status, 'not_started') AS registration_status
 FROM reservations r
 JOIN properties p ON p.id = r.property_id

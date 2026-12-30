@@ -1,3 +1,4 @@
+import { DEFAULT_MINIMUM_BOOKING_HOURS } from "@/lib/dates";
 import type { AppData } from "@/types/domain";
 
 export function defaultWorkspaceSettings(): AppData["settings"] {
@@ -19,6 +20,7 @@ export function defaultWorkspaceSettings(): AppData["settings"] {
     depositValue: 30,
     holdMinutes: 15,
     taxRatePercent: 12,
+    minimumHours: DEFAULT_MINIMUM_BOOKING_HOURS,
     cancellationPolicy: "",
   };
 }
@@ -31,9 +33,17 @@ export function mergeWorkspaceSettings(
     return base;
   }
   const stored = partial as Partial<AppData["settings"]>;
+  const minimumHours =
+    typeof stored.minimumHours === "number" &&
+    Number.isInteger(stored.minimumHours) &&
+    stored.minimumHours >= 1 &&
+    stored.minimumHours <= 24
+      ? stored.minimumHours
+      : base.minimumHours;
   return {
     ...base,
     ...stored,
+    minimumHours,
     notifications: {
       ...base.notifications,
       ...stored.notifications,

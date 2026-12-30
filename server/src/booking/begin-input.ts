@@ -87,8 +87,8 @@ export function parseBeginBookingInput(body: unknown): BeginBookingInputResult {
   const input = asRecord(body);
 
   const roomTypeId = boundedString(input.roomTypeId, 200, { required: true });
-  const checkIn = boundedString(input.checkIn, 10, { required: true });
-  const checkOut = boundedString(input.checkOut, 10, { required: true });
+  const checkIn = boundedString(input.checkIn, 16, { required: true });
+  const checkOut = boundedString(input.checkOut, 16, { required: true });
   if (!roomTypeId || !checkIn || !checkOut) {
     return { ok: false, message: "Missing booking details." };
   }

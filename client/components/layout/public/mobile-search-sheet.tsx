@@ -8,7 +8,12 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { useToday } from "@/hooks/use-today";
 import { CustomDateRangePicker } from "@/components/ui/custom-date-range-picker";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { addDays, nightsBetween } from "@/lib/dates";
+import { StayTimeFields } from "@/components/ui/stay-time-fields";
+import {
+  addHours,
+  hoursBetween,
+  normalizeStayTimestamp,
+} from "@/lib/dates";
 
 const emptySubscribe = () => () => {};
 
@@ -32,9 +37,12 @@ export function MobileSearchSheet({
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(2);
 
-  const effectiveCheckIn = checkIn || today;
+  const minimumHours = data.settings.minimumHours;
+  const effectiveCheckIn =
+    normalizeStayTimestamp(checkIn) || (today ? `${today}T14:00` : "");
   const effectiveCheckOut =
-    checkOut || (effectiveCheckIn ? addDays(effectiveCheckIn, 2) : "");
+    normalizeStayTimestamp(checkOut) ||
+    (effectiveCheckIn ? addHours(effectiveCheckIn, minimumHours) : "");
 
   useEffect(() => {
     if (!open) return;
@@ -55,11 +63,9 @@ export function MobileSearchSheet({
     })),
   ];
 
-  const nights =
-    effectiveCheckIn &&
-    effectiveCheckOut &&
-    effectiveCheckOut > effectiveCheckIn
-      ? nightsBetween(effectiveCheckIn, effectiveCheckOut)
+  const hours =
+    effectiveCheckIn && effectiveCheckOut
+      ? hoursBetween(effectiveCheckIn, effectiveCheckOut)
       : 0;
 
   function handleSubmit(event: React.FormEvent) {
@@ -138,12 +144,27 @@ export function MobileSearchSheet({
               checkIn={effectiveCheckIn}
               checkOut={effectiveCheckOut}
               min={today || undefined}
+              minimumHours={minimumHours}
               onChange={({ checkIn: nextIn, checkOut: nextOut }) => {
                 setCheckIn(nextIn);
                 setCheckOut(nextOut);
               }}
-              ariaLabel="Select stay dates"
+              ariaLabel="Select stay dates and times"
             />
+            <StayTimeFields
+              idPrefix="mobile-search"
+              checkIn={effectiveCheckIn}
+              checkOut={effectiveCheckOut}
+              minimumHours={minimumHours}
+              onChange={({ checkIn: nextIn, checkOut: nextOut }) => {
+                setCheckIn(nextIn);
+                setCheckOut(nextOut);
+              }}
+              className="mt-2.5"
+            />
+            <p className="mt-1.5 text-[11px] text-mt-muted">
+              Minimum {minimumHours} hours · Choose 24 hours for a full day
+            </p>
           </div>
 
           <div className="flex items-center justify-between pt-1">
@@ -176,7 +197,7 @@ export function MobileSearchSheet({
 
           <button
             type="submit"
-            disabled={nights === 0}
+            disabled={hours < minimumHours}
             className="flex h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-mt-burgundy text-[13.5px] font-semibold text-white transition-colors hover:bg-mt-burgundy-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Search className="size-4" aria-hidden />

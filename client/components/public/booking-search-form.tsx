@@ -5,7 +5,8 @@ import { StaySearchBar } from "@/components/public/stay-search-bar";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { usePublicHref } from "@/hooks/use-public-href";
 import { useToday } from "@/hooks/use-today";
-import { addDays } from "@/lib/dates";
+import { addHours, normalizeStayTimestamp } from "@/lib/dates";
+import { validateStayWindow } from "@/controllers/stay-pricing";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -47,20 +48,24 @@ export function BookingSearchForm({
   const today = useToday();
   const { data, ready } = useAppData();
   const isAutoApply = autoApply ?? variant === "inline";
+  const minimumHours = data.settings.minimumHours;
   const [values, setValues] = useState<BookingSearchValues>({
     property: initial?.property ?? "",
-    checkIn: initial?.checkIn ?? "",
-    checkOut: initial?.checkOut ?? "",
+    checkIn: normalizeStayTimestamp(initial?.checkIn ?? ""),
+    checkOut: normalizeStayTimestamp(initial?.checkOut ?? ""),
     adults: initial?.adults ?? 2,
     children: initial?.children ?? 0,
   });
   const [error, setError] = useState("");
-  const effectiveCheckIn = values.checkIn || today;
+  const effectiveCheckIn =
+    normalizeStayTimestamp(values.checkIn) ||
+    (today ? `${today}T14:00` : "");
   const effectiveValues: BookingSearchValues = {
     ...values,
     checkIn: effectiveCheckIn,
     checkOut:
-      values.checkOut || (effectiveCheckIn ? addDays(effectiveCheckIn, 2) : ""),
+      normalizeStayTimestamp(values.checkOut) ||
+      (effectiveCheckIn ? addHours(effectiveCheckIn, minimumHours) : ""),
   };
 
   const propertyOptions = !ready
@@ -78,7 +83,10 @@ export function BookingSearchForm({
   const applyNow = (next: BookingSearchValues) => {
     const resolvedCheckIn = next.checkIn || today;
     const resolvedCheckOut =
-      next.checkOut || (resolvedCheckIn ? addDays(resolvedCheckIn, 2) : "");
+      next.checkOut ||
+      (resolvedCheckIn
+        ? addHours(resolvedCheckIn, Math.max(4, minimumHours))
+        : "");
     if (
       !resolvedCheckIn ||
       !resolvedCheckOut ||
@@ -113,16 +121,14 @@ export function BookingSearchForm({
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!effectiveValues.checkIn || !effectiveValues.checkOut) {
-      setError("Choose your check-in and check-out dates.");
-      return;
-    }
-    if (effectiveValues.checkOut <= effectiveValues.checkIn) {
-      setError("Check-out must be after check-in.");
-      return;
-    }
-    if (today && effectiveValues.checkIn < today) {
-      setError("Check-in cannot be in the past.");
+    const validation = validateStayWindow(
+      effectiveValues.checkIn,
+      effectiveValues.checkOut,
+      today || undefined,
+      minimumHours,
+    );
+    if (!validation.valid) {
+      setError(validation.message ?? "Choose a valid stay window.");
       return;
     }
     router.push(publicHref(searchHref(effectiveValues)));
@@ -154,6 +160,7 @@ export function BookingSearchForm({
       checkIn={effectiveValues.checkIn}
       checkOut={effectiveValues.checkOut}
       minDate={today || undefined}
+      minimumHours={minimumHours}
       onDatesChange={({ checkIn, checkOut }) => {
         const next = { ...values, checkIn, checkOut };
         setValues(next);

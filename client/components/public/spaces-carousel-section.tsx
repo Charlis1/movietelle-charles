@@ -54,8 +54,8 @@ export function SpacesCarouselSection() {
         heading: `${rt.name} · ${cityShort}`,
         propertyName: prop ? prop.name : "MovieTelle",
         city: prop?.city || "Cebu",
-        rateLabel: `From ${formatCurrency(rt.baseRate)} / night`,
-        slideRateLabel: `${formatCurrency(rt.baseRate)} / night`,
+        rateLabel: `From ${formatCurrency(rt.baseRate)} / hour`,
+        slideRateLabel: `${formatCurrency(rt.baseRate)} / hour`,
         description:
           rt.description ||
           "Thoughtfully prepared suite with self check-in and direct booking.",

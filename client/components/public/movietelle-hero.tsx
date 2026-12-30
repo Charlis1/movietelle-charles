@@ -8,7 +8,11 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { MobileSearchSheet } from "@/components/layout/public/mobile-search-sheet";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
-import { addDays } from "@/lib/dates";
+import {
+  DEFAULT_MINIMUM_BOOKING_HOURS,
+  addHours,
+  formatTimeLabel,
+} from "@/lib/dates";
 
 const HERO_SUITES = [
   {
@@ -72,13 +76,24 @@ export function MovietelleHero() {
   const [propertyId, setPropertyId] = useState("all");
   const [whereQuery, setWhereQuery] = useState("");
   // Null until the user picks dates; the effective values default check-in
-  // to today and check-out to two nights later.
+  // to today 2:00 PM and the stay to the workspace minimum hours.
   const [checkin, setCheckin] = useState<Date | null>(null);
   const [checkout, setCheckout] = useState<Date | null>(null);
+  const [startHour, setStartHour] = useState(14);
+  const minimumHours = data.settings.minimumHours || DEFAULT_MINIMUM_BOOKING_HOURS;
+  const [durationHours, setDurationHours] = useState(minimumHours);
   const todayDate = useMemo(() => parseYmd(today), [today]);
   const effectiveCheckin = checkin ?? todayDate;
   const effectiveCheckout =
-    checkout ?? (today ? parseYmd(addDays(today, 2)) : todayDate);
+    checkout ??
+    (todayDate
+      ? parseYmd(
+          addHours(
+            `${toYmd(todayDate)}T${String(startHour).padStart(2, "0")}:00`,
+            durationHours,
+          ).slice(0, 10),
+        )
+      : todayDate);
   const [calYear, setCalYear] = useState(2026);
   const [calMonth, setCalMonth] = useState(11);
   const [draftStart, setDraftStart] = useState<Date | null>(null);
@@ -183,16 +198,8 @@ export function MovietelleHero() {
     );
   }, [data.properties, whereQuery]);
   const totalGuests = adults + childrenCount;
-  const nights =
-    effectiveCheckin && effectiveCheckout
-      ? Math.max(
-          1,
-          Math.round(
-            (effectiveCheckout.getTime() - effectiveCheckin.getTime()) /
-              86400000,
-          ),
-        )
-      : 0;
+  const duration = Math.max(minimumHours, durationHours);
+  const hours = effectiveCheckin ? duration : 0;
 
   const previewStart =
     dragAnchor && hoverDate && !sameDay(dragAnchor, hoverDate)
@@ -209,14 +216,16 @@ export function MovietelleHero() {
         ? hoverDate
         : draftEnd;
 
-  const previewNights =
-    previewStart && previewEnd && previewEnd > previewStart
-      ? Math.max(
-          1,
-          Math.round(
-            (previewEnd.getTime() - previewStart.getTime()) / 86400000,
-          ),
-        )
+  const previewHours =
+    previewStart && previewEnd
+      ? previewStart.getTime() === previewEnd.getTime()
+        ? duration
+        : Math.max(
+            minimumHours,
+            Math.round(
+              (previewEnd.getTime() - previewStart.getTime()) / 86_400_000,
+            ) * 24,
+          )
       : 0;
 
   const calendarCells = useMemo(() => {
@@ -334,8 +343,11 @@ export function MovietelleHero() {
     e.preventDefault();
     setOpenField(null);
     const params = new URLSearchParams();
-    if (effectiveCheckin) params.set("checkIn", toYmd(effectiveCheckin));
-    if (effectiveCheckout) params.set("checkOut", toYmd(effectiveCheckout));
+    if (effectiveCheckin) {
+      const checkIn = `${toYmd(effectiveCheckin)}T${String(startHour).padStart(2, "0")}:00`;
+      params.set("checkIn", checkIn);
+      params.set("checkOut", addHours(checkIn, duration));
+    }
     params.set("adults", String(adults));
     params.set("children", String(childrenCount));
 
@@ -590,7 +602,8 @@ export function MovietelleHero() {
               <div className="flex items-center justify-between gap-2">
                 <span className="dock-label">Check-in &rarr; Check-out</span>
                 <span className="text-[11px] font-medium text-mt-rose">
-                  {nights} {nights === 1 ? "night" : "nights"}
+                  {hours} {hours === 1 ? "hour" : "hours"}
+                  {hours === 24 ? " · Full day" : ""}
                 </span>
               </div>
               <button
@@ -607,6 +620,9 @@ export function MovietelleHero() {
                 >
                   <span>
                     {effectiveCheckin ? fmtShortDate(effectiveCheckin) : "—"}
+                  </span>
+                  <span className="text-mt-muted" aria-hidden="true">
+                    {formatTimeLabel(`${String(startHour).padStart(2, "0")}:00`)}
                   </span>
                   <span className="text-mt-muted" aria-hidden="true">
                     &rarr;
@@ -633,6 +649,47 @@ export function MovietelleHero() {
                   <path d="M3 10h18" />
                 </svg>
               </button>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1 text-[10.5px] font-medium text-mt-muted">
+                  Check-in time
+                  <select
+                    aria-label="Check-in time"
+                    value={String(startHour).padStart(2, "0")}
+                    onChange={(e) => setStartHour(Number(e.target.value))}
+                    className="h-8 rounded-[8px] border border-mt-line bg-mt-bg px-2 text-[12px] text-mt-ink"
+                  >
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option key={h} value={String(h).padStart(2, "0")}>
+                        {formatTimeLabel(`${String(h).padStart(2, "0")}:00`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-[10.5px] font-medium text-mt-muted">
+                  Duration
+                  <select
+                    aria-label="Stay duration in hours"
+                    value={String(duration)}
+                    onChange={(e) => setDurationHours(Number(e.target.value))}
+                    className="h-8 rounded-[8px] border border-mt-line bg-mt-bg px-2 text-[12px] text-mt-ink"
+                  >
+                    {Array.from(
+                      { length: 25 - minimumHours },
+                      (_, i) => minimumHours + i,
+                    )
+                      .concat([36, 48, 72])
+                      .map((h) => (
+                        <option key={h} value={String(h)}>
+                          {h === 24
+                            ? "24 hours · Full day"
+                            : h > 24
+                              ? `${h} hours`
+                              : `${h} hours`}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              </div>
               <div
                 id="dockCalendarPopover"
                 className="dock-popover cal-popover select-none"
@@ -712,8 +769,8 @@ export function MovietelleHero() {
                   <span id="calRangeSummary">
                     {draftStart && !draftEnd
                       ? "Pick check-out date"
-                      : previewNights > 0
-                        ? `${previewNights} ${previewNights === 1 ? "night" : "nights"} selected`
+                      : previewHours > 0
+                        ? `${previewHours} ${previewHours === 1 ? "hour" : "hours"} selected`
                         : "Pick or drag check-in"}
                   </span>
                   <button

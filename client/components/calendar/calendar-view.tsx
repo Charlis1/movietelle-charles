@@ -21,7 +21,7 @@ import {
 import {
   enrichReservation,
   findConflicts,
-  stayNights,
+  stayHours,
 } from "@/controllers/app-data-queries";
 import type { Reservation } from "@/controllers/domain-types";
 import {
@@ -615,7 +615,7 @@ export function CalendarView() {
                       </span>
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted tabular-nums">
-                      {propertyRoom || "—"} · {stayNights(reservation)} nights
+                      {propertyRoom || "—"} · {stayHours(reservation)} hours
                     </p>
                   </div>
                   <div className="shrink-0 text-right">

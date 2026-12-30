@@ -1,7 +1,7 @@
-import { todayISO } from "../lib/dates.js";
+import { DEFAULT_MINIMUM_BOOKING_HOURS, todayISO } from "../lib/dates.js";
 import { withoutAccessInstructions } from "../public/property-access.js";
 import { buildAppSnapshot } from "../snapshot/build-app-snapshot.js";
-import { isPhysicalRoomAvailable, validateStayDates } from "./availability.js";
+import { isPhysicalRoomAvailable, validateStayWindow } from "./availability.js";
 import { asArray, asRecord } from "../lib/unknown.js";
 import {
   cancelPendingAttemptsForHold,
@@ -174,11 +174,19 @@ export async function beginPublicBooking(
   const settings = asRecord(data.settings);
   const startedAt = new Date().toISOString();
   const currentDate = todayISO();
-  const dates = validateStayDates(input.checkIn, input.checkOut, currentDate);
+  const minimumHours = Number(
+    settings.minimumHours ?? DEFAULT_MINIMUM_BOOKING_HOURS,
+  );
+  const dates = validateStayWindow(
+    input.checkIn,
+    input.checkOut,
+    currentDate,
+    minimumHours,
+  );
   if (!dates.valid) {
     return {
       ok: false as const,
-      message: dates.message ?? "Invalid stay dates.",
+      message: dates.message ?? "Invalid stay times.",
     };
   }
 
@@ -206,7 +214,7 @@ export async function beginPublicBooking(
     };
   }
 
-  const nightlyRate = Number(roomType.baseRate ?? 0);
+  const hourlyRate = Number(roomType.baseRate ?? 0);
   const pricingSettings = {
     taxRatePercent: Number(settings.taxRatePercent ?? 0),
     depositPolicy: (settings.depositPolicy === "fixed"
@@ -215,7 +223,7 @@ export async function beginPublicBooking(
     depositValue: Number(settings.depositValue ?? 0),
   };
   const pricing = calculateStayPricing({
-    nightlyRate,
+    hourlyRate,
     checkIn: input.checkIn,
     checkOut: input.checkOut,
     settings: pricingSettings,

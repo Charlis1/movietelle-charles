@@ -1,4 +1,10 @@
-import { nightsBetween } from "../lib/dates.js";
+import {
+  DEFAULT_MINIMUM_BOOKING_HOURS,
+  MAX_BOOKING_HOURS,
+  hoursBetween,
+  isLocalDateTime,
+  normalizeStayTimestamp,
+} from "../lib/dates.js";
 
 interface BookingHold {
   id: string;
@@ -42,46 +48,59 @@ export function stayOverlaps(
   secondCheckIn: string,
   secondCheckOut: string,
 ): boolean {
-  return firstCheckIn < secondCheckOut && secondCheckIn < firstCheckOut;
+  const aStart = normalizeStayTimestamp(firstCheckIn);
+  const aEnd = normalizeStayTimestamp(firstCheckOut);
+  const bStart = normalizeStayTimestamp(secondCheckIn);
+  const bEnd = normalizeStayTimestamp(secondCheckOut);
+  return aStart < bEnd && bStart < aEnd;
 }
 
-export function isCalendarDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const date = new Date(value);
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
+/** A date-based room block covers the whole calendar day in Manila time. */
+export function roomBlockWindow(block: RoomBlock): {
+  checkIn: string;
+  checkOut: string;
+} {
+  return {
+    checkIn: `${block.from}T00:00`,
+    checkOut: `${block.to}T00:00`,
+  };
 }
 
-export function validateStayDates(
+export function validateStayWindow(
   checkIn: string,
   checkOut: string,
   today?: string,
+  minimumHours: number = DEFAULT_MINIMUM_BOOKING_HOURS,
 ): { valid: boolean; message?: string } {
   if (!checkIn || !checkOut) {
     return {
       valid: false,
-      message: "Choose both check-in and check-out dates.",
+      message: "Choose both check-in and check-out times.",
     };
   }
-  if (!isCalendarDate(checkIn) || !isCalendarDate(checkOut)) {
+  if (!isLocalDateTime(checkIn) || !isLocalDateTime(checkOut)) {
     return {
       valid: false,
-      message: "Please enter valid check-in and check-out dates.",
+      message: "Please enter valid check-in and check-out times.",
     };
   }
   if (checkOut <= checkIn) {
     return { valid: false, message: "Check-out must be after check-in." };
   }
-  if (today && checkIn < today) {
+  if (today && checkIn.slice(0, 10) < today) {
     return { valid: false, message: "Check-in cannot be in the past." };
   }
-  if (nightsBetween(checkIn, checkOut) > 30) {
+  const hours = hoursBetween(checkIn, checkOut);
+  if (hours < minimumHours) {
     return {
       valid: false,
-      message: "Stays longer than 30 nights need a direct enquiry.",
+      message: `Bookings require at least ${minimumHours} hours.`,
+    };
+  }
+  if (hours > MAX_BOOKING_HOURS) {
+    return {
+      valid: false,
+      message: "Stays longer than 30 days need a direct enquiry.",
     };
   }
   return { valid: true };
@@ -108,11 +127,11 @@ export function isPhysicalRoomAvailable(
   if (!room || room.status === "blocked" || room.status === "maintenance") {
     return false;
   }
-  const blockedByDates = (data.roomBlocks ?? []).some(
-    (block) =>
-      block.roomId === roomId &&
-      stayOverlaps(checkIn, checkOut, block.from, block.to),
-  );
+  const blockedByDates = (data.roomBlocks ?? []).some((block) => {
+    if (block.roomId !== roomId) return false;
+    const window = roomBlockWindow(block);
+    return stayOverlaps(checkIn, checkOut, window.checkIn, window.checkOut);
+  });
   if (blockedByDates) {
     return false;
   }

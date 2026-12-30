@@ -1,6 +1,6 @@
-import { nightsBetween } from "../lib/dates.js";
+import { hoursBetween } from "../lib/dates.js";
 import type { SnapshotForAvailability } from "./availability.js";
-import { isPhysicalRoomAvailable, validateStayDates } from "./availability.js";
+import { isPhysicalRoomAvailable, validateStayWindow } from "./availability.js";
 
 export type CatalogProperty = {
   id: string;
@@ -32,14 +32,15 @@ export type CatalogSearchInput = {
   children: number;
   now: string;
   locationQuery?: string;
+  minimumHours?: number;
 };
 
 export type CatalogSearchHit = {
   property: CatalogProperty;
   roomType: CatalogRoomType;
   availableCount: number;
-  nightlyRate: number;
-  nights: number;
+  hourlyRate: number;
+  hours: number;
   total: number;
 };
 
@@ -69,13 +70,18 @@ export function searchCatalogAvailability(
   data: CatalogData,
   input: CatalogSearchInput,
 ): CatalogSearchHit[] {
-  const validation = validateStayDates(input.checkIn, input.checkOut);
+  const validation = validateStayWindow(
+    input.checkIn,
+    input.checkOut,
+    undefined,
+    input.minimumHours,
+  );
   if (!validation.valid) {
     return [];
   }
 
   const totalGuests = input.adults + input.children;
-  const nights = nightsBetween(input.checkIn, input.checkOut);
+  const hours = hoursBetween(input.checkIn, input.checkOut);
   const hits: CatalogSearchHit[] = [];
 
   for (const roomType of data.roomTypes) {
@@ -107,13 +113,13 @@ export function searchCatalogAvailability(
       property,
       roomType,
       availableCount: availableRooms.length,
-      nightlyRate: roomType.baseRate,
-      nights,
-      total: roomType.baseRate * nights,
+      hourlyRate: roomType.baseRate,
+      hours,
+      total: roomType.baseRate * hours,
     });
   }
 
   return hits.toSorted(
-    (a, b) => a.total - b.total || a.nightlyRate - b.nightlyRate,
+    (a, b) => a.total - b.total || a.hourlyRate - b.hourlyRate,
   );
 }

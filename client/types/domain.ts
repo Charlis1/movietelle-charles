@@ -55,8 +55,11 @@ export type BookingAttemptStatus =
   | "EXPIRED";
 
 export interface PricingSnapshot {
-  nightlyRate: number;
-  nights: number;
+  hourlyRate: number;
+  hours: number;
+  /** Legacy nightly snapshot fields from day-based bookings. */
+  nightlyRate?: number;
+  nights?: number;
   subtotal: number;
   taxRatePercent: number;
   taxAmount: number;
@@ -390,6 +393,7 @@ export interface AppSettings {
   depositValue: number;
   holdMinutes: number;
   taxRatePercent: number;
+  minimumHours: number;
   cancellationPolicy: string;
 }
 

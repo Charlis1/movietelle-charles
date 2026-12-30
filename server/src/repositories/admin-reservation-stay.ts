@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { pool } from "../db.js";
+import { asDbTimestamp, localTimestampExpr } from "./stay-timestamps.js";
 
 export type ReservationStayRow = {
   payload: Record<string, unknown>;
@@ -17,7 +18,9 @@ export async function findReservationStayForOrganization(
 ): Promise<ReservationStayRow | null> {
   const row = await pool.query<ReservationStayRow>(
     `SELECT r.payload, r.booking_status, r.operational_status,
-            r.property_id, r.room_id, r.check_in, r.check_out
+            r.property_id, r.room_id,
+            ${localTimestampExpr("r.check_in")} AS check_in,
+            ${localTimestampExpr("r.check_out")} AS check_out
      FROM reservations r
      JOIN properties p ON p.id = r.property_id
      WHERE r.id = $1 AND p.organization_id = $2`,
@@ -57,8 +60,8 @@ export async function updateReservationRow(
     `UPDATE reservations
      SET booking_status = $1,
          operational_status = $2,
-         check_in = $3::date,
-         check_out = $4::date,
+         check_in = $3::timestamptz,
+         check_out = $4::timestamptz,
          room_id = $5,
          property_id = $6,
          payload = $7::jsonb
@@ -66,8 +69,8 @@ export async function updateReservationRow(
     [
       bookingStatus,
       operationalStatus,
-      String(reservation.checkIn),
-      String(reservation.checkOut),
+      asDbTimestamp(String(reservation.checkIn)),
+      asDbTimestamp(String(reservation.checkOut)),
       String(reservation.roomId),
       String(reservation.propertyId),
       JSON.stringify(reservation),

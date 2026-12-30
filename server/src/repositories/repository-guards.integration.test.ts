@@ -98,7 +98,7 @@ if (!databaseUrl) {
       `INSERT INTO reservations
          (id, token, guest_id, property_id, room_id, check_in, check_out,
           booking_status, operational_status, payload)
-       VALUES ($1, $2, $3, $4, $5, '2032-09-10', '2032-09-12', 'confirmed', $6, $7::jsonb)`,
+       VALUES ($1, $2, $3, $4, $5, '2032-09-10T14:00+08', '2032-09-10T18:00+08', 'confirmed', $6, $7::jsonb)`,
       [
         reservationId,
         `${reservationId}-token`,
@@ -109,8 +109,8 @@ if (!databaseUrl) {
         JSON.stringify({
           id: reservationId,
           operationalStatus,
-          checkIn: "2032-09-10",
-          checkOut: "2032-09-12",
+          checkIn: "2032-09-10T14:00",
+          checkOut: "2032-09-10T18:00",
         }),
       ],
     );
@@ -236,8 +236,8 @@ if (!databaseUrl) {
             reservationId: row.reservation_id,
             roomId: row.room_id,
             expectedOperationalStatus: "checked_in",
-            checkIn: "2032-09-10",
-            checkOut: "2032-09-12",
+            checkIn: "2032-09-10T14:00",
+            checkOut: "2032-09-10T18:00",
             reservation: {
               ...row.reservation_payload,
               operationalStatus: "checked_out",

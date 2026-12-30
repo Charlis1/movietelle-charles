@@ -1,6 +1,7 @@
 import { formatCurrency } from "@/lib/format";
 import type { StayPricing } from "@/controllers/stay-pricing";
 import type { PricingSnapshot } from "@/controllers/domain-types";
+import { snapshotStayUnits } from "@/controllers/stay-pricing";
 
 export function PricingSummary({
   pricing,
@@ -9,12 +10,16 @@ export function PricingSummary({
   pricing: StayPricing | PricingSnapshot;
   showPayment?: boolean;
 }) {
+  const { hours, hourlyRate } =
+    "hours" in pricing
+      ? { hours: pricing.hours, hourlyRate: pricing.hourlyRate }
+      : snapshotStayUnits(pricing);
   return (
     <div className="space-y-2.5 text-sm">
       <div className="flex items-center justify-between gap-3 text-muted">
         <span>
-          {formatCurrency(pricing.nightlyRate)} × {pricing.nights}{" "}
-          {pricing.nights === 1 ? "night" : "nights"}
+          {formatCurrency(hourlyRate)} × {hours}{" "}
+          {hours === 1 ? "hour" : "hours"}
         </span>
         <span className="text-ink">{formatCurrency(pricing.subtotal)}</span>
       </div>
