@@ -1,8 +1,8 @@
 "use client";
 
 import { HostWorkspaceSwitcher } from "@/components/admin/host-workspace-switcher";
+import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { PanelLeftClose, PanelLeftOpen, Store, X } from "lucide-react";
@@ -100,23 +100,31 @@ export function AdminSidebar({
         <Suspense
           fallback={
             <nav
-              className="flex flex-col gap-2.5 px-3 py-3"
-              aria-busy="true"
-              aria-label="Main navigation loading"
+              className="flex flex-col gap-5 px-3 py-4"
+              aria-label="Main navigation"
             >
-              {[
-                "Dashboard",
-                "Reservations",
-                "Check-in",
-                "Check-out",
-                "Properties",
-                "Rooms",
-                "Guests",
-                "Payments",
-              ].map((item) => (
-                <div key={item} className="flex items-center gap-2.5 px-2 py-1.5">
-                  <Skeleton className="size-4 shrink-0 rounded-sm" />
-                  <Skeleton className="text-xs font-medium">{item}</Skeleton>
+              {adminNavSectionsForBase("/admin").map((section) => (
+                <div key={section.label} className="space-y-1">
+                  {!collapsed ? (
+                    <p className="px-2.5 pb-1 font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+                      {section.label}
+                    </p>
+                  ) : null}
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.href}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded-control px-2.5 py-2 text-xs font-medium text-muted",
+                          collapsed && "justify-center px-0",
+                        )}
+                      >
+                        <Icon className="size-4 shrink-0" aria-hidden />
+                        {!collapsed ? <span>{item.label}</span> : null}
+                      </div>
+                    );
+                  })}
                 </div>
               ))}
             </nav>
