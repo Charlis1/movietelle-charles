@@ -228,7 +228,7 @@ export function validatePaymentCreate(
   ) {
     return { ok: false, message: "Enter a payment amount greater than zero." };
   }
-  const method = typeof body.method === "string" ? body.method : "Cash";
+  const method = typeof body.method === "string" ? body.method : "GCash";
   if (!ALLOWED_CREATE_PAYMENT_METHODS.has(method)) {
     return {
       ok: false,

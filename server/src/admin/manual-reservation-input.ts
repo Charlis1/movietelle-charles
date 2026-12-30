@@ -132,12 +132,11 @@ export function parseManualReservationInput(
   }
 
   const paymentMethod =
-    body.paymentMethod === undefined ? "Cash" : String(body.paymentMethod);
+    body.paymentMethod === undefined ? "GCash" : String(body.paymentMethod);
   if (!ALLOWED_PAYMENT_METHODS.has(paymentMethod)) {
     return {
       ok: false,
-      message:
-        "Payment method must be GCash, Maya, Bank transfer, Card, or Cash.",
+      message: "Payment method must be GCash or QR Ph.",
     };
   }
 

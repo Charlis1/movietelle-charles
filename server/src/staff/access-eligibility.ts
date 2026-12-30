@@ -20,9 +20,12 @@ export function hoursUntilArrival(
   if (!date) {
     return null;
   }
+  const clock = /^(\d{2}):(\d{2})$/.exec(checkInTime);
   const time = timestamp
     ? [timestamp[4], timestamp[5]]
-    : (/^(\d{2}):(\d{2})$/.exec(checkInTime) ?? [null, null]);
+    : clock
+      ? [clock[1], clock[2]]
+      : [null, null];
   const hour = time[0] ? Number(time[0]) : 0;
   const minute = time[1] ? Number(time[1]) : 0;
   const arrivalMs = Date.UTC(
