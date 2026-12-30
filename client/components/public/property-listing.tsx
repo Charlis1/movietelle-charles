@@ -14,7 +14,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicHref } from "@/hooks/use-public-href";
-import { ArrowRight, BedDouble, Building2, MapPin, Search, X } from "lucide-react";
+import {
+  ArrowRight,
+  BedDouble,
+  Building2,
+  MapPin,
+  Search,
+  X,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 function PropertyCardSkeleton() {

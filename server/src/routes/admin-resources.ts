@@ -406,7 +406,8 @@ adminResourcesRouter.post(
         refundedAmount: 0,
       };
       const total = Number(found.totalAmount ?? 0);
-      const existingPayments = await selectPaymentsForReservation(reservationId);
+      const existingPayments =
+        await selectPaymentsForReservation(reservationId);
       const reservationPayments = [...existingPayments, payment];
       const summary = paymentSummary(total, reservationPayments, status);
       const reservation = {

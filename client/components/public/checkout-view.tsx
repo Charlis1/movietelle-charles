@@ -247,7 +247,9 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
           ]}
           eyebrow="Secure checkout"
           title="Complete your booking"
-          description={<Skeleton>The Courtyard Makati · Deluxe Queen Suite</Skeleton>}
+          description={
+            <Skeleton>The Courtyard Makati · Deluxe Queen Suite</Skeleton>
+          }
           actions={
             <Badge tone="neutral">
               <LockKeyhole className="size-3" aria-hidden /> Encrypted session

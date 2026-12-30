@@ -26,10 +26,7 @@ const publicMiddleware = auth.middleware({
 // and must never bypass proxy auth via the storefront /hosts public prefix.
 const hostDeskMiddleware = auth.middleware({
   loginUrl: "/auth/sign-in",
-  publicRoutes: [
-    ...neonAuthPublicRoutes,
-    "/api/admin/access-token",
-  ],
+  publicRoutes: [...neonAuthPublicRoutes, "/api/admin/access-token"],
 });
 
 export default async function proxy(request: NextRequest) {

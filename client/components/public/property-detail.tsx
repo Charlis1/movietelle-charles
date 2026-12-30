@@ -132,8 +132,8 @@ function RoomTypeCardSkeleton() {
         </h3>
         <p className="mt-3 line-clamp-2 min-h-[3rem] text-xs leading-6 text-muted">
           <Skeleton className="block">
-            Quiet corner suite with blackout curtains, work desk, and smart
-            lock entry.
+            Quiet corner suite with blackout curtains, work desk, and smart lock
+            entry.
           </Skeleton>
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-muted">

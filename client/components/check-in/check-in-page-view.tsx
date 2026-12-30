@@ -39,7 +39,9 @@ export function CheckInPageView() {
           <>
             <span className="text-xs whitespace-nowrap text-muted tabular-nums">
               <Skeleton loading={isLoading}>
-                {isLoading ? "12 of 18" : `${formatNumber(formsReceived)} of ${formatNumber(scoped.length)}`}
+                {isLoading
+                  ? "12 of 18"
+                  : `${formatNumber(formsReceived)} of ${formatNumber(scoped.length)}`}
               </Skeleton>{" "}
               forms received
             </span>

@@ -157,10 +157,26 @@ export function CheckOutView() {
         value={status}
         onChange={setStatus}
         tabs={[
-          { value: "all", label: "All", count: isLoading ? undefined : allCount },
-          { value: "due", label: "Due today", count: isLoading ? undefined : dueToday },
-          { value: "in_house", label: "In house", count: isLoading ? undefined : inHouse },
-          { value: "completed", label: "Completed", count: isLoading ? undefined : completed },
+          {
+            value: "all",
+            label: "All",
+            count: isLoading ? undefined : allCount,
+          },
+          {
+            value: "due",
+            label: "Due today",
+            count: isLoading ? undefined : dueToday,
+          },
+          {
+            value: "in_house",
+            label: "In house",
+            count: isLoading ? undefined : inHouse,
+          },
+          {
+            value: "completed",
+            label: "Completed",
+            count: isLoading ? undefined : completed,
+          },
         ]}
       >
         <SearchInput

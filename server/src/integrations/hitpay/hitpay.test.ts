@@ -127,11 +127,11 @@ describe("verifyHitpayWebhookSignature", () => {
     const sig = createHmac("sha256", salt).update(payload).digest("hex");
 
     assert.equal(verifyHitpayWebhookSignature(payload, sig, salt), true);
+    assert.equal(verifyHitpayWebhookSignature(`${payload} `, sig, salt), false);
     assert.equal(
-      verifyHitpayWebhookSignature(`${payload} `, sig, salt),
+      verifyHitpayWebhookSignature(payload, "deadbeef", salt),
       false,
     );
-    assert.equal(verifyHitpayWebhookSignature(payload, "deadbeef", salt), false);
     assert.equal(verifyHitpayWebhookSignature(payload, undefined, salt), false);
   });
 });

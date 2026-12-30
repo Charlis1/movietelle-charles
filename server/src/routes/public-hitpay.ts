@@ -22,11 +22,7 @@ type RequestWithRawBody = Request & { rawBody?: string };
 export const publicHitpayRouter = Router();
 
 function serverRedirectUrl(attemptId: string): string | undefined {
-  const base = (
-    process.env.PUBLIC_APP_URL ??
-    process.env.CORS_ORIGIN ??
-    ""
-  )
+  const base = (process.env.PUBLIC_APP_URL ?? process.env.CORS_ORIGIN ?? "")
     .trim()
     .replace(/\/+$/, "");
   if (!base) {
@@ -82,7 +78,9 @@ publicHitpayRouter.post(
     if (attempt.status !== "PENDING_PAYMENT") {
       return res
         .status(409)
-        .json(errorMessage("This booking session is no longer awaiting payment."));
+        .json(
+          errorMessage("This booking session is no longer awaiting payment."),
+        );
     }
 
     const pricing = asRecord(attempt.pricing);
@@ -103,7 +101,9 @@ publicHitpayRouter.post(
       return res
         .status(400)
         .json(
-          errorMessage("Only 'gcash' and 'qrph' payment methods are supported."),
+          errorMessage(
+            "Only 'gcash' and 'qrph' payment methods are supported.",
+          ),
         );
     }
 
@@ -249,7 +249,9 @@ publicHitpayRouter.post(
           if (!currencyValid || !amountValid) {
             return res
               .status(400)
-              .json(errorMessage("HitPay webhook amount or currency mismatch."));
+              .json(
+                errorMessage("HitPay webhook amount or currency mismatch."),
+              );
           }
 
           await processPublicBookingPayment(

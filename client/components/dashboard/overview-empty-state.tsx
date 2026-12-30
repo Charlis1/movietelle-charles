@@ -165,7 +165,8 @@ export function OverviewEmptyState() {
                     Preview your listing
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
-                    Open your live property listing and run a quick test booking.
+                    Open your live property listing and run a quick test
+                    booking.
                   </p>
                 </div>
               </div>

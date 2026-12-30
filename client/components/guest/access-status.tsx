@@ -104,7 +104,8 @@ export function AccessStatus({
                 –{" "}
                 <span className="font-medium text-ink">
                   {formatDateTime(
-                    reservation.accessPasscodeValidUntil ?? reservation.checkOut,
+                    reservation.accessPasscodeValidUntil ??
+                      reservation.checkOut,
                   )}
                 </span>
               </p>

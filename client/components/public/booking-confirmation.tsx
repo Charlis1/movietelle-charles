@@ -75,8 +75,7 @@ function ConfirmationLoading() {
                 Your stay is confirmed
               </h1>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-                A confirmation is ready for{" "}
-                <Skeleton>Jamie Santos</Skeleton> at{" "}
+                A confirmation is ready for <Skeleton>Jamie Santos</Skeleton> at{" "}
                 <Skeleton>The Courtyard Makati</Skeleton>. Keep this page and
                 your guest portal link handy for arrival.
               </p>
@@ -124,7 +123,9 @@ function ConfirmationLoading() {
                   <Skeleton>Dec 30, 2026 → Dec 30, 2026</Skeleton>
                 </p>
                 <p className="mt-1">
-                  <Skeleton>4 hours · check-in from 14:00, check-out by 18:00</Skeleton>
+                  <Skeleton>
+                    4 hours · check-in from 14:00, check-out by 18:00
+                  </Skeleton>
                 </p>
                 <p className="mt-2 flex items-center gap-1.5">
                   <Users className="size-3.5" aria-hidden />
@@ -172,10 +173,7 @@ function ConfirmationLoading() {
             </CardHeader>
             <CardBody>
               <DetailList>
-                <DetailRow
-                  label="Method"
-                  value={<Skeleton>GCash</Skeleton>}
-                />
+                <DetailRow label="Method" value={<Skeleton>GCash</Skeleton>} />
                 <DetailRow
                   label="Reference"
                   value={

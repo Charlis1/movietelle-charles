@@ -154,7 +154,14 @@ export default function NotFound() {
                   stroke="#171717"
                   strokeWidth="3.5"
                 />
-                <circle cx="18" cy="18" r="5" fill="#FFFFFF" stroke="#171717" strokeWidth="2.5" />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="5"
+                  fill="#FFFFFF"
+                  stroke="#171717"
+                  strokeWidth="2.5"
+                />
                 <path
                   d="M32 18H64M54 18V27M62 18V24"
                   stroke="#171717"
