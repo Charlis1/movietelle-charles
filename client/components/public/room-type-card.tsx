@@ -88,10 +88,10 @@ export function RoomTypeCard({
 
   return (
     <article
-      className={`overflow-hidden rounded-card border border-line bg-surface shadow-subtle ${className ?? ""}`}
+      className={`flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-subtle ${className ?? ""}`}
     >
       <RoomTypeVisual property={property} roomType={roomType} />
-      <div className="p-5">
+      <div className="flex flex-1 flex-col p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="text-base font-semibold tracking-[-0.01em] text-ink">
@@ -111,7 +111,7 @@ export function RoomTypeCard({
             </Badge>
           ) : null}
         </div>
-        <p className="mt-3 text-xs leading-6 text-muted">
+        <p className="mt-3 line-clamp-2 min-h-[3rem] text-xs leading-6 text-muted">
           {roomType.description}
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-muted">
@@ -137,30 +137,32 @@ export function RoomTypeCard({
             </Badge>
           ))}
         </div>
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
-          <div>
-            <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
-              Per night
-            </p>
-            <p className="text-lg font-semibold text-ink">
-              {formatCurrency(nightlyRate)}
-            </p>
-            {total !== undefined ? (
-              <p className="mt-0.5 text-[11px] text-muted">
-                {formatCurrency(total)} total stay
+        <div className="mt-auto pt-5">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
+            <div>
+              <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
+                Per night
               </p>
-            ) : null}
+              <p className="text-lg font-semibold text-ink tabular-nums">
+                {formatCurrency(nightlyRate)}
+              </p>
+              {total !== undefined ? (
+                <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+                  {formatCurrency(total)} total stay
+                </p>
+              ) : null}
+            </div>
+            {action ?? (
+              <Link
+                href={publicHref(
+                  `/search?property=${encodeURIComponent(property.slug)}`,
+                )}
+                className={buttonStyles({ size: "sm" })}
+              >
+                Check availability
+              </Link>
+            )}
           </div>
-          {action ?? (
-            <Link
-              href={publicHref(
-                `/search?property=${encodeURIComponent(property.slug)}`,
-              )}
-              className={buttonStyles({ size: "sm" })}
-            >
-              Check availability
-            </Link>
-          )}
         </div>
       </div>
     </article>
