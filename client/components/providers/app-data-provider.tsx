@@ -3,6 +3,7 @@
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { apiErrorStatus, userFacingError } from "@/lib/api-error";
+import { authClient } from "@/lib/auth/client";
 import { movietelleApi } from "@/services/api";
 import {
   emptyAppData,
@@ -250,6 +251,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     useState<WorkspaceAccessError | null>(null);
   const hydrationMode = useWorkspaceHydrationMode();
   const activeHostSlug = useActiveOrganizationSlug();
+  const { data: session } = authClient.useSession();
+  const sessionUserId = session?.user?.id ?? null;
   const queryClient = useQueryClient();
   const requestGenRef = useRef(0);
 
@@ -265,7 +268,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       return { data: emptyAppData(), accessError: null };
     }
     if (hydrationMode === "admin-snapshot") {
-      if (!activeHostSlug) {
+      if (!activeHostSlug || !sessionUserId) {
         return { data: emptyAppData(), accessError: null };
       }
       try {
@@ -293,7 +296,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     }
     const catalog = await httpGetPublicCatalog(activeHostSlug);
     return { data: catalog, accessError: null };
-  }, [activeHostSlug, hydrationMode]);
+  }, [activeHostSlug, hydrationMode, sessionUserId]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     const gen = ++requestGenRef.current;

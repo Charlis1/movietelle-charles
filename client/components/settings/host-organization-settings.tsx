@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
+import { formatOrganizationRole } from "@/lib/organization-role";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Mail } from "lucide-react";
@@ -75,6 +76,8 @@ function HostProfileSection() {
   const queryClient = useQueryClient();
   const { refreshSnapshotFromApi } = useAppData();
   const { publicBasePath, hostSlug } = useOrganizationScope();
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
 
   const listingQuery = useQuery({
     queryKey: ["host-listing-summary", hostSlug],
@@ -83,9 +86,9 @@ function HostProfileSection() {
   });
 
   const membershipsQuery = useQuery({
-    queryKey: ["host-memberships"],
+    queryKey: ["host-memberships", userId],
     queryFn: listHostMemberships,
-    enabled: Boolean(hostSlug),
+    enabled: Boolean(hostSlug && userId),
   });
 
   const canEdit =
@@ -318,10 +321,11 @@ function HostTeamSection() {
     enabled: Boolean(hostSlug),
   });
 
+  const currentUserId = session?.user?.id ?? null;
   const membershipsQuery = useQuery({
-    queryKey: ["host-memberships"],
+    queryKey: ["host-memberships", currentUserId],
     queryFn: listHostMemberships,
-    enabled: Boolean(hostSlug),
+    enabled: Boolean(hostSlug && currentUserId),
   });
 
   const myMembership = membershipsQuery.data?.find(
@@ -335,7 +339,7 @@ function HostTeamSection() {
 
   const inviteForm = useForm<InviteFormValues>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { email: "", role: "staff" },
+    defaultValues: { email: "", role: "admin" },
   });
 
   const invalidateTeam = async () => {
@@ -347,7 +351,7 @@ function HostTeamSection() {
   const inviteMutation = useMutation({
     mutationFn: inviteHostOrganizationMember,
     onSuccess: async () => {
-      inviteForm.reset({ email: "", role: "staff" });
+      inviteForm.reset({ email: "", role: "admin" });
       await invalidateTeam();
       toast.success("Invite sent", {
         description:
@@ -388,7 +392,7 @@ function HostTeamSection() {
   });
 
   const roleOptions = useMemo(() => {
-    const options: OrganizationMemberRole[] = ["staff", "admin"];
+    const options: OrganizationMemberRole[] = ["admin"];
     if (canAssignOwner) {
       options.push("owner");
     }
@@ -500,7 +504,7 @@ function HostTeamSection() {
               <Select id="team-invite-role" {...inviteForm.register("role")}>
                 {roleOptions.map((role) => (
                   <option key={role} value={role}>
-                    {role.charAt(0).toUpperCase() + role.slice(1)}
+                    {formatOrganizationRole(role)}
                   </option>
                 ))}
               </Select>
@@ -520,14 +524,14 @@ function HostTeamSection() {
           </form>
         ) : (
           <Alert tone="info">
-            Only owners and admins can invite teammates or change roles.
+            Only hosts and managers can invite teammates or change roles.
           </Alert>
         )}
 
         {members.length === 0 ? (
           <EmptyState
             title="No teammates yet"
-            description="Invite staff or co-owners to share this desk."
+            description="Invite managers or co-hosts to share this desk."
           />
         ) : (
           <ul className="divide-y divide-line rounded-control border border-line bg-surface">
@@ -585,16 +589,16 @@ function HostTeamSection() {
                       >
                         {roleOptions.map((role) => (
                           <option key={role} value={role}>
-                            {role.charAt(0).toUpperCase() + role.slice(1)}
+                            {formatOrganizationRole(role)}
                           </option>
                         ))}
                         {member.role === "owner" && !canAssignOwner ? (
-                          <option value="owner">Owner</option>
+                          <option value="owner">Host</option>
                         ) : null}
                       </Select>
                     ) : (
                       <Badge variant="flat" tone={roleBadgeTone(member.role)}>
-                        {member.role}
+                        {formatOrganizationRole(member.role)}
                       </Badge>
                     )}
                     {canManageMemberRow ? (
@@ -640,7 +644,8 @@ function HostTeamSection() {
                       {invite.email}
                     </p>
                     <p className="text-xs text-muted">
-                      {invite.role} · waiting for sign-in
+                      {formatOrganizationRole(invite.role)} · waiting for
+                      sign-in
                     </p>
                   </div>
                   {canManageTargetRole(invite.role) ? (

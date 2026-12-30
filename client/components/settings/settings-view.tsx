@@ -228,9 +228,9 @@ function PortfolioPoliciesForm({
           <div className="px-6 pt-6 sm:px-8">
             <div className="max-w-2xl">
               <Alert tone="info">
-                Only workspace owners can modify portfolio policies, deposit
-                rules, taxes, and notification preferences. You are viewing
-                these settings in read-only mode.
+                Only hosts can modify portfolio policies, deposit rules, taxes,
+                and notification preferences. You are viewing these settings in
+                read-only mode.
               </Alert>
             </div>
           </div>
@@ -582,6 +582,11 @@ function PortfolioPoliciesForm({
 
 export function SettingsView() {
   const { data, ready, updateSettings } = useAppData();
+  const { isStaffOnly } = useActiveOrganizationRole();
+  const visibleNavGroups = isStaffOnly
+    ? settingsNavGroups.slice(0, 1)
+    : settingsNavGroups;
+  const visibleNavItems = visibleNavGroups.flatMap((group) => group.items);
   const [activeSection, setActiveSection] = useState<string>("staff-profile");
   const sectionsRef = useRef<HTMLDivElement>(null);
 
@@ -654,7 +659,7 @@ export function SettingsView() {
             aria-label="Settings section links"
             className="flex items-center gap-5 overflow-x-auto overflow-y-hidden px-6 sm:px-7 lg:hidden scrollbar-thin"
           >
-            {allNavItems.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = activeSection === item.id;
               return (
                 <a
@@ -680,7 +685,7 @@ export function SettingsView() {
             aria-label="Settings section directory"
             className="hidden flex-col gap-7 px-5 py-6 lg:sticky lg:top-[var(--m-header-height)] lg:flex"
           >
-            {settingsNavGroups.map((group) => (
+            {visibleNavGroups.map((group) => (
               <div key={group.label} className="flex flex-col gap-2">
                 <span className="font-brand text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
                   {group.label}
@@ -717,11 +722,13 @@ export function SettingsView() {
         >
           <div className="divide-y divide-line">
             <StaffProfileSettings />
-            <HostOrganizationSettings />
-            <PortfolioPoliciesForm
-              settings={data.settings}
-              updateSettings={updateSettings}
-            />
+            {!isStaffOnly ? <HostOrganizationSettings /> : null}
+            {!isStaffOnly ? (
+              <PortfolioPoliciesForm
+                settings={data.settings}
+                updateSettings={updateSettings}
+              />
+            ) : null}
           </div>
         </div>
       </div>

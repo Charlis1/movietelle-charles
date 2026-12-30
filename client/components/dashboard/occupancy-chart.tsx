@@ -3,6 +3,7 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
 import { formatCompactCurrency } from "@/lib/format";
@@ -23,8 +24,10 @@ type Metric = "occupancy" | "revenue";
 export function OccupancyChart() {
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
+  const { isStaffOnly } = useActiveOrganizationRole();
   const today = useToday();
-  const [metric, setMetric] = useState<Metric>("occupancy");
+  const [selectedMetric, setSelectedMetric] = useState<Metric>("occupancy");
+  const metric: Metric = isStaffOnly ? "occupancy" : selectedMetric;
 
   const scoped =
     selectedPropertyId === "all"
@@ -67,18 +70,19 @@ export function OccupancyChart() {
             {rangeLabel ? ` · ${rangeLabel}` : ""}
           </p>
         </div>
-        <div
-          role="tablist"
-          aria-label="Trend metric"
-          className="flex shrink-0 rounded-control border border-line bg-canvas p-0.5"
-        >
-          {(["occupancy", "revenue"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={metric === item}
-              onClick={() => setMetric(item)}
+        {!isStaffOnly ? (
+          <div
+            role="tablist"
+            aria-label="Trend metric"
+            className="flex shrink-0 rounded-control border border-line bg-canvas p-0.5"
+          >
+            {(["occupancy", "revenue"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={metric === item}
+                onClick={() => setSelectedMetric(item)}
               className={cn(
                 "rounded-control px-2.5 py-1 text-xs capitalize transition-colors",
                 metric === item
@@ -90,6 +94,7 @@ export function OccupancyChart() {
             </button>
           ))}
         </div>
+        ) : null}
       </div>
 
       <div className="bg-surface px-4 py-5 sm:px-6">

@@ -2,7 +2,9 @@
 
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { DropdownMenu } from "@/components/ui/dropdown";
+import { authClient } from "@/lib/auth/client";
 import { hostDeskHref } from "@/lib/host-desk-path";
+import { formatOrganizationRole } from "@/lib/organization-role";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -32,9 +34,12 @@ export function HostWorkspaceSwitcher() {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const { hostSlug } = useOrganizationScope();
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
   const query = useQuery({
-    queryKey: ["host-memberships"],
+    queryKey: ["host-memberships", userId],
     queryFn: listHostMemberships,
+    enabled: Boolean(userId),
   });
 
   const memberships = query.data ?? [];
@@ -64,7 +69,7 @@ export function HostWorkspaceSwitcher() {
               {current?.name ?? "Switch workspace"}
             </span>
             <span className="block truncate text-[11px] font-normal text-muted">
-              {current ? "Host workspace" : "Platform desk"}
+              {current ? formatOrganizationRole(current.role) : "Platform desk"}
             </span>
           </span>
         </span>
@@ -82,13 +87,17 @@ export function HostWorkspaceSwitcher() {
           active: membership.slug === current?.slug,
           onSelect: () => router.push(hostDeskHref(membership.slug, deskPath)),
         })),
-        {
-          label: "List another host",
-          icon: <Plus className="size-3.5" aria-hidden />,
-          dividerBefore: true,
-          tone: "primary",
-          onSelect: () => router.push("/become-a-host?new=1"),
-        },
+        ...(current?.role !== "staff"
+          ? [
+              {
+                label: "List another host",
+                icon: <Plus className="size-3.5" aria-hidden />,
+                dividerBefore: true,
+                tone: "primary" as const,
+                onSelect: () => router.push("/become-a-host?new=1"),
+              },
+            ]
+          : []),
       ]}
     />
   );

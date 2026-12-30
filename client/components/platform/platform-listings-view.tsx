@@ -14,6 +14,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Skeleton, WorkspaceTableSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
+import { authClient } from "@/lib/auth/client";
 import { usePagination } from "@/hooks/use-pagination";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
@@ -60,9 +61,13 @@ export function PlatformListingsView() {
     listingStatus: ListingTab;
   } | null>(null);
 
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
+
   const sessionQuery = useQuery({
-    queryKey: ["platform-session"],
+    queryKey: ["platform-session", userId],
     queryFn: fetchPlatformSession,
+    enabled: Boolean(userId),
   });
   const hostListingsQuery = useQuery({
     queryKey: ["platform-listings", "hosts", tab],

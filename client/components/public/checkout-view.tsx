@@ -12,6 +12,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { RadioCard } from "@/components/ui/radio";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
@@ -48,7 +49,7 @@ import {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 const checkoutSchema = z.object({
@@ -132,7 +133,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     defaultValues: {
       fullName: "",
       email: "",
-      phone: "+63 ",
+      phone: "",
       address: "",
       city: "",
       country: "Philippines",
@@ -524,13 +525,18 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                       required
                       error={form.formState.errors.phone?.message}
                     >
-                      <Input
-                        id="checkout-phone"
-                        type="tel"
-                        autoComplete="tel"
-                        placeholder="+63 917 000 0000"
-                        invalid={Boolean(form.formState.errors.phone)}
-                        {...form.register("phone")}
+                      <Controller
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <PhoneInput
+                            id="checkout-phone"
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            invalid={Boolean(form.formState.errors.phone)}
+                          />
+                        )}
                       />
                     </Field>
                     <Field

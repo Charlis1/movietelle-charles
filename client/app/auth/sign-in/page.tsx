@@ -41,6 +41,7 @@ function StaffSignInForm() {
   useEffect(() => {
     if (session?.user && !pending) {
       router.replace(safeRedirectPath(searchParams.get("redirectTo")));
+      router.refresh();
     }
   }, [session?.user, pending, router, searchParams]);
   const emailKey = normalizedEmail(email);
@@ -178,6 +179,7 @@ function StaffSignInForm() {
         attemptsRemaining: 3,
       });
       router.replace(safeRedirectPath(searchParams.get("redirectTo")));
+      router.refresh();
     } catch (caught) {
       const status = (caught as { status?: number }).status;
       if (status === 401 || status === 429) {

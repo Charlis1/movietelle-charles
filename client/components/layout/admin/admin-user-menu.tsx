@@ -7,8 +7,8 @@ import { authClient } from "@/lib/auth/client";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { useMounted } from "@/lib/use-mounted";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, LogOut, Settings2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { ArrowLeftRight, ArrowUpRight, LogOut, Settings2 } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   clearAdminSessionCache,
   fetchStaffProfile,
@@ -16,6 +16,7 @@ import {
 
 export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { hostSlug } = useOrganizationScope();
   const { data } = useAppData();
@@ -93,14 +94,33 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
           onSelect: () => router.push("/check-in"),
         },
         {
+          label: "Switch account",
+          icon: <ArrowLeftRight className="size-3.5" aria-hidden />,
+          dividerBefore: true,
+          onSelect: async () => {
+            clearAdminSessionCache();
+            await authClient.signOut();
+            clearAdminSessionCache();
+            queryClient.clear();
+            const target =
+              pathname && pathname !== "/auth/sign-in"
+                ? `/auth/sign-in?redirectTo=${encodeURIComponent(pathname)}`
+                : "/auth/sign-in";
+            router.replace(target);
+            router.refresh();
+          },
+        },
+        {
           label: "Sign out",
           icon: <LogOut className="size-3.5" aria-hidden />,
           tone: "danger",
           onSelect: async () => {
             clearAdminSessionCache();
             await authClient.signOut();
+            clearAdminSessionCache();
             queryClient.clear();
             router.replace("/auth/sign-in");
+            router.refresh();
           },
         },
       ]}

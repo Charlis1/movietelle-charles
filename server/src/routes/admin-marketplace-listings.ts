@@ -13,6 +13,7 @@ import {
   updatePropertyListingStatus,
 } from "../tenancy/marketplace-listings.js";
 import { isPlatformAdminUser } from "../tenancy/platform-admin.js";
+import { getPlatformOverview } from "../tenancy/platform-overview.js";
 
 export const adminMarketplaceListingsRouter = Router();
 
@@ -29,6 +30,14 @@ adminMarketplaceListingsRouter.get(
 );
 
 adminMarketplaceListingsRouter.use(requirePlatformAdmin());
+
+adminMarketplaceListingsRouter.get(
+  "/overview",
+  asyncRoute(async (_req, res) => {
+    const overview = await getPlatformOverview();
+    return res.json(overview);
+  }),
+);
 
 adminMarketplaceListingsRouter.get(
   "/listings",

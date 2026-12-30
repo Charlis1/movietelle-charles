@@ -2,6 +2,7 @@
 
 import { buttonStyles } from "@/components/ui/button";
 import { hostDeskHref } from "@/lib/host-desk-path";
+import { formatOrganizationRole } from "@/lib/organization-role";
 import Link from "next/link";
 import { type HostMembership } from "@/controllers/memberships-controller";
 
@@ -44,8 +45,9 @@ export function HostWorkspacePicker({
                 })}
               >
                 <span className="min-w-0 truncate">{membership.name}</span>
-                <span className="shrink-0 font-mono text-xs text-muted">
-                  @{membership.slug}
+                <span className="shrink-0 text-xs text-muted">
+                  {formatOrganizationRole(membership.role)} ·{" "}
+                  <span className="font-mono">@{membership.slug}</span>
                 </span>
               </Link>
             </li>

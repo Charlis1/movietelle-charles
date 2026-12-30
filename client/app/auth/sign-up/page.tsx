@@ -95,6 +95,7 @@ function StaffSignUpForm() {
       router.replace(
         safeRedirectPath(searchParams.get("redirectTo"), "/become-a-host"),
       );
+      router.refresh();
     } catch (caught) {
       setError(userFacingError(caught, "Unable to create this account."));
     } finally {

@@ -4,6 +4,7 @@ import { HostWorkspacePicker } from "@/components/admin/host-workspace-picker";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { listHostMemberships } from "@/controllers/memberships-controller";
 import { fetchPlatformSession } from "@/controllers/platform-controller";
+import { authClient } from "@/lib/auth/client";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,9 +18,13 @@ function HostDeskRedirectInner({ deskPath }: { deskPath: string }) {
     ? `${deskPath}?${queryString}`
     : deskPath;
 
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
+
   const query = useQuery({
-    queryKey: ["host-memberships"],
+    queryKey: ["host-memberships", userId],
     queryFn: listHostMemberships,
+    enabled: Boolean(userId),
   });
 
   const memberships = query.data;
@@ -27,20 +32,25 @@ function HostDeskRedirectInner({ deskPath }: { deskPath: string }) {
     query.isSuccess && (!memberships || memberships.length === 0);
 
   const platformQuery = useQuery({
-    queryKey: ["platform-session"],
+    queryKey: ["platform-session", userId],
     queryFn: fetchPlatformSession,
-    enabled: noMemberships,
+    enabled: Boolean(userId),
   });
 
   useEffect(() => {
+    if (platformQuery.data?.platformAdmin && deskPath === "/dashboard") {
+      router.replace("/platform");
+      return;
+    }
     if (memberships && memberships.length === 1) {
       router.replace(hostDeskHref(memberships[0].slug, deskPathWithQuery));
       return;
     }
     if (noMemberships && platformQuery.data?.platformAdmin) {
-      router.replace("/platform/listings");
+      router.replace("/platform");
     }
   }, [
+    deskPath,
     memberships,
     noMemberships,
     platformQuery.data?.platformAdmin,
@@ -48,7 +58,7 @@ function HostDeskRedirectInner({ deskPath }: { deskPath: string }) {
     router,
   ]);
 
-  if (query.isPending || (noMemberships && platformQuery.isPending)) {
+  if (query.isPending || platformQuery.isPending) {
     return <PageSkeleton />;
   }
 

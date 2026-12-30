@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import type { PaymentMethod } from "@/controllers/domain-types";
 import { calculateStayPricing } from "@/controllers/stay-pricing";
@@ -19,7 +20,7 @@ import {
 } from "@/lib/phone";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 const PAYMENT_METHODS: PaymentMethod[] = [
@@ -140,7 +141,7 @@ export function ReservationCreateDialog({
       children: 0,
       fullName: "",
       email: "",
-      phone: "+63 ",
+      phone: "",
       address: "",
       city: "",
       country: "Philippines",
@@ -448,12 +449,18 @@ export function ReservationCreateDialog({
               required
               error={errors.phone?.message}
             >
-              <Input
-                id="mb-phone"
-                type="tel"
-                placeholder="+63 917 000 0000"
-                invalid={Boolean(errors.phone)}
-                {...register("phone")}
+              <Controller
+                control={control}
+                name="phone"
+                render={({ field }) => (
+                  <PhoneInput
+                    id="mb-phone"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    invalid={Boolean(errors.phone)}
+                  />
+                )}
               />
             </Field>
             <Field

@@ -42,6 +42,20 @@ app.use(
   }),
 );
 app.use(express.json());
+
+// Prevent browsers or proxies from caching authenticated or tenant-scoped
+// responses across accounts or organizations.
+const noStoreAuthenticated: express.RequestHandler = (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.vary("Authorization");
+  res.vary("X-Organization-Slug");
+  next();
+};
+app.use(
+  ["/api/admin", "/api/snapshot", "/api/staff", "/api/neon"],
+  noStoreAuthenticated,
+);
+
 app.use("/api/internal/auth-rate-limit", internalAuthRateLimitRouter);
 app.use("/api/guest", guestRateLimit(), guestGuessRateLimit());
 app.use("/api/guest", guestCheckInRouter);

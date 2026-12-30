@@ -14,6 +14,47 @@ export type MarketplaceListingReview = {
   submittedAt: string | null;
 };
 
+export type PlatformHostDirectoryItem = {
+  organizationId: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  listingStatus: "pending" | "approved" | "rejected";
+  propertyCount: number;
+  livePropertyCount: number;
+  pendingPropertyCount: number;
+  roomCount: number;
+  reservationCount: number;
+  collectedRevenue: number;
+  createdAt: string;
+};
+
+export type PlatformOverviewMetrics = {
+  totalHosts: number;
+  approvedHosts: number;
+  pendingHosts: number;
+  liveProperties: number;
+  pendingProperties: number;
+  totalRooms: number;
+  totalReservations: number;
+  totalRevenue: number;
+};
+
+export type PlatformOverview = {
+  metrics: PlatformOverviewMetrics;
+  hosts: PlatformHostDirectoryItem[];
+};
+
+export async function httpGetPlatformOverview(): Promise<PlatformOverview> {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/marketplace/overview`,
+  );
+  if (!response.ok) {
+    await throwApiError(response, "Unable to load platform overview.");
+  }
+  return (await response.json()) as PlatformOverview;
+}
+
 export async function httpGetPlatformSession(): Promise<{
   platformAdmin: boolean;
 }> {

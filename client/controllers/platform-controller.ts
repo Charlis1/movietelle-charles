@@ -1,4 +1,5 @@
 import {
+  httpGetPlatformOverview,
   httpGetPlatformSession,
   httpListMarketplaceListingReviews,
   httpListMarketplacePropertyListingReviews,
@@ -6,9 +7,22 @@ import {
   httpReviewMarketplacePropertyListing,
   type MarketplaceListingReview,
   type MarketplacePropertyListingReview,
+  type PlatformHostDirectoryItem,
+  type PlatformOverview,
+  type PlatformOverviewMetrics,
 } from "@/services/repositories/platform-marketplace-api";
 
-export type { MarketplaceListingReview, MarketplacePropertyListingReview };
+export type {
+  MarketplaceListingReview,
+  MarketplacePropertyListingReview,
+  PlatformHostDirectoryItem,
+  PlatformOverview,
+  PlatformOverviewMetrics,
+};
+
+export function fetchPlatformOverview(): Promise<PlatformOverview> {
+  return httpGetPlatformOverview();
+}
 
 export function fetchPlatformSession() {
   return httpGetPlatformSession();

@@ -3,6 +3,7 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
+import { authClient } from "@/lib/auth/client";
 import {
   httpSealAdminQueuesLiveQuery,
   type AdminQueueLiveRow,
@@ -36,6 +37,8 @@ export function AdminLiveSync() {
   const { refreshSnapshotFromApi } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const activeHostSlug = useActiveOrganizationSlug();
+  const { data: session } = authClient.useSession();
+  const sessionUserId = session?.user?.id ?? null;
   const refreshRef = useRef(refreshSnapshotFromApi);
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function AdminLiveSync() {
   }, [refreshSnapshotFromApi]);
 
   useEffect(() => {
-    if (!REALTIME_URL || !activeHostSlug) {
+    if (!REALTIME_URL || !activeHostSlug || !sessionUserId) {
       return;
     }
 
@@ -164,7 +167,7 @@ export function AdminLiveSync() {
       stopListener?.();
       subscription?.unsubscribe();
     };
-  }, [activeHostSlug, selectedPropertyId]);
+  }, [activeHostSlug, selectedPropertyId, sessionUserId]);
 
   return null;
 }

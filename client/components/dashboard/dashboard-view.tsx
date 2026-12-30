@@ -10,6 +10,7 @@ import { StaffOperations } from "@/components/dashboard/staff-operations";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useToday } from "@/hooks/use-today";
 import { formatDate, formatMonthYear, manilaDateOf } from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
@@ -72,6 +73,7 @@ export function DashboardView() {
   const { data, ready } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const todayValue = useToday();
+  const { isStaffOnly } = useActiveOrganizationRole();
   const today = todayValue || "2000-01-01";
   const dateReady = todayValue.length > 0;
 
@@ -227,8 +229,20 @@ export function DashboardView() {
             </div>
           </section>
 
-          <dl className="grid grid-cols-1 border-b border-line bg-surface sm:grid-cols-[0.82fr_1.18fr]">
-            <div className="min-w-0 border-b border-line px-6 py-5 sm:border-r sm:border-b-0 sm:px-7">
+          <dl
+            className={
+              isStaffOnly
+                ? "grid grid-cols-1 border-b border-line bg-surface"
+                : "grid grid-cols-1 border-b border-line bg-surface sm:grid-cols-[0.82fr_1.18fr]"
+            }
+          >
+            <div
+              className={
+                isStaffOnly
+                  ? "min-w-0 px-6 py-5 sm:px-7"
+                  : "min-w-0 border-b border-line px-6 py-5 sm:border-r sm:border-b-0 sm:px-7"
+              }
+            >
               <dt className="text-xs text-muted">Occupancy</dt>
               <dd className="mt-1.5 font-heading text-3xl font-normal tabular-nums text-ink sm:text-[34px]">
                 {formatPercent(occupancy)}
@@ -239,13 +253,15 @@ export function DashboardView() {
               </p>
             </div>
 
-            <div className="min-w-0 px-6 py-5 sm:px-7">
-              <dt className="text-xs text-muted">Month revenue</dt>
-              <dd className="mt-1.5 break-words font-heading text-2xl font-normal tabular-nums text-ink sm:text-[34px]">
-                {formatCurrency(revenue)}
-              </dd>
-              <p className="mt-1 truncate text-xs text-muted">{scopeLabel}</p>
-            </div>
+            {!isStaffOnly ? (
+              <div className="min-w-0 px-6 py-5 sm:px-7">
+                <dt className="text-xs text-muted">Month revenue</dt>
+                <dd className="mt-1.5 break-words font-heading text-2xl font-normal tabular-nums text-ink sm:text-[34px]">
+                  {formatCurrency(revenue)}
+                </dd>
+                <p className="mt-1 truncate text-xs text-muted">{scopeLabel}</p>
+              </div>
+            ) : null}
           </dl>
 
           <div className="border-b border-line">

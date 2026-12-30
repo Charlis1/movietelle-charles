@@ -41,10 +41,11 @@ export function BecomeAHostView() {
   const [pending, setPending] = useState(false);
   const slugValue = slugTouched ? slug : suggestOrganizationSlug(name);
 
+  const userId = session?.user?.id ?? null;
   const membershipsQuery = useQuery({
-    queryKey: ["host-memberships"],
+    queryKey: ["host-memberships", userId],
     queryFn: listHostMemberships,
-    enabled: Boolean(session?.user),
+    enabled: Boolean(userId),
   });
 
   useEffect(() => {

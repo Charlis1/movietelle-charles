@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
@@ -81,7 +82,7 @@ const defaultValues: PropertyCreateValues = {
   description: "",
   amenities: ["Wi-Fi", "Air conditioning", "Self check-in"],
   managerName: "",
-  managerPhone: "+63 ",
+  managerPhone: "",
   checkInTime: "15:00",
   checkOutTime: "11:00",
   houseRules: "No smoking indoors\nQuiet hours after 22:00",
@@ -571,16 +572,20 @@ export function PropertyCreateDialog({
                   label="Manager phone"
                   htmlFor="create-property-phone"
                   required
-                  hint="Format: +63 9XX XXX XXXX"
                   error={errors.managerPhone?.message}
                 >
-                  <Input
-                    id="create-property-phone"
-                    type="tel"
-                    inputMode="tel"
-                    placeholder="+63 917 555 0101"
-                    invalid={Boolean(errors.managerPhone)}
-                    {...register("managerPhone")}
+                  <Controller
+                    control={control}
+                    name="managerPhone"
+                    render={({ field }) => (
+                      <PhoneInput
+                        id="create-property-phone"
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        invalid={Boolean(errors.managerPhone)}
+                      />
+                    )}
                   />
                 </Field>
                 <Field

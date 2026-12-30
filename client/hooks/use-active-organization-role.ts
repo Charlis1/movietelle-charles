@@ -2,6 +2,7 @@
 
 import { listHostMemberships } from "@/controllers/memberships-controller";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
+import { authClient } from "@/lib/auth/client";
 import { useQuery } from "@tanstack/react-query";
 
 export type ActiveWorkspaceRole = "owner" | "admin" | "staff";
@@ -14,10 +15,12 @@ export function useActiveOrganizationRole(): {
   isStaffOnly: boolean;
 } {
   const activeSlug = useActiveOrganizationSlug();
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
   const membershipsQuery = useQuery({
-    queryKey: ["host-memberships"],
+    queryKey: ["host-memberships", userId],
     queryFn: listHostMemberships,
-    enabled: Boolean(activeSlug),
+    enabled: Boolean(activeSlug && userId),
     staleTime: 60_000,
     retry: false,
   });

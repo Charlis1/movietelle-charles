@@ -2,11 +2,12 @@
 
 import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { useQuery } from "@tanstack/react-query";
-import { Shield } from "lucide-react";
+import { LayoutDashboard, Shield } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { fetchPlatformSession } from "@/controllers/platform-controller";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
+import { authClient } from "@/lib/auth/client";
 import {
   hostDeskBaseFromSlug,
   isPlatformOnlyDeskPathname,
@@ -29,19 +30,28 @@ export function AdminNavigation({
   const pathname = usePathname();
   const { hostSlug } = useOrganizationScope();
   const { isStaffOnly } = useActiveOrganizationRole();
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
   const deskBase = hostDeskBaseFromSlug(hostSlug);
   const platformSession = useQuery({
-    queryKey: ["platform-session"],
+    queryKey: ["platform-session", userId],
     queryFn: fetchPlatformSession,
+    enabled: Boolean(userId),
   });
   const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
   const navSections = useMemo(() => {
+    const overviewHref = "/platform";
     const listingsHref = deskBase
       ? `${deskBase}/platform/listings`
       : "/platform/listings";
     const platformSection = {
       label: "Platform",
       items: [
+        {
+          href: overviewHref,
+          label: "Platform overview",
+          icon: LayoutDashboard,
+        },
         {
           href: listingsHref,
           label: "Listing reviews",
@@ -58,7 +68,9 @@ export function AdminNavigation({
           .map((section) => ({
             ...section,
             items: section.items.filter(
-              (item) => !item.href.endsWith("/payments"),
+              (item) =>
+                !item.href.endsWith("/payments") &&
+                !item.href.endsWith("/admin/properties"),
             ),
           }))
           .filter((section) => section.items.length > 0)

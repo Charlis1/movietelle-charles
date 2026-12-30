@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
 import { Input, Textarea } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import type { Property } from "@/controllers/domain-types";
 import { userFacingError } from "@/lib/api-error";
@@ -82,7 +83,7 @@ function valuesFromProperty(property: Property): PropertyFormValues {
     accessLabel: firstStep?.label ?? "Check-in & door access",
     accessDetails: firstStep?.details ?? "",
     managerName: property.managerName,
-    managerPhone: property.managerPhone || "+63 ",
+    managerPhone: property.managerPhone || "",
     checkInTime: property.checkInTime,
     checkOutTime: property.checkOutTime,
     houseRules: property.houseRules.join("\n"),
@@ -364,16 +365,20 @@ export function PropertyEditDialog({
                 label="Manager phone"
                 htmlFor="property-phone"
                 required
-                hint="Format: +63 9XX XXX XXXX"
                 error={errors.managerPhone?.message}
               >
-                <Input
-                  id="property-phone"
-                  type="tel"
-                  inputMode="tel"
-                  placeholder="+63 917 555 0101"
-                  invalid={Boolean(errors.managerPhone)}
-                  {...register("managerPhone")}
+                <Controller
+                  control={control}
+                  name="managerPhone"
+                  render={({ field }) => (
+                    <PhoneInput
+                      id="property-phone"
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={Boolean(errors.managerPhone)}
+                    />
+                  )}
                 />
               </Field>
               <Field
