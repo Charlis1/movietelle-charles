@@ -35,19 +35,24 @@ const PROPERTY_AMENITY_OPTIONS = [
 
 type SectionId = "identity" | "operations" | "access";
 
+const DEFAULT_PROPERTY_ACCENT = "#5c1a26";
+const PH_PHONE_REGEX = /^\+63\s?\d{3}\s?\d{3}\s?\d{4}$/;
+
 const propertyCreateSchema = z.object({
   name: z.string().trim().min(2, "Enter a property name."),
   city: z.string().trim().min(2, "Enter a city."),
   province: z.string().trim().optional().default(""),
   address: z.string().trim().min(4, "Enter the street address."),
   description: z.string().trim().optional().default(""),
-  accent: z
-    .string()
-    .trim()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "Use a hex color like #5c1a26."),
   amenities: z.array(z.string()).default([]),
   managerName: z.string().trim().min(2, "Enter the manager's name."),
-  managerPhone: z.string().trim().min(7, "Enter a reachable phone number."),
+  managerPhone: z
+    .string()
+    .trim()
+    .regex(
+      PH_PHONE_REGEX,
+      "Use a valid +63 number with 10 digits (e.g. +63 917 555 0101).",
+    ),
   checkInTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
   checkOutTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
   houseRules: z.string().trim().optional().default(""),
@@ -70,10 +75,9 @@ const defaultValues: PropertyCreateValues = {
   province: "",
   address: "",
   description: "",
-  accent: "#5c1a26",
   amenities: ["Wi-Fi", "Air conditioning", "Self check-in"],
   managerName: "",
-  managerPhone: "",
+  managerPhone: "+63 ",
   checkInTime: "15:00",
   checkOutTime: "11:00",
   houseRules: "No smoking indoors\nQuiet hours after 22:00",
@@ -159,7 +163,6 @@ export function PropertyCreateDialog({
     rawName,
     rawCity,
     rawAddress,
-    rawAccent,
     rawManagerName,
     rawManagerPhone,
     rawReqReg,
@@ -172,7 +175,6 @@ export function PropertyCreateDialog({
       "name",
       "city",
       "address",
-      "accent",
       "managerName",
       "managerPhone",
       "requireRegistrationSubmitted",
@@ -185,7 +187,6 @@ export function PropertyCreateDialog({
   const watchedName = rawName ?? "";
   const watchedCity = rawCity ?? "";
   const watchedAddress = rawAddress ?? "";
-  const watchedAccent = rawAccent ?? "#5c1a26";
   const watchedManagerName = rawManagerName ?? "";
   const watchedManagerPhone = rawManagerPhone ?? "";
   const watchedReqReg = rawReqReg ?? true;
@@ -197,17 +198,16 @@ export function PropertyCreateDialog({
     watchedName.trim().length >= 2 &&
     watchedCity.trim().length >= 2 &&
     watchedAddress.trim().length >= 4;
+  const phoneValid = PH_PHONE_REGEX.test(watchedManagerPhone.trim());
   const operationsMissingCount =
-    (watchedManagerName.trim().length < 2 ? 1 : 0) +
-    (watchedManagerPhone.trim().length < 7 ? 1 : 0);
+    (watchedManagerName.trim().length < 2 ? 1 : 0) + (phoneValid ? 0 : 1);
   const operationsStatusLabel =
-    watchedManagerName.trim().length < 2 &&
-    watchedManagerPhone.trim().length < 7
+    watchedManagerName.trim().length < 2 && !phoneValid
       ? "Manager & phone required"
       : watchedManagerName.trim().length < 2
         ? "Manager name required"
-        : watchedManagerPhone.trim().length < 7
-          ? "Phone required"
+        : !phoneValid
+          ? "Valid +63 phone required"
           : null;
 
   const scrollToSection = (sectionId: SectionId) => {
@@ -243,7 +243,7 @@ export function PropertyCreateDialog({
         province: values.province.trim(),
         address: values.address.trim(),
         description: values.description.trim(),
-        accent: values.accent,
+        accent: DEFAULT_PROPERTY_ACCENT,
         photos: [],
         amenities: values.amenities,
         houseRules: values.houseRules
@@ -510,39 +510,20 @@ export function PropertyCreateDialog({
                 />
               </Field>
 
-              <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
-                <Field
-                  label="Brand color"
-                  htmlFor="create-property-accent"
-                  error={errors.accent?.message}
-                >
-                  <div className="flex items-center gap-2 rounded-control border border-line bg-surface px-2.5 py-1.5">
-                    <input
-                      id="create-property-accent"
-                      type="color"
-                      className="size-6 shrink-0 cursor-pointer border-0 bg-transparent p-0"
-                      {...register("accent")}
-                    />
-                    <span className="font-mono text-xs text-muted uppercase">
-                      {watchedAccent}
-                    </span>
-                  </div>
-                </Field>
-                <Field
-                  label="Description"
-                  htmlFor="create-property-description"
-                  hint="Optional"
-                  error={errors.description?.message}
-                >
-                  <Textarea
-                    id="create-property-description"
-                    className="min-h-20"
-                    placeholder="Boutique heritage suites inside historic Intramuros."
-                    invalid={Boolean(errors.description)}
-                    {...register("description")}
-                  />
-                </Field>
-              </div>
+              <Field
+                label="Description"
+                htmlFor="create-property-description"
+                hint="Optional"
+                error={errors.description?.message}
+              >
+                <Textarea
+                  id="create-property-description"
+                  className="min-h-20"
+                  placeholder="Boutique heritage suites inside historic Intramuros."
+                  invalid={Boolean(errors.description)}
+                  {...register("description")}
+                />
+              </Field>
             </section>
 
             <section
@@ -586,11 +567,13 @@ export function PropertyCreateDialog({
                   label="Manager phone"
                   htmlFor="create-property-phone"
                   required
+                  hint="Format: +63 9XX XXX XXXX"
                   error={errors.managerPhone?.message}
                 >
                   <Input
                     id="create-property-phone"
                     type="tel"
+                    inputMode="tel"
                     placeholder="+63 917 555 0101"
                     invalid={Boolean(errors.managerPhone)}
                     {...register("managerPhone")}

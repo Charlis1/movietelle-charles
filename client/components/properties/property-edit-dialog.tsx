@@ -32,6 +32,8 @@ const PROPERTY_AMENITY_OPTIONS = [
   "Laundry",
 ] as const;
 
+const PH_PHONE_REGEX = /^\+63\s?\d{3}\s?\d{3}\s?\d{4}$/;
+
 const propertySchema = z.object({
   name: z.string().trim().min(2, "Enter a property name."),
   city: z.string().trim().min(2, "Enter the city."),
@@ -42,7 +44,13 @@ const propertySchema = z.object({
   accessLabel: z.string().trim().optional().default(""),
   accessDetails: z.string().trim().optional().default(""),
   managerName: z.string().trim().min(2, "Enter the manager's name."),
-  managerPhone: z.string().trim().min(7, "Enter a reachable phone number."),
+  managerPhone: z
+    .string()
+    .trim()
+    .regex(
+      PH_PHONE_REGEX,
+      "Use a valid +63 number with 10 digits (e.g. +63 917 555 0101).",
+    ),
   checkInTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
   checkOutTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
   houseRules: z.string().trim().optional().default(""),
@@ -71,7 +79,7 @@ function valuesFromProperty(property: Property): PropertyFormValues {
     accessLabel: firstStep?.label ?? "Check-in & door access",
     accessDetails: firstStep?.details ?? "",
     managerName: property.managerName,
-    managerPhone: property.managerPhone,
+    managerPhone: property.managerPhone || "+63 ",
     checkInTime: property.checkInTime,
     checkOutTime: property.checkOutTime,
     houseRules: property.houseRules.join("\n"),
@@ -353,11 +361,14 @@ export function PropertyEditDialog({
                 label="Manager phone"
                 htmlFor="property-phone"
                 required
+                hint="Format: +63 9XX XXX XXXX"
                 error={errors.managerPhone?.message}
               >
                 <Input
                   id="property-phone"
                   type="tel"
+                  inputMode="tel"
+                  placeholder="+63 917 555 0101"
                   invalid={Boolean(errors.managerPhone)}
                   {...register("managerPhone")}
                 />
