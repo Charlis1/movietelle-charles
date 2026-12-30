@@ -123,7 +123,7 @@ export function PlatformOverviewView() {
           description="Your account is not listed in PLATFORM_ADMIN_USER_IDS."
           action={
             <Link
-              href="/dashboard"
+              href="/admin/dashboard"
               className={buttonStyles({ variant: "primary", size: "sm" })}
             >
               Return to workspace

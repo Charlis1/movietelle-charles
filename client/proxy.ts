@@ -27,7 +27,7 @@ const publicMiddleware = auth.middleware({
 const hostDeskMiddleware = auth.middleware({
   loginUrl: "/auth/sign-in",
   publicRoutes: [
-    ...neonAuthPublicRoutes.filter((route) => route !== "/hosts"),
+    ...neonAuthPublicRoutes,
     "/api/admin/access-token",
   ],
 });

@@ -7,7 +7,7 @@ const BASE = "http://movietelle.local";
  */
 export function safeRedirectPath(
   value: string | null | undefined,
-  fallback = "/dashboard",
+  fallback = "/admin/dashboard",
 ): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) {
     return fallback;

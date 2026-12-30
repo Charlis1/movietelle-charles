@@ -14,10 +14,6 @@ export function requireNeonAuthConfigured(): void {
 
 export const neonAuthPublicRoutes = [
   "/",
-  "/explore",
-  "/explore/search",
-  "/become-a-host",
-  "/hosts",
   "/properties",
   "/book",
   "/booking",
