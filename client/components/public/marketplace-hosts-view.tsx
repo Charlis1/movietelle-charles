@@ -258,7 +258,7 @@ export function MarketplaceHostsView() {
             description="Approved property managers will appear here once they publish their storefronts."
             action={
               <Link
-                href="/become-a-host"
+                href="/auth/sign-up"
                 className={buttonStyles({ variant: "secondary" })}
               >
                 List your properties

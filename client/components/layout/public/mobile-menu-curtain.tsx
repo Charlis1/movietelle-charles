@@ -48,10 +48,10 @@ const MOBILE_NAV_GROUPS = [
     label: "Hosts",
     items: [
       {
-        href: "/become-a-host",
+        href: "/auth/sign-up",
         label: "Become a Host",
         meta: "List your property",
-        matches: ["/become-a-host"],
+        matches: ["/auth/sign-up"],
         exact: false,
         scoped: false,
       },

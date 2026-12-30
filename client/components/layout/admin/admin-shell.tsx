@@ -25,14 +25,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (pathname.startsWith("/admin/platform")) return;
     if (workspaceAccessError) {
-      router.replace("/become-a-host");
+      router.replace("/auth/sign-up");
       return;
     }
     let cancelled = false;
     void listHostMemberships()
       .then((memberships) => {
         if (!cancelled && memberships.length === 0) {
-          router.replace("/become-a-host");
+          router.replace("/auth/sign-up");
         }
       })
       .catch(() => {});
@@ -121,7 +121,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   description={workspaceAccessError.message}
                   action={
                     <Link
-                      href="/become-a-host"
+                      href="/auth/sign-up"
                       className={buttonStyles({
                         variant: "primary",
                         size: "sm",

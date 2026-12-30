@@ -17,6 +17,11 @@ import {
   clearAdminSessionCache,
   saveStaffProfile,
 } from "@/controllers/staff-profile-controller";
+import { createHostOrganization } from "@/controllers/host-organization-controller";
+import {
+  isValidOrganizationSlug,
+  suggestOrganizationSlug,
+} from "@/lib/organization-slug";
 
 function StaffSignUpForm() {
   const router = useRouter();
@@ -29,39 +34,69 @@ function StaffSignUpForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [companyName, setCompanyName] = useState("");
+  const [tagline, setTagline] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-
+  function validateStepOne(): boolean {
     const trimmedFirst = firstName.trim();
     const trimmedLast = lastName.trim();
     const trimmedEmail = email.trim();
 
     if (!trimmedFirst || !trimmedLast) {
       setError("Enter your first and last name.");
-      setPending(false);
-      return;
+      return false;
     }
     if (!isValidEmail(trimmedEmail)) {
       setError("Enter a valid email address.");
-      setPending(false);
-      return;
+      return false;
     }
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
-      setPending(false);
-      return;
+      return false;
     }
     if (password.length < 8) {
       setError("Use a password of at least 8 characters.");
-      setPending(false);
+      return false;
+    }
+    return true;
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+
+    if (step === 1) {
+      if (validateStepOne()) {
+        setStep(2);
+      }
       return;
     }
 
+    if (!validateStepOne()) {
+      setStep(1);
+      return;
+    }
+
+    const trimmedCompany = companyName.trim();
+    const normalizedSlug = suggestOrganizationSlug(trimmedCompany);
+    if (!trimmedCompany) {
+      setError("Company or brand name is required.");
+      return;
+    }
+    if (!isValidOrganizationSlug(normalizedSlug)) {
+      setError(
+        "Company or brand name must include at least 2 letters or numbers.",
+      );
+      return;
+    }
+
+    setPending(true);
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+    const trimmedEmail = email.trim();
     const name = `${trimmedFirst} ${trimmedLast}`;
 
     try {
@@ -92,8 +127,14 @@ function StaffSignUpForm() {
         // later), so a failed profile write must not look like a failed
         // sign-up.
       }
+      await createHostOrganization({
+        slug: normalizedSlug,
+        name: trimmedCompany,
+        tagline: tagline.trim(),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["host-memberships"] });
       router.replace(
-        safeRedirectPath(searchParams.get("redirectTo"), "/become-a-host"),
+        safeRedirectPath(searchParams.get("redirectTo"), "/admin/dashboard"),
       );
       router.refresh();
     } catch (caught) {
@@ -109,15 +150,21 @@ function StaffSignUpForm() {
         <p className="text-[11px] uppercase tracking-wide text-muted">
           Movietelle staff
         </p>
-        <h1 className="text-2xl font-semibold text-ink">Create account</h1>
+        <h1 className="text-2xl font-semibold text-ink">
+          {step === 1 ? "Create account" : "Set up your host workspace"}
+        </h1>
         <p className="text-sm text-muted">
-          Register an admin user for this branch.
+          {step === 1
+            ? "Step 1 of 2 — Your account details."
+            : "Step 2 of 2 — Your company or brand details."}
         </p>
       </div>
 
       <form onSubmit={onSubmit} method="post" className="mt-8 space-y-4">
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <div className="grid gap-4 sm:grid-cols-2">
+        {step === 1 ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" htmlFor="first-name" required>
             <Input
               id="first-name"
@@ -210,9 +257,49 @@ function StaffSignUpForm() {
             </button>
           </div>
         </Field>
-        <Button type="submit" className="w-full" disabled={pending}>
-          {pending ? "Creating account…" : "Create account"}
-        </Button>
+            <Button type="submit" className="w-full" disabled={pending}>
+              Continue
+            </Button>
+          </>
+        ) : (
+          <>
+            <Field label="Company or brand name" htmlFor="host-name" required>
+              <Input
+                id="host-name"
+                value={companyName}
+                onChange={(event) => setCompanyName(event.target.value)}
+                autoComplete="organization"
+                required
+              />
+            </Field>
+            <Field label="Short tagline" htmlFor="host-tagline">
+              <Input
+                id="host-tagline"
+                value={tagline}
+                onChange={(event) => setTagline(event.target.value)}
+                maxLength={240}
+                placeholder="Optional"
+              />
+            </Field>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                disabled={pending}
+                onClick={() => {
+                  setError(null);
+                  setStep(1);
+                }}
+              >
+                Back
+              </Button>
+              <Button type="submit" className="flex-1" disabled={pending}>
+                {pending ? "Creating…" : "Create account"}
+              </Button>
+            </div>
+          </>
+        )}
       </form>
 
       <p className="mt-6 text-center text-sm text-muted">

@@ -204,7 +204,7 @@ export function PublicFooter() {
                   <Link href="/search">Stays</Link>
                 </li>
                 <li>
-                  <Link href="/become-a-host">Become a host</Link>
+                  <Link href="/auth/sign-up">Become a host</Link>
                 </li>
                 <li>
                   <Link href="/auth/sign-in">Host sign in</Link>

@@ -54,9 +54,9 @@ const NAV_PREVIEWS: Record<PreviewKey, NavPreview> = {
     kicker: "Hosts",
     headline: "Manage your properties",
     description: "List your properties and manage bookings from one workspace.",
-    href: "/become-a-host",
+    href: "/auth/sign-up",
     links: [
-      { label: "Become a host", href: "/become-a-host" },
+      { label: "Become a host", href: "/auth/sign-up" },
       { label: "Host sign in", href: "/auth/sign-in" },
     ],
   },
@@ -141,7 +141,7 @@ function PublicHeaderInner({
         href === "/" ||
         href.startsWith("/auth") ||
         href.startsWith("/explore") ||
-        href.startsWith("/become-a-host") ||
+        href.startsWith("/auth/sign-up") ||
         href.startsWith("/check-in") ||
         href.startsWith("/check-out")
       ) {
@@ -315,12 +315,12 @@ function PublicHeaderInner({
                   <ChevronSvg />
                 </Link>
                 <Link
-                  href="/become-a-host"
+                  href="/auth/sign-up"
                   onMouseEnter={() => setHoveredPreview("Host")}
                   onClick={() => setHoveredPreview(null)}
                   className={cn(
                     "nav-item",
-                    matchesRoute(pathname, ["/explore", "/become-a-host"]) &&
+                    matchesRoute(pathname, ["/explore", "/auth/sign-up"]) &&
                       "is-current",
                     hoveredPreview === "Host" && "is-hovered",
                   )}

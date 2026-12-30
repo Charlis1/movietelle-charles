@@ -90,7 +90,7 @@ export function MarketplaceSearchResultsView() {
         backHref="/explore"
         backLabel="Back to marketplace"
         actions={
-          <PublicActionLink href="/become-a-host" label="Become a host" />
+          <PublicActionLink href="/auth/sign-up" label="Become a host" />
         }
       />
 

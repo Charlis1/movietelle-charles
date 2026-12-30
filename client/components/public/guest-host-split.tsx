@@ -56,7 +56,7 @@ export function GuestHostSplit() {
         </Link>
 
         <Link
-          href="/become-a-host"
+          href="/auth/sign-up"
           className="platform-pane platform-pane-hosts"
         >
           <div className="platform-slide-stage">

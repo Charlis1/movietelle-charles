@@ -921,7 +921,7 @@ export function MovietelleHero() {
             Browse independent hosts ↗
           </Link>
           <Link
-            href="/become-a-host"
+            href="/auth/sign-up"
             className="underline-offset-4 transition-colors hover:text-white hover:underline"
           >
             Host on MovieTelle ↗

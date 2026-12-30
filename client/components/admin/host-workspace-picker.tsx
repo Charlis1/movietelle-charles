@@ -56,7 +56,7 @@ export function HostWorkspacePicker({
       ) : null}
       <div className="flex flex-wrap gap-3">
         <Link
-          href="/become-a-host"
+          href="/auth/sign-up"
           className={buttonStyles({ variant: "secondary" })}
         >
           List your properties
