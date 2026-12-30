@@ -14,7 +14,10 @@ const HOUR_OPTIONS = Array.from({ length: 24 }, (_, hour) => ({
   label: formatTimeLabel(`${String(hour).padStart(2, "0")}:00`),
 }));
 
-function durationOptions(minimumHours: number): Array<{
+function durationOptions(
+  minimumHours: number,
+  selectedHours: number,
+): Array<{
   value: string;
   label: string;
 }> {
@@ -25,6 +28,9 @@ function durationOptions(minimumHours: number): Array<{
   hours.add(36);
   hours.add(48);
   hours.add(72);
+  if (selectedHours >= Math.max(1, minimumHours)) {
+    hours.add(selectedHours);
+  }
   return [...hours]
     .toSorted((a, b) => a - b)
     .map((h) => ({
@@ -33,7 +39,7 @@ function durationOptions(minimumHours: number): Array<{
         h === 24
           ? "24 hours · Full day"
           : h > 24
-            ? `${h} hours · ${Math.round(h / 24)} days`
+            ? `${h} hours · ${h % 24 === 0 ? h / 24 : Number((h / 24).toFixed(1))} days`
             : `${h} ${h === 1 ? "hour" : "hours"}`,
     }));
 }
@@ -56,7 +62,8 @@ export function StayTimeFields({
 }) {
   const startHour = checkIn.slice(11, 13) || "14";
   const duration = hoursBetween(checkIn, checkOut) || minimumHours;
-  const durations = durationOptions(minimumHours);
+  const effectiveDuration = Math.max(minimumHours, duration);
+  const durations = durationOptions(minimumHours, effectiveDuration);
 
   return (
     <div className={cn("grid grid-cols-2 gap-2.5", className)}>

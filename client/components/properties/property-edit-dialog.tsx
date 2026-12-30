@@ -338,6 +338,7 @@ export function PropertyEditDialog({
               <Field
                 label="Amenities"
                 hint="Select at least one amenity to publish"
+                error={errors.amenities?.message}
                 className="sm:col-span-2"
               >
                 <Controller

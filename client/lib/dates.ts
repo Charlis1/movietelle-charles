@@ -126,7 +126,7 @@ export function formatWeekday(isoDate: string): string {
 }
 
 export function formatDateTime(value: string): string {
-  if (isLocalDateTime(value) || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+  if (isLocalDateTime(value)) {
     return `${formatDate(value)} · ${formatTimeLabel(value.slice(11, 16))}`;
   }
   return new Intl.DateTimeFormat("en-PH", {
