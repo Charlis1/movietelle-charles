@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
-import { PH_PHONE_REGEX } from "@/lib/phone";
+import { isStrictEmail, isStrictInternationalPhone } from "@/lib/phone";
 import type { AppData } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState } from "react";
@@ -51,16 +51,17 @@ const settingsSchema = z
     supportEmail: z
       .string()
       .trim()
+      .toLowerCase()
       .refine(
-        (value) => value === "" || z.email().safeParse(value).success,
-        "Enter a valid support email.",
+        (value) => value === "" || isStrictEmail(value),
+        "Enter a valid support email (e.g. support@domain.com).",
       ),
     supportPhone: z
       .string()
       .trim()
       .refine(
-        (value) => value === "" || PH_PHONE_REGEX.test(value),
-        "Use a valid +63 number with 10 digits (e.g. +63 917 555 0101).",
+        (value) => value === "" || isStrictInternationalPhone(value),
+        "Use country code + digits (e.g. +63 917 555 0101).",
       ),
     requireIdUpload: z.boolean(),
     autoReleaseAccess: z.boolean(),

@@ -13,6 +13,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import type { Property } from "@/controllers/domain-types";
 import { userFacingError } from "@/lib/api-error";
+import { isStrictInternationalPhone, isStrictPersonName } from "@/lib/phone";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -32,8 +33,6 @@ const PROPERTY_AMENITY_OPTIONS = [
   "Laundry",
 ] as const;
 
-const PH_PHONE_REGEX = /^\+63\s?\d{3}\s?\d{3}\s?\d{4}$/;
-
 const propertySchema = z.object({
   name: z.string().trim().min(2, "Enter a property name."),
   city: z.string().trim().min(2, "Enter the city."),
@@ -43,13 +42,17 @@ const propertySchema = z.object({
   amenities: z.array(z.string()).default([]),
   accessLabel: z.string().trim().optional().default(""),
   accessDetails: z.string().trim().optional().default(""),
-  managerName: z.string().trim().min(2, "Enter the manager's name."),
+  managerName: z
+    .string()
+    .trim()
+    .min(2, "Enter the manager's name.")
+    .refine(isStrictPersonName, "Enter a valid name using letters only."),
   managerPhone: z
     .string()
     .trim()
-    .regex(
-      PH_PHONE_REGEX,
-      "Use a valid +63 number with 10 digits (e.g. +63 917 555 0101).",
+    .refine(
+      isStrictInternationalPhone,
+      "Use country code + digits (e.g. +63 917 555 0101 or +1 415 555 0199).",
     ),
   checkInTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
   checkOutTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),

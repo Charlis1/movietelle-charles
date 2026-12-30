@@ -20,7 +20,11 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { addDays, formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import { isStrictInternationalPhone } from "@/lib/phone";
+import {
+  isStrictEmail,
+  isStrictInternationalPhone,
+  isStrictPersonName,
+} from "@/lib/phone";
 import {
   calculateStayPricing,
   depositIsAvailable,
@@ -52,14 +56,22 @@ const checkoutSchema = z.object({
     .string()
     .trim()
     .min(2, "Enter the lead guest's full name.")
-    .max(80, "Use 80 characters or fewer."),
-  email: z.string().trim().email("Enter a valid email address."),
+    .max(80, "Use 80 characters or fewer.")
+    .refine(isStrictPersonName, "Enter a valid name using letters only."),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .refine(
+      isStrictEmail,
+      "Enter a valid email address (e.g. name@domain.com).",
+    ),
   phone: z
     .string()
     .trim()
     .refine(
       isStrictInternationalPhone,
-      "Enter a valid phone number using digits only (e.g. +63 917 000 0000).",
+      "Use country code + digits (e.g. +63 917 555 0101 or +1 415 555 0199).",
     ),
   address: z.string().trim().min(4, "Enter a street address."),
   city: z.string().trim().min(2, "Enter a city or municipality."),

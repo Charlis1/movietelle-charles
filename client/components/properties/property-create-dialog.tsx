@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
+import { isStrictInternationalPhone, isStrictPersonName } from "@/lib/phone";
 import { slugifyName, uniqueSlug } from "@/lib/slug";
 import type { Property } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -36,7 +37,6 @@ const PROPERTY_AMENITY_OPTIONS = [
 type SectionId = "identity" | "operations" | "access";
 
 const DEFAULT_PROPERTY_ACCENT = "#5c1a26";
-const PH_PHONE_REGEX = /^\+63\s?\d{3}\s?\d{3}\s?\d{4}$/;
 
 const propertyCreateSchema = z.object({
   name: z.string().trim().min(2, "Enter a property name."),
@@ -45,13 +45,17 @@ const propertyCreateSchema = z.object({
   address: z.string().trim().min(4, "Enter the street address."),
   description: z.string().trim().optional().default(""),
   amenities: z.array(z.string()).default([]),
-  managerName: z.string().trim().min(2, "Enter the manager's name."),
+  managerName: z
+    .string()
+    .trim()
+    .min(2, "Enter the manager's name.")
+    .refine(isStrictPersonName, "Enter a valid name using letters only."),
   managerPhone: z
     .string()
     .trim()
-    .regex(
-      PH_PHONE_REGEX,
-      "Use a valid +63 number with 10 digits (e.g. +63 917 555 0101).",
+    .refine(
+      isStrictInternationalPhone,
+      "Use country code + digits (e.g. +63 917 555 0101 or +1 415 555 0199).",
     ),
   checkInTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
   checkOutTime: z.string().regex(/^\d{2}:\d{2}$/, "Use 24-hour HH:MM format."),
@@ -198,7 +202,7 @@ export function PropertyCreateDialog({
     watchedName.trim().length >= 2 &&
     watchedCity.trim().length >= 2 &&
     watchedAddress.trim().length >= 4;
-  const phoneValid = PH_PHONE_REGEX.test(watchedManagerPhone.trim());
+  const phoneValid = isStrictInternationalPhone(watchedManagerPhone);
   const operationsMissingCount =
     (watchedManagerName.trim().length < 2 ? 1 : 0) + (phoneValid ? 0 : 1);
   const operationsStatusLabel =

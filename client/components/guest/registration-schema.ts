@@ -3,7 +3,11 @@ import type {
   Registration,
   Reservation,
 } from "@/controllers/domain-types";
-import { isStrictInternationalPhone } from "@/lib/phone";
+import {
+  isStrictEmail,
+  isStrictInternationalPhone,
+  isStrictPersonName,
+} from "@/lib/phone";
 import { z } from "zod";
 
 export const primaryGuestSchema = z.object({
@@ -11,19 +15,24 @@ export const primaryGuestSchema = z.object({
     .string()
     .trim()
     .min(2, "Enter your full name exactly as it appears on your ID.")
-    .max(120, "Keep your full name under 120 characters."),
+    .max(120, "Keep your full name under 120 characters.")
+    .refine(isStrictPersonName, "Enter a valid name using letters only."),
   email: z
     .string()
     .trim()
-    .email("Enter a valid email address.")
-    .max(160, "Keep your email under 160 characters."),
+    .toLowerCase()
+    .max(160, "Keep your email under 160 characters.")
+    .refine(
+      isStrictEmail,
+      "Enter a valid email address (e.g. name@domain.com).",
+    ),
   phone: z
     .string()
     .trim()
     .max(40, "Keep your phone number under 40 characters.")
     .refine(
       isStrictInternationalPhone,
-      "Enter a valid phone number using digits only (e.g. +63 917 000 1234).",
+      "Use country code + digits (e.g. +63 917 555 0101 or +1 415 555 0199).",
     ),
   address: z
     .string()

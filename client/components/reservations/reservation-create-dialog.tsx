@@ -12,7 +12,11 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { addDays } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
-import { isStrictInternationalPhone } from "@/lib/phone";
+import {
+  isStrictEmail,
+  isStrictInternationalPhone,
+  isStrictPersonName,
+} from "@/lib/phone";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -46,19 +50,24 @@ const manualBookingSchema = z
       .string()
       .trim()
       .min(2, "Enter the guest's full name.")
-      .max(120, "Keep the name under 120 characters."),
+      .max(120, "Keep the name under 120 characters.")
+      .refine(isStrictPersonName, "Enter a valid name using letters only."),
     email: z
       .string()
       .trim()
-      .email("Enter a valid email address.")
-      .max(160, "Keep the email under 160 characters."),
+      .toLowerCase()
+      .max(160, "Keep the email under 160 characters.")
+      .refine(
+        isStrictEmail,
+        "Enter a valid email address (e.g. name@domain.com).",
+      ),
     phone: z
       .string()
       .trim()
       .max(40, "Keep the phone number under 40 characters.")
       .refine(
         isStrictInternationalPhone,
-        "Enter a valid phone number using digits only (e.g. +63 917 000 0000).",
+        "Use country code + digits (e.g. +63 917 555 0101 or +1 415 555 0199).",
       ),
     address: z.string().trim().max(300).optional().default(""),
     city: z.string().trim().max(100).optional().default(""),
