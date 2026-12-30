@@ -22,48 +22,95 @@ import {
   Phone,
   Users,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
-function Gallery({ property }: { property: Property }) {
-  const labels = [...property.photos, property.name].slice(0, 4);
-  if (labels.length === 1) {
-    return (
-      <PropertyBackdrop
-        accent={property.accent}
-        angle={140}
-        className="h-72 rounded-card border border-line sm:h-[360px]"
-      >
+function isSafeImageSrc(value: string | undefined): value is string {
+  if (!value) {
+    return false;
+  }
+  return /^(\/(?!\/)|https?:\/\/)/i.test(value.trim());
+}
+
+function GalleryTile({
+  property,
+  item,
+  index,
+  className,
+}: {
+  property: Property;
+  item: string;
+  index: number;
+  className: string;
+}) {
+  const isImage = isSafeImageSrc(item);
+  return (
+    <PropertyBackdrop
+      accent={property.accent}
+      angle={140 + index * 12}
+      className={className}
+    >
+      {isImage ? (
+        <>
+          <Image
+            src={item.trim()}
+            alt={`${property.name} photo ${index + 1}`}
+            fill
+            sizes={
+              index === 0
+                ? "(max-width: 768px) 100vw, 66vw"
+                : "(max-width: 768px) 100vw, 33vw"
+            }
+            unoptimized
+            className="object-cover"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent"
+            aria-hidden
+          />
+        </>
+      ) : (
         <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2">
-          <span className="text-[11px] font-medium text-white/75">
-            {labels[0]}
-          </span>
+          <span className="text-[11px] font-medium text-white/75">{item}</span>
           <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] tracking-widest text-white/60 uppercase">
             Photo pending
           </span>
         </div>
-      </PropertyBackdrop>
+      )}
+    </PropertyBackdrop>
+  );
+}
+
+function Gallery({ property }: { property: Property }) {
+  const validPhotos = property.photos
+    .map((p) => p.trim())
+    .filter(isSafeImageSrc);
+  if (validPhotos.length === 0) {
+    return null;
+  }
+  const items = validPhotos.slice(0, 4);
+  if (items.length === 1) {
+    return (
+      <GalleryTile
+        property={property}
+        item={items[0]}
+        index={0}
+        className="h-72 rounded-card border border-line sm:h-[360px]"
+      />
     );
   }
   return (
     <div className="grid gap-2 sm:h-[360px] sm:grid-cols-3 sm:grid-rows-2 lg:h-[420px]">
-      {labels.map((label, index) => (
-        <PropertyBackdrop
-          key={`${label}-${index}`}
-          accent={property.accent}
-          angle={140 + index * 12}
+      {items.map((item, index) => (
+        <GalleryTile
+          key={`${item}-${index}`}
+          property={property}
+          item={item}
+          index={index}
           className={`rounded-card border border-line ${
             index === 0 ? "sm:col-span-2 sm:row-span-2" : ""
           } ${index === 0 ? "h-72 sm:h-full" : "h-32 sm:h-full"}`}
-        >
-          <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2">
-            <span className="text-[11px] font-medium text-white/75">
-              {label}
-            </span>
-            <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] tracking-widest text-white/60 uppercase">
-              Photo pending
-            </span>
-          </div>
-        </PropertyBackdrop>
+        />
       ))}
     </div>
   );

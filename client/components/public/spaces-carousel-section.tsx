@@ -8,17 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/format";
 
-const FALLBACK_SPACE_IMAGES = [
-  "/images/movietelle/it-park-cinema-suite.jpg",
-  "/images/movietelle/suite-bedroom.jpg",
-  "/images/movietelle/lapu-lapu-bunk-loft.jpg",
-  "/images/movietelle/studio-room.jpg",
-] as const;
-
 function safeLocalImagePath(candidate: string | undefined): string | null {
   if (!candidate) return null;
   const trimmed = candidate.trim();
-  return trimmed.startsWith("/") ? trimmed : null;
+  return /^(\/(?!\/)|https?:\/\/)/i.test(trimmed) ? trimmed : null;
 }
 
 interface SpaceItem {
@@ -50,9 +43,10 @@ export function SpacesCarouselSection() {
       const rt = data.roomTypes[idx];
       const prop = data.properties.find((p) => p.id === rt.propertyId);
       const image =
-        safeLocalImagePath(rt.photos[0]) ??
-        safeLocalImagePath(prop?.photos[0]) ??
-        FALLBACK_SPACE_IMAGES[items.length % FALLBACK_SPACE_IMAGES.length];
+        safeLocalImagePath(rt.photos[0]) ?? safeLocalImagePath(prop?.photos[0]);
+      if (!image) {
+        continue;
+      }
       const cityShort = prop?.city?.split("·")[0]?.trim() || "Cebu";
       items.push({
         id: rt.id,
