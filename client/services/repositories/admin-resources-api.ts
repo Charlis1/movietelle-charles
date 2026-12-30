@@ -44,6 +44,23 @@ export interface ManualReservationCreated {
   activity: Activity;
 }
 
+export interface RecordPaymentInput {
+  reservationId: string;
+  amount: number;
+  method: PaymentMethod;
+  status: "paid" | "partial" | "pending" | "overdue";
+  reference?: string;
+  paidAt?: string;
+}
+
+export interface CreateTaskInput {
+  title: string;
+  roomId: string;
+  type: StaffTask["type"];
+  assignee: string;
+  dueAt?: string;
+}
+
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://localhost:3001";
@@ -260,6 +277,41 @@ export async function httpDeleteRoomType(roomTypeId: string): Promise<void> {
   if (!response.ok) {
     await throwApiError(response, "Unable to delete room category.");
   }
+}
+
+export async function httpCreatePayment(input: RecordPaymentInput): Promise<{
+  payment: Payment;
+  reservation?: Reservation;
+  transaction?: PaymentTransaction | null;
+}> {
+  const response = await adminApiFetch(`${API_BASE}/api/admin/payments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    await throwApiError(response, "Unable to record payment.");
+  }
+  return (await response.json()) as {
+    payment: Payment;
+    reservation?: Reservation;
+    transaction?: PaymentTransaction | null;
+  };
+}
+
+export async function httpCreateTask(
+  input: CreateTaskInput,
+): Promise<StaffTask> {
+  const response = await adminApiFetch(`${API_BASE}/api/admin/tasks`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    await throwApiError(response, "Unable to create task.");
+  }
+  const body = (await response.json()) as { task: StaffTask };
+  return body.task;
 }
 
 export async function httpDeleteProperty(propertyId: string): Promise<void> {

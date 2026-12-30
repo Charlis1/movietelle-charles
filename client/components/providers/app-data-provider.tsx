@@ -17,6 +17,8 @@ import type {
 } from "@/services/booking/checkout-types";
 import {
   httpCreateManualReservation,
+  httpCreatePayment,
+  httpCreateTask,
   httpDeleteProperty,
   httpDeleteRoom,
   httpDeleteRoomType,
@@ -29,8 +31,10 @@ import {
   httpUpsertProperty,
   httpUpsertRoom,
   httpUpsertRoomType,
+  type CreateTaskInput,
   type ManualReservationCreated,
   type ManualReservationInput,
+  type RecordPaymentInput,
 } from "@/services/repositories/admin-resources-api";
 import {
   httpBeginBooking,
@@ -71,8 +75,10 @@ export type {
   ProcessPaymentResult,
 } from "@/services/booking/checkout-types";
 export type {
+  CreateTaskInput,
   ManualReservationCreated,
   ManualReservationInput,
+  RecordPaymentInput,
 } from "@/services/repositories/admin-resources-api";
 
 export interface WorkspaceAccessError {
@@ -118,7 +124,9 @@ interface AppDataContextValue {
     roomId: string,
     input: { status: Room["status"]; readinessNote?: string },
   ) => Promise<Room>;
+  recordPayment: (input: RecordPaymentInput) => Promise<Payment>;
   updatePayment: (id: string, patch: Partial<Payment>) => Promise<void>;
+  createTask: (input: CreateTaskInput) => Promise<StaffTask>;
   updateTask: (id: string, patch: Partial<StaffTask>) => Promise<void>;
   updateSettings: (patch: Partial<AppData["settings"]>) => Promise<void>;
   addActivity: (activity: Activity) => void;
@@ -750,6 +758,38 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     [data.bookingAttempts],
   );
 
+  const recordPayment = useCallback(
+    async (input: RecordPaymentInput) => {
+      const saved = await httpCreatePayment(input);
+      dispatch({ type: "payment/add", payment: saved.payment });
+      if (saved.reservation) {
+        dispatch({
+          type: "reservation/update",
+          id: saved.reservation.id,
+          patch: {
+            paymentStatus: saved.reservation.paymentStatus,
+            balance: saved.reservation.balance,
+          },
+        });
+      }
+      if (saved.transaction) {
+        dispatch({
+          type: "booking/transaction/add",
+          transaction: saved.transaction,
+        });
+      }
+      invalidateAdminLists();
+      return saved.payment;
+    },
+    [invalidateAdminLists],
+  );
+
+  const createTask = useCallback(async (input: CreateTaskInput) => {
+    const task = await httpCreateTask(input);
+    dispatch({ type: "task/add", task });
+    return task;
+  }, []);
+
   const updatePayment = useCallback(
     async (id: string, patch: Partial<Payment>) => {
       const saved = await httpUpdatePayment(id, patch);
@@ -886,7 +926,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       },
       deleteRoom,
       updateRoomReadiness,
+      recordPayment,
       updatePayment,
+      createTask,
       updateTask: async (id, patch) => {
         await httpUpdateTask(id, patch);
         dispatch({ type: "task/update", id, patch });
@@ -924,6 +966,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       deleteRoomType,
       deleteRoom,
       updateRoomReadiness,
+      recordPayment,
+      createTask,
       beginBookingCheckout,
       processBookingPayment,
       releaseBookingHold,

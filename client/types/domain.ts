@@ -191,6 +191,7 @@ export interface Property {
   listingStatus?: PropertyListingStatus;
   listingReviewNote?: string;
   listingSubmittedAt?: string;
+  archived?: boolean;
   city: string;
   province: string;
   address: string;
@@ -231,6 +232,7 @@ export interface Room {
   ratePerNight: number;
   sizeSqm: number;
   status: RoomStatus;
+  archived?: boolean;
   amenities: string[];
   readinessNote: string;
   lastInspectedAt: string;

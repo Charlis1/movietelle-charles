@@ -58,7 +58,9 @@ export type DataAction =
       transaction?: PaymentTransaction | null;
       activity?: Activity;
     }
+  | { type: "payment/add"; payment: Payment }
   | { type: "payment/update"; id: string; patch: Partial<Payment> }
+  | { type: "task/add"; task: StaffTask }
   | { type: "task/update"; id: string; patch: Partial<StaffTask> }
   | { type: "settings/update"; patch: Partial<AppData["settings"]> }
   | { type: "activity/add"; activity: Activity }
@@ -266,6 +268,11 @@ export function applyAction(data: AppData, action: DataAction): AppData {
           ? [action.activity, ...data.activities]
           : data.activities,
       };
+    case "payment/add":
+      return {
+        ...data,
+        payments: [action.payment, ...data.payments],
+      };
     case "payment/update": {
       const current = data.payments.find((payment) => payment.id === action.id);
       if (!current) {
@@ -297,6 +304,11 @@ export function applyAction(data: AppData, action: DataAction): AppData {
             : data.reservations,
       };
     }
+    case "task/add":
+      return {
+        ...data,
+        tasks: [action.task, ...data.tasks],
+      };
     case "task/update":
       return {
         ...data,
