@@ -111,8 +111,12 @@ export function PropertyPublicationPanel({
         aria-label="Loading publication status"
         className="border-b border-line bg-surface px-6 py-5 sm:px-7"
       >
-        <Skeleton className="h-4 w-44 rounded-control" />
-        <Skeleton className="mt-2 h-3 w-80 max-w-full rounded-control" />
+        <Skeleton as="div" className="w-fit text-sm font-medium">
+          Marketplace publication status
+        </Skeleton>
+        <Skeleton as="div" className="mt-1.5 w-fit max-w-full text-xs">
+          Checking property readiness and marketplace listing requirements.
+        </Skeleton>
       </section>
     );
   }

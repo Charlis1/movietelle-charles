@@ -149,13 +149,27 @@ function HostProfileSection() {
     return (
       <section
         id="host-brand"
+        aria-busy="true"
         aria-label="Host brand"
         className="scroll-mt-20 px-6 py-7 sm:px-8"
       >
         <div className="max-w-2xl space-y-4">
-          <Skeleton className="h-3 w-28 rounded-control" />
-          <Skeleton className="h-6 w-36 rounded-control" />
-          <Skeleton className="h-32 w-full rounded-control" />
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+              Host brand
+            </p>
+            <h2 className="font-heading text-lg font-normal text-ink">
+              Workspace identity
+            </h2>
+          </div>
+          <div className="space-y-2.5 rounded-card border border-line bg-canvas/40 p-4 text-sm">
+            <Skeleton as="div" className="block">
+              Loading host display name, tagline, and public listing status.
+            </Skeleton>
+            <Skeleton as="div" className="block text-xs">
+              Marketplace visibility and storefront profile details.
+            </Skeleton>
+          </div>
         </div>
       </section>
     );
@@ -413,13 +427,27 @@ function HostTeamSection() {
     return (
       <section
         id="team-access"
+        aria-busy="true"
         aria-label="Team access"
         className="scroll-mt-20 px-6 py-7 sm:px-8"
       >
         <div className="max-w-2xl space-y-4">
-          <Skeleton className="h-3 w-24 rounded-control" />
-          <Skeleton className="h-6 w-36 rounded-control" />
-          <Skeleton className="h-32 w-full rounded-control" />
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+              Team access
+            </p>
+            <h2 className="font-heading text-lg font-normal text-ink">
+              Workspace members
+            </h2>
+          </div>
+          <div className="space-y-2.5 rounded-card border border-line bg-canvas/40 p-4 text-sm">
+            <Skeleton as="div" className="block">
+              Loading team members, roles, and pending invitations.
+            </Skeleton>
+            <Skeleton as="div" className="block text-xs">
+              Owner, admin, and front-desk staff permissions.
+            </Skeleton>
+          </div>
         </div>
       </section>
     );

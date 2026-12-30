@@ -1,11 +1,29 @@
+import { PageHeader } from "@/components/layout/page-header";
 import { ReservationsView } from "@/components/reservations/reservations-view";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/ui/skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Reservations",
 };
+
+function ReservationsFallback() {
+  return (
+    <div
+      className="flex flex-1 flex-col bg-canvas"
+      aria-busy="true"
+      aria-label="Loading reservations"
+    >
+      <PageHeader
+        variant="full-bleed"
+        eyebrow="Operations"
+        title="Reservations"
+      />
+      <TableRowsSkeleton />
+    </div>
+  );
+}
 
 async function Content({
   searchParams,
@@ -25,7 +43,7 @@ export default function HostReservationsPage({
   searchParams: Promise<{ reservation?: string | string[] }>;
 }) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<ReservationsFallback />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

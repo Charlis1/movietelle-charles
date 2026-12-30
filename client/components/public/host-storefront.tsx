@@ -36,8 +36,26 @@ export function HostStorefront({ slug: slugProp }: { slug?: string }) {
 
   if (!slug || query.isLoading) {
     return (
-      <PublicContainer padding={false} className="py-16">
-        <Skeleton className="h-40 w-full max-w-3xl rounded-card" />
+      <PublicContainer
+        padding={false}
+        className="py-16"
+        aria-busy="true"
+        aria-label="Loading host storefront"
+      >
+        <div className="max-w-3xl space-y-3 rounded-card border border-mt-line bg-mt-surface p-6">
+          <Skeleton as="div" className="w-fit text-xs uppercase tracking-wider">
+            Verified host
+          </Skeleton>
+          <Skeleton
+            as="div"
+            className="w-fit font-heading text-2xl font-normal"
+          >
+            Host Storefront Name
+          </Skeleton>
+          <Skeleton as="div" className="block text-sm leading-relaxed">
+            Loading host overview, location details, and available properties.
+          </Skeleton>
+        </div>
       </PublicContainer>
     );
   }

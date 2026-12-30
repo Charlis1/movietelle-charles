@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
 import { userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
@@ -315,7 +316,20 @@ export default function StaffSignInPage() {
 
       <Suspense
         fallback={
-          <p className="mt-8 text-center text-sm text-muted">Loading…</p>
+          <div
+            className="mt-8 space-y-4"
+            aria-busy="true"
+            aria-label="Loading sign-in form"
+          >
+            {["Email", "Password"].map((label) => (
+              <div key={label} className="space-y-1.5">
+                <p className="text-xs font-medium text-ink">{label}</p>
+                <div className="h-10 w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm">
+                  <Skeleton>Placeholder value</Skeleton>
+                </div>
+              </div>
+            ))}
+          </div>
         }
       >
         <StaffSignInForm />

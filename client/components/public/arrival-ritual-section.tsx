@@ -2,8 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAppData } from "@/components/providers/app-data-provider";
 import { cn } from "@/lib/cn";
+
+function safeImageUrl(candidate: string | undefined): string | null {
+  if (!candidate) return null;
+  const trimmed = candidate.trim();
+  return /^(\/(?!\/)|https?:\/\/)/i.test(trimmed) ? trimmed : null;
+}
 
 const RAIL_HEIGHTS = [16, 56, 100] as const;
 
@@ -14,7 +21,6 @@ const RITUAL_STEPS = [
     description:
       "Pay in full or 30% deposit. Your booking reference and guest pass issue immediately.",
     badge: "Confirmed",
-    image: "/images/movietelle/it-park-cinema-suite.jpg",
   },
   {
     num: "02",
@@ -22,7 +28,6 @@ const RITUAL_STEPS = [
     description:
       "Confirm your arrival window and guest ID on your phone—synced directly to the local desk.",
     badge: "Pre-Registration · Step 2",
-    image: "/images/movietelle/lobby-lounge.jpg",
   },
   {
     num: "03",
@@ -30,11 +35,36 @@ const RITUAL_STEPS = [
     description:
       "Your door code is released once housekeeping has cleared your suite.",
     badge: "Access Released",
-    image: "/images/movietelle/suite-bedroom.jpg",
   },
 ] as const;
 
 export function ArrivalRitualSection() {
+  const { data } = useAppData();
+  const dbImages = useMemo(() => {
+    const urls: string[] = [];
+    const seen = new Set<string>();
+    for (const rt of data.roomTypes) {
+      for (const photo of rt.photos) {
+        const safe = safeImageUrl(photo);
+        if (safe && !seen.has(safe)) {
+          seen.add(safe);
+          urls.push(safe);
+        }
+        if (urls.length >= 3) return urls;
+      }
+    }
+    for (const prop of data.properties) {
+      for (const photo of prop.photos) {
+        const safe = safeImageUrl(photo);
+        if (safe && !seen.has(safe)) {
+          seen.add(safe);
+          urls.push(safe);
+        }
+        if (urls.length >= 3) return urls;
+      }
+    }
+    return urls;
+  }, [data.properties, data.roomTypes]);
   const [activeStep, setActiveStep] = useState(0);
   const [railPct, setRailPct] = useState<number>(RAIL_HEIGHTS[0]);
   const [allCompleted, setAllCompleted] = useState(false);
@@ -188,192 +218,207 @@ export function ArrivalRitualSection() {
                   className="phone-reel"
                   aria-label="Scrollable arrival pass stages"
                 >
-                  {RITUAL_STEPS.map((st, idx) => (
-                    <article
-                      key={st.num}
-                      className="phone-slide"
-                      data-phone-slide={idx}
-                    >
-                      <div className="phone-slide-media">
-                        <Image
-                          src={st.image}
-                          alt={st.badge}
-                          fill
-                          sizes="320px"
-                        />
-                        <span className="phone-media-badge">{st.badge}</span>
-                      </div>
-                      <div className="phone-slide-body">
-                        <div>
-                          <div
-                            style={{
-                              fontSize: "10px",
-                              fontWeight: 600,
-                              letterSpacing: "0.12em",
-                              textTransform: "uppercase",
-                              color: "var(--mt-rose-ink)",
-                            }}
-                          >
-                            MovieTelle IT Park
-                          </div>
-                          <div
-                            style={{
-                              marginTop: "2px",
-                              fontFamily: "var(--font-heading)",
-                              fontSize: "19px",
-                              fontWeight: 500,
-                            }}
-                          >
-                            Cinema Suite · Unit 4B
-                          </div>
-                          <div
-                            style={{
-                              marginTop: "2px",
-                              fontSize: "11.5px",
-                              color: "var(--mt-muted)",
-                            }}
-                          >
-                            Dec 23 – Dec 25 · 2 Guests
-                          </div>
-                        </div>
-
-                        <div className="phone-pass-card">
-                          {idx === 0 ? (
-                            <>
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  fontSize: "11.5px",
-                                  color: "var(--mt-muted)",
-                                }}
-                              >
-                                <span>Payment status</span>
-                                <strong style={{ color: "var(--mt-success)" }}>
-                                  30% Deposit Paid
-                                </strong>
-                              </div>
-                              <div
-                                style={{
-                                  marginTop: "8px",
-                                  paddingTop: "8px",
-                                  borderTop: "1px solid var(--mt-line)",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  fontSize: "11.5px",
-                                }}
-                              >
-                                <span style={{ color: "var(--mt-muted)" }}>
-                                  Balance due
-                                </span>
-                                <strong>Before arrival</strong>
-                              </div>
-                              <p
-                                style={{
-                                  margin: "10px 0 0",
-                                  fontSize: "11.5px",
-                                  lineHeight: 1.5,
-                                  color: "var(--mt-muted)",
-                                }}
-                              >
-                                Your guest portal link is active. Complete
-                                pre-arrival registration any time before 2:00
-                                PM.
-                              </p>
-                            </>
-                          ) : idx === 1 ? (
-                            <>
-                              <div
-                                style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  fontSize: "11.5px",
-                                  color: "var(--mt-muted)",
-                                }}
-                              >
-                                <span>Guest ID</span>
-                                <strong style={{ color: "var(--mt-success)" }}>
-                                  Verified ✓
-                                </strong>
-                              </div>
-                              <div
-                                style={{
-                                  marginTop: "8px",
-                                  paddingTop: "8px",
-                                  borderTop: "1px solid var(--mt-line)",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  fontSize: "11.5px",
-                                }}
-                              >
-                                <span style={{ color: "var(--mt-muted)" }}>
-                                  Arrival window
-                                </span>
-                                <strong>11:30 PM (Late)</strong>
-                              </div>
-                              <p
-                                style={{
-                                  margin: "10px 0 0",
-                                  fontSize: "11.5px",
-                                  lineHeight: 1.5,
-                                  color: "var(--mt-muted)",
-                                }}
-                              >
-                                Synced with MovieTelle IT Park staff desk.
-                                Housekeeping cleared Unit 4B.
-                              </p>
-                            </>
+                  {RITUAL_STEPS.map((st, idx) => {
+                    const stepImage = dbImages[idx] ?? dbImages[0] ?? null;
+                    return (
+                      <article
+                        key={st.num}
+                        className="phone-slide"
+                        data-phone-slide={idx}
+                      >
+                        <div className="phone-slide-media">
+                          {stepImage ? (
+                            <Image
+                              src={stepImage}
+                              alt={st.badge}
+                              fill
+                              unoptimized
+                              sizes="320px"
+                            />
                           ) : (
-                            <>
-                              <div
-                                style={{
-                                  fontSize: "11px",
-                                  fontWeight: 600,
-                                  letterSpacing: "0.1em",
-                                  textTransform: "uppercase",
-                                  color: "var(--mt-rose-ink)",
-                                }}
-                              >
-                                Door code
-                              </div>
-                              <div className="phone-pin-box">
-                                <span className="phone-pin-digits">••••</span>
-                                <span
+                            <div
+                              className="h-full w-full bg-mt-bg-alt"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="phone-media-badge">{st.badge}</span>
+                        </div>
+                        <div className="phone-slide-body">
+                          <div>
+                            <div
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: 600,
+                                letterSpacing: "0.12em",
+                                textTransform: "uppercase",
+                                color: "var(--mt-rose-ink)",
+                              }}
+                            >
+                              MovieTelle IT Park
+                            </div>
+                            <div
+                              style={{
+                                marginTop: "2px",
+                                fontFamily: "var(--font-heading)",
+                                fontSize: "19px",
+                                fontWeight: 500,
+                              }}
+                            >
+                              Cinema Suite · Unit 4B
+                            </div>
+                            <div
+                              style={{
+                                marginTop: "2px",
+                                fontSize: "11.5px",
+                                color: "var(--mt-muted)",
+                              }}
+                            >
+                              Dec 23 – Dec 25 · 2 Guests
+                            </div>
+                          </div>
+
+                          <div className="phone-pass-card">
+                            {idx === 0 ? (
+                              <>
+                                <div
                                   style={{
-                                    fontSize: "10.5px",
-                                    color: "var(--mt-rose)",
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    fontSize: "11.5px",
+                                    color: "var(--mt-muted)",
                                   }}
                                 >
-                                  Active
-                                </span>
-                              </div>
-                              <p
-                                style={{
-                                  margin: "10px 0 0",
-                                  fontSize: "11.5px",
-                                  lineHeight: 1.5,
-                                  color: "var(--mt-muted)",
-                                }}
-                              >
-                                Valid until check-out. Entry details are on your
-                                booking page.
-                              </p>
-                            </>
-                          )}
-                        </div>
+                                  <span>Payment status</span>
+                                  <strong
+                                    style={{ color: "var(--mt-success)" }}
+                                  >
+                                    30% Deposit Paid
+                                  </strong>
+                                </div>
+                                <div
+                                  style={{
+                                    marginTop: "8px",
+                                    paddingTop: "8px",
+                                    borderTop: "1px solid var(--mt-line)",
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    fontSize: "11.5px",
+                                  }}
+                                >
+                                  <span style={{ color: "var(--mt-muted)" }}>
+                                    Balance due
+                                  </span>
+                                  <strong>Before arrival</strong>
+                                </div>
+                                <p
+                                  style={{
+                                    margin: "10px 0 0",
+                                    fontSize: "11.5px",
+                                    lineHeight: 1.5,
+                                    color: "var(--mt-muted)",
+                                  }}
+                                >
+                                  Your guest portal link is active. Complete
+                                  pre-arrival registration any time before 2:00
+                                  PM.
+                                </p>
+                              </>
+                            ) : idx === 1 ? (
+                              <>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    fontSize: "11.5px",
+                                    color: "var(--mt-muted)",
+                                  }}
+                                >
+                                  <span>Guest ID</span>
+                                  <strong
+                                    style={{ color: "var(--mt-success)" }}
+                                  >
+                                    Verified ✓
+                                  </strong>
+                                </div>
+                                <div
+                                  style={{
+                                    marginTop: "8px",
+                                    paddingTop: "8px",
+                                    borderTop: "1px solid var(--mt-line)",
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    fontSize: "11.5px",
+                                  }}
+                                >
+                                  <span style={{ color: "var(--mt-muted)" }}>
+                                    Arrival window
+                                  </span>
+                                  <strong>11:30 PM (Late)</strong>
+                                </div>
+                                <p
+                                  style={{
+                                    margin: "10px 0 0",
+                                    fontSize: "11.5px",
+                                    lineHeight: 1.5,
+                                    color: "var(--mt-muted)",
+                                  }}
+                                >
+                                  Synced with MovieTelle IT Park staff desk.
+                                  Housekeeping cleared Unit 4B.
+                                </p>
+                              </>
+                            ) : (
+                              <>
+                                <div
+                                  style={{
+                                    fontSize: "11px",
+                                    fontWeight: 600,
+                                    letterSpacing: "0.1em",
+                                    textTransform: "uppercase",
+                                    color: "var(--mt-rose-ink)",
+                                  }}
+                                >
+                                  Door code
+                                </div>
+                                <div className="phone-pin-box">
+                                  <span className="phone-pin-digits">••••</span>
+                                  <span
+                                    style={{
+                                      fontSize: "10.5px",
+                                      color: "var(--mt-rose)",
+                                    }}
+                                  >
+                                    Active
+                                  </span>
+                                </div>
+                                <p
+                                  style={{
+                                    margin: "10px 0 0",
+                                    fontSize: "11.5px",
+                                    lineHeight: 1.5,
+                                    color: "var(--mt-muted)",
+                                  }}
+                                >
+                                  Valid until check-out. Entry details are on
+                                  your booking page.
+                                </p>
+                              </>
+                            )}
+                          </div>
 
-                        <div style={{ marginTop: "auto", paddingTop: "4px" }}>
-                          <Link
-                            href="/check-in"
-                            className="btn-primary"
-                            style={{ width: "100%", fontSize: "12px" }}
-                          >
-                            Open guest check-in
-                          </Link>
+                          <div style={{ marginTop: "auto", paddingTop: "4px" }}>
+                            <Link
+                              href="/check-in"
+                              className="btn-primary"
+                              style={{ width: "100%", fontSize: "12px" }}
+                            >
+                              Open guest check-in
+                            </Link>
+                          </div>
                         </div>
-                      </div>
-                    </article>
-                  ))}
+                      </article>
+                    );
+                  })}
                 </div>
               </div>
             </div>

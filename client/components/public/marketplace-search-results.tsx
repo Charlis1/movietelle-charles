@@ -14,7 +14,7 @@ import {
 } from "@/components/layout/public/public-page-heading";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState, ListErrorState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatStayWindow } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
@@ -119,7 +119,31 @@ export function MarketplaceSearchResultsView() {
       ) : null}
 
       {ready && query.isPending ? (
-        <PageSkeleton contentClassName="mt-8 h-96" />
+        <div
+          className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          aria-busy="true"
+          aria-label="Searching stays"
+        >
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="overflow-hidden rounded-[14px] border border-mt-line bg-mt-surface"
+            >
+              <Skeleton className="h-40 w-full rounded-none" />
+              <div className="space-y-2 p-5">
+                <Skeleton as="div" className="w-fit text-base font-semibold">
+                  Deluxe Suite Room
+                </Skeleton>
+                <Skeleton as="div" className="w-fit text-xs">
+                  Sleeps up to 2 guests · 4 hours
+                </Skeleton>
+                <Skeleton as="div" className="w-fit text-sm font-medium">
+                  ₱2,400 total
+                </Skeleton>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : null}
 
       {ready && query.isError ? (

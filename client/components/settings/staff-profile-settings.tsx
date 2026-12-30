@@ -81,13 +81,27 @@ export function StaffProfileSettings() {
     return (
       <section
         id="staff-profile"
+        aria-busy="true"
         aria-label="Your staff profile"
         className="scroll-mt-20 px-6 py-7 sm:px-8"
       >
         <div className="max-w-2xl space-y-4">
-          <Skeleton className="h-3 w-20 rounded-control" />
-          <Skeleton className="h-6 w-44 rounded-control" />
-          <Skeleton className="h-28 w-full rounded-control" />
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+              Account
+            </p>
+            <h2 className="font-heading text-lg font-normal text-ink">
+              Your staff profile
+            </h2>
+          </div>
+          <div className="space-y-2.5 rounded-card border border-line bg-canvas/40 p-4 text-sm">
+            <Skeleton as="div" className="block">
+              Loading staff display name and account details.
+            </Skeleton>
+            <Skeleton as="div" className="block text-xs">
+              First name, last name, and signed-in email address.
+            </Skeleton>
+          </div>
         </div>
       </section>
     );

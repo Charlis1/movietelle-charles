@@ -720,9 +720,13 @@ export function PropertyCreateReviewStep({
         </div>
 
         {publicationQuery.isPending ? (
-          <div className="space-y-2 rounded-control border border-line bg-canvas/50 p-4">
-            <Skeleton className="h-4 w-48 rounded-control" />
-            <Skeleton className="h-3 w-72 max-w-full rounded-control" />
+          <div className="space-y-1.5 rounded-control border border-line bg-canvas/50 p-4">
+            <Skeleton as="div" className="w-fit text-sm font-medium">
+              Checking publication readiness
+            </Skeleton>
+            <Skeleton as="div" className="w-fit max-w-full text-xs">
+              Verifying host marketplace status and property listing checklist.
+            </Skeleton>
           </div>
         ) : publicationQuery.isError ? (
           <Alert tone="warning">

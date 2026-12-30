@@ -89,9 +89,14 @@ function WizardSkeleton() {
             Guest information
           </h2>
           <div className="space-y-3">
-            {[0, 1, 2, 3].map((row) => (
-              <div key={row} className="space-y-1.5">
-                <Skeleton className="h-3 w-24 rounded-control" />
+            {[
+              "Full name",
+              "Email address",
+              "Mobile number",
+              "Government ID",
+            ].map((label) => (
+              <div key={label} className="space-y-1.5">
+                <p className="text-xs font-medium text-ink">{label}</p>
                 <div className="h-10 w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm">
                   <Skeleton>Placeholder value</Skeleton>
                 </div>

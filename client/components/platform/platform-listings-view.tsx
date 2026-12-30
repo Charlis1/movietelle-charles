@@ -11,7 +11,7 @@ import { DataEmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth/client";
@@ -314,18 +314,7 @@ export function PlatformListingsView() {
       />
 
       {listingsQuery.isPending ? (
-        <div className="divide-y divide-line border-b border-line bg-surface">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div
-              key={index}
-              className="flex items-center justify-between gap-4 px-6 py-4 sm:px-7"
-            >
-              <Skeleton className="h-4 w-48 rounded-control" />
-              <Skeleton className="h-4 w-32 rounded-control" />
-              <Skeleton className="h-4 w-16 rounded-control" />
-            </div>
-          ))}
-        </div>
+        <TableRowsSkeleton rows={4} />
       ) : listingsQuery.isError ? (
         <div className="border-b border-line bg-surface px-6 py-8 sm:px-7">
           <ListErrorState

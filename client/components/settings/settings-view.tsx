@@ -149,13 +149,41 @@ function SettingsSkeleton() {
       <PageHeader variant="full-bleed" eyebrow="Workspace" title="Settings" />
       <div className="flex flex-1 flex-col lg:flex-row">
         <div className="w-full shrink-0 border-b border-line bg-canvas px-5 py-6 lg:w-[216px] lg:border-r lg:border-b-0">
-          <Skeleton className="h-44 w-full rounded-control" />
+          <p className="mb-3 px-2.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-muted">
+            Settings
+          </p>
+          <div className="space-y-1.5 px-2.5 text-sm">
+            {[
+              "Host brand",
+              "Team access",
+              "Booking policies",
+              "Staff profile",
+            ].map((item) => (
+              <div key={item} className="py-1 text-muted">
+                {item}
+              </div>
+            ))}
+          </div>
         </div>
         <div className="flex-1 bg-surface px-6 py-7 sm:px-8">
           <div className="max-w-2xl space-y-5">
-            <Skeleton className="h-6 w-44 rounded-control" />
-            <Skeleton className="h-32 w-full rounded-control" />
-            <Skeleton className="h-32 w-full rounded-control" />
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                Workspace configuration
+              </p>
+              <Skeleton as="div" className="font-heading text-xl font-normal">
+                Host settings and policies
+              </Skeleton>
+            </div>
+            <div className="space-y-3 rounded-card border border-line bg-canvas/40 p-5">
+              <Skeleton as="div" className="block text-sm leading-relaxed">
+                Loading workspace profile, booking rules, and team permissions.
+              </Skeleton>
+              <Skeleton as="div" className="block text-xs leading-relaxed">
+                Hold duration, minimum stay hours, tax rate, and cancellation
+                policy.
+              </Skeleton>
+            </div>
           </div>
         </div>
       </div>

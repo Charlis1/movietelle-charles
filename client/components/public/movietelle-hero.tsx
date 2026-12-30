@@ -14,28 +14,17 @@ import {
   formatTimeLabel,
 } from "@/lib/dates";
 
-const HERO_SUITES = [
-  {
-    id: "cinema-suite",
-    label: "Signature Cinema Suite · Cebu IT Park",
-    image: "/images/movietelle/it-park-cinema-suite.jpg",
-  },
-  {
-    id: "main-suite",
-    label: "Main Suite · Maribago, Mactan",
-    image: "/images/movietelle/suite-bedroom.jpg",
-  },
-  {
-    id: "bunk-loft",
-    label: "Bunk Loft · Lapu-Lapu",
-    image: "/images/movietelle/lapu-lapu-bunk-loft.jpg",
-  },
-  {
-    id: "soaking-bath",
-    label: "Private Soaking Bath · Cebu City",
-    image: "/images/movietelle/bathroom-bathtub.jpg",
-  },
-] as const;
+function safeImageUrl(candidate: string | undefined): string | null {
+  if (!candidate) return null;
+  const trimmed = candidate.trim();
+  return /^(\/(?!\/)|https?:\/\/)/i.test(trimmed) ? trimmed : null;
+}
+
+interface HeroSlide {
+  id: string;
+  label: string;
+  image: string;
+}
 
 function fmtShortDate(d: Date) {
   return d.toLocaleDateString("en-US", {
@@ -71,6 +60,38 @@ export function MovietelleHero() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isFading, setIsFading] = useState(false);
   const [thumbsHovered, setThumbsHovered] = useState(false);
+
+  const heroSlides = useMemo<HeroSlide[]>(() => {
+    const slides: HeroSlide[] = [];
+    const seen = new Set<string>();
+    for (const rt of data.roomTypes) {
+      if (slides.length >= 4) break;
+      const prop = data.properties.find((p) => p.id === rt.propertyId);
+      const image = safeImageUrl(rt.photos[0]) ?? safeImageUrl(prop?.photos[0]);
+      if (!image || seen.has(image)) continue;
+      seen.add(image);
+      const cityShort = prop?.city?.split("·")[0]?.trim();
+      slides.push({
+        id: rt.id,
+        label: cityShort ? `${rt.name} · ${cityShort}` : rt.name,
+        image,
+      });
+    }
+    if (slides.length < 4) {
+      for (const prop of data.properties) {
+        if (slides.length >= 4) break;
+        const image = safeImageUrl(prop.photos[0]);
+        if (!image || seen.has(image)) continue;
+        seen.add(image);
+        slides.push({
+          id: prop.id,
+          label: prop.city ? `${prop.name} · ${prop.city}` : prop.name,
+          image,
+        });
+      }
+    }
+    return slides;
+  }, [data.properties, data.roomTypes]);
 
   const today = useToday();
   const [propertyId, setPropertyId] = useState("all");
@@ -118,7 +139,8 @@ export function MovietelleHero() {
   const fadeTimerRef = useRef<number | null>(null);
 
   function goToSlide(nextIdx: number) {
-    const normalized = (nextIdx + HERO_SUITES.length) % HERO_SUITES.length;
+    if (heroSlides.length === 0) return;
+    const normalized = (nextIdx + heroSlides.length) % heroSlides.length;
     if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
     setIsFading(true);
     fadeTimerRef.current = window.setTimeout(() => {
@@ -128,15 +150,16 @@ export function MovietelleHero() {
   }
 
   useEffect(() => {
+    if (heroSlides.length <= 1) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (mq.matches) return;
     const id = window.setInterval(() => {
       if (!thumbsHovered) {
-        setActiveSlide((prev) => (prev + 1) % HERO_SUITES.length);
+        setActiveSlide((prev) => (prev + 1) % heroSlides.length);
       }
     }, 6000);
     return () => window.clearInterval(id);
-  }, [thumbsHovered]);
+  }, [thumbsHovered, heroSlides.length]);
 
   useEffect(() => {
     return () => {
@@ -186,7 +209,9 @@ export function MovietelleHero() {
     };
   }, [openField]);
 
-  const current = HERO_SUITES[activeSlide] ?? HERO_SUITES[0];
+  const safeSlideIndex =
+    heroSlides.length > 0 ? activeSlide % heroSlides.length : 0;
+  const current = heroSlides[safeSlideIndex] ?? null;
   const selectedProperty = data.properties.find(
     (p) => p.slug === propertyId || p.id === propertyId,
   );
@@ -379,15 +404,18 @@ export function MovietelleHero() {
   return (
     <section className="hero-cinema">
       <div className="hero-bg-clip">
-        <Image
-          id="heroBgPhoto"
-          className={cn("hero-bg-photo", isFading && "is-fading")}
-          src={current.image}
-          alt={current.label}
-          fill
-          priority
-          sizes="100vw"
-        />
+        {current ? (
+          <Image
+            id="heroBgPhoto"
+            className={cn("hero-bg-photo", isFading && "is-fading")}
+            src={current.image}
+            alt={current.label}
+            fill
+            priority
+            unoptimized
+            sizes="100vw"
+          />
+        ) : null}
         <div className="hero-scrim" aria-hidden="true" />
       </div>
 
@@ -402,65 +430,74 @@ export function MovietelleHero() {
           </p>
         </div>
 
-        <div className="hero-thumbs-block">
-          <div
-            id="heroLocationCaption"
-            className={cn("hero-thumb-caption", isFading && "is-fading")}
-          >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="var(--mt-rose)"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        {current ? (
+          <div className="hero-thumbs-block">
+            <div
+              id="heroLocationCaption"
+              className={cn("hero-thumb-caption", isFading && "is-fading")}
             >
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-            <span id="heroLocText">{current.label}</span>
-          </div>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--mt-rose)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span id="heroLocText">{current.label}</span>
+            </div>
 
-          <div
-            id="heroThumbs"
-            className="hero-thumbs"
-            aria-label="Featured suites"
-          >
-            {HERO_SUITES.map((suite, idx) => {
-              const active = idx === activeSlide;
-              return (
-                <button
-                  key={suite.id}
-                  type="button"
-                  className={cn("hero-thumb-btn", active && "is-active")}
-                  aria-label={suite.label}
-                  onClick={() => goToSlide(idx)}
-                  onMouseEnter={() => setThumbsHovered(true)}
-                  onMouseLeave={() => setThumbsHovered(false)}
-                >
-                  <Image
-                    src={suite.image}
-                    alt={suite.label}
-                    fill
-                    sizes="80px"
-                  />
-                  <span className="hero-thumb-progress">
-                    <span
-                      key={active ? `run-${activeSlide}` : `idle-${suite.id}`}
-                      className={cn(
-                        "hero-thumb-progress-fill",
-                        active && "is-running",
-                      )}
-                    />
-                  </span>
-                </button>
-              );
-            })}
+            {heroSlides.length > 1 ? (
+              <div
+                id="heroThumbs"
+                className="hero-thumbs"
+                aria-label="Featured suites"
+              >
+                {heroSlides.map((suite, idx) => {
+                  const active = idx === safeSlideIndex;
+                  return (
+                    <button
+                      key={suite.id}
+                      type="button"
+                      className={cn("hero-thumb-btn", active && "is-active")}
+                      aria-label={suite.label}
+                      onClick={() => goToSlide(idx)}
+                      onMouseEnter={() => setThumbsHovered(true)}
+                      onMouseLeave={() => setThumbsHovered(false)}
+                    >
+                      <Image
+                        src={suite.image}
+                        alt={suite.label}
+                        fill
+                        unoptimized
+                        sizes="80px"
+                      />
+                      <span className="hero-thumb-progress">
+                        <span
+                          key={
+                            active
+                              ? `run-${safeSlideIndex}`
+                              : `idle-${suite.id}`
+                          }
+                          className={cn(
+                            "hero-thumb-progress-fill",
+                            active && "is-running",
+                          )}
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
-        </div>
+        ) : null}
 
         <button
           id="mobileSearchPill"

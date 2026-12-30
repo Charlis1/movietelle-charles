@@ -199,9 +199,26 @@ export function MarketplaceHostsView() {
       ) : null}
 
       {query.isLoading ? (
-        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3"
+          aria-busy="true"
+          aria-label="Loading hosts"
+        >
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-56 w-full rounded-card" />
+            <div
+              key={index}
+              className="space-y-3 rounded-card border border-mt-line bg-mt-surface p-5"
+            >
+              <Skeleton as="div" className="w-fit text-base font-semibold">
+                Host Workspace Name
+              </Skeleton>
+              <Skeleton as="div" className="w-fit text-xs">
+                Short stay suites in Metro Manila
+              </Skeleton>
+              <Skeleton as="div" className="w-fit text-xs">
+                4 properties · 12 rooms
+              </Skeleton>
+            </div>
           ))}
         </div>
       ) : null}

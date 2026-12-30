@@ -245,6 +245,7 @@ export function SpacesCarouselSection() {
                   src={space.image}
                   alt={space.title}
                   fill
+                  unoptimized
                   sizes="(max-width: 1024px) 100vw, 600px"
                 />
                 <div className="reel-slide-scrim" />

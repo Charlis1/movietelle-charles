@@ -6,7 +6,8 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { EmptyState, ListErrorState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/input";
-import { PageSkeleton, Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/layout/page-header";
+import { Skeleton, TableRowsSkeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import {
   fetchPlatformOverview,
@@ -111,7 +112,20 @@ export function PlatformOverviewView() {
   }, [overviewQuery.data?.hosts, search, statusFilter]);
 
   if (sessionQuery.isPending) {
-    return <PageSkeleton />;
+    return (
+      <div
+        className="flex flex-1 flex-col bg-canvas"
+        aria-busy="true"
+        aria-label="Loading platform overview"
+      >
+        <PageHeader
+          variant="full-bleed"
+          eyebrow="Platform"
+          title="Marketplace overview"
+        />
+        <TableRowsSkeleton rows={5} />
+      </div>
+    );
   }
 
   if (!sessionQuery.data?.platformAdmin) {
