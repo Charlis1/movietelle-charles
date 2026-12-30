@@ -21,25 +21,37 @@ import { useMemo } from "react";
 function OccupancyChartFallback() {
   return (
     <div className="space-y-3 px-6 py-5 sm:px-7">
-      <p className="text-xs font-medium text-muted">Occupancy trend</p>
-      <Skeleton className="h-40 w-full rounded-control" />
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="font-heading text-lg font-normal text-ink">
+          Operational trend
+        </h3>
+        <span className="text-xs text-muted">
+          <Skeleton>Occupancy · Revenue</Skeleton>
+        </span>
+      </div>
+      <Skeleton className="h-44 w-full rounded-control" />
     </div>
   );
 }
 
 function ActivityFeedFallback() {
   return (
-    <div className="divide-y divide-line px-6 py-4 sm:px-7">
-      {[0, 1, 2].map((row) => (
-        <div key={row} className="space-y-1 py-2.5 first:pt-0 last:pb-0">
-          <p className="text-xs font-medium">
-            <Skeleton>Reservation status updated</Skeleton>
-          </p>
-          <p className="text-[11px]">
-            <Skeleton>Just now · Front desk</Skeleton>
-          </p>
-        </div>
-      ))}
+    <div className="px-6 py-5 sm:px-7">
+      <h3 className="mb-3 font-heading text-lg font-normal text-ink">
+        Recent activity
+      </h3>
+      <div className="divide-y divide-line">
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="space-y-1 py-2.5 first:pt-0 last:pb-0">
+            <p className="text-xs font-medium">
+              <Skeleton>Reservation status updated</Skeleton>
+            </p>
+            <p className="text-[11px]">
+              <Skeleton>Just now · Front desk</Skeleton>
+            </p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -194,27 +206,37 @@ export function DashboardView() {
 
           <div className="border-b border-line">
             {isLoading ? (
-              <div className="divide-y divide-line px-6 py-4 sm:px-7">
-                {[0, 1, 2].map((row) => (
-                  <div
-                    key={row}
-                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium leading-snug">
-                        <Skeleton>Guest Check-in Queue</Skeleton>
-                      </p>
-                      <p className="text-xs leading-snug">
-                        <Skeleton>
-                          RES-2026-0001 · Suite 101 · ID pending
-                        </Skeleton>
-                      </p>
+              <div className="px-6 py-5 sm:px-7">
+                <div className="mb-3 flex items-baseline justify-between gap-2">
+                  <h2 className="font-heading text-lg font-normal text-ink">
+                    Check-in operations queue
+                  </h2>
+                  <span className="text-xs text-muted">
+                    <Skeleton>View all 5</Skeleton>
+                  </span>
+                </div>
+                <div className="divide-y divide-line">
+                  {[0, 1, 2].map((row) => (
+                    <div
+                      key={row}
+                      className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium leading-snug">
+                          <Skeleton>Guest Check-in Queue</Skeleton>
+                        </p>
+                        <p className="text-xs leading-snug">
+                          <Skeleton>
+                            RES-2026-0001 · Suite 101 · ID pending
+                          </Skeleton>
+                        </p>
+                      </div>
+                      <span className="text-xs font-medium">
+                        <Skeleton>Needs review</Skeleton>
+                      </span>
                     </div>
-                    <span className="text-xs font-medium">
-                      <Skeleton>Needs review</Skeleton>
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             ) : (
               <OverviewCheckInQueue />
@@ -223,25 +245,32 @@ export function DashboardView() {
 
           <div className="border-b border-line">
             {isLoading ? (
-              <div className="divide-y divide-line px-6 py-4 sm:px-7">
-                {[0, 1].map((row) => (
-                  <div
-                    key={row}
-                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium leading-snug">
-                        <Skeleton>Arrival & Departure</Skeleton>
-                      </p>
-                      <p className="text-xs leading-snug">
-                        <Skeleton>Deluxe Suite · Check-in 2:00 PM</Skeleton>
-                      </p>
+              <div className="px-6 py-5 sm:px-7">
+                <div className="mb-3 flex items-baseline justify-between gap-2">
+                  <h2 className="font-heading text-lg font-normal text-ink">
+                    Arrivals &amp; departures
+                  </h2>
+                </div>
+                <div className="divide-y divide-line">
+                  {[0, 1].map((row) => (
+                    <div
+                      key={row}
+                      className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium leading-snug">
+                          <Skeleton>Arrival & Departure</Skeleton>
+                        </p>
+                        <p className="text-xs leading-snug">
+                          <Skeleton>Deluxe Suite · Check-in 2:00 PM</Skeleton>
+                        </p>
+                      </div>
+                      <span className="text-xs font-medium">
+                        <Skeleton>Confirmed</Skeleton>
+                      </span>
                     </div>
-                    <span className="text-xs font-medium">
-                      <Skeleton>Confirmed</Skeleton>
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             ) : (
               <ArrivalDeparturePanel />

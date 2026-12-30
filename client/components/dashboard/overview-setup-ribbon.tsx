@@ -211,6 +211,10 @@ export function OverviewSetupRibbon() {
     );
   }
 
+  if (!slug || listingQuery.isPending) {
+    return null;
+  }
+
   const isDismissed =
     setupDismissed ||
     (typeof window !== "undefined" &&
@@ -294,7 +298,7 @@ export function OverviewSetupRibbon() {
         : "Your marketplace listing is in review — you can still edit properties and rates while waiting for approval.";
 
   return (
-    <div className="border-b border-line border-l-2 border-l-primary bg-mt-bg-alt/70">
+    <div className="sticky top-0 z-10 border-b border-line border-l-2 border-l-primary bg-mt-bg-alt/95 backdrop-blur-sm">
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="shrink-0 rounded-control border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-ink">
