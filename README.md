@@ -175,8 +175,10 @@ consistent 4px spacing rhythm.
 
 - `/` is the customer-facing landing page with property highlights and a
   date/party availability search.
-- `/become-a-host` lets a signed-in staff user create a host workspace, which
-  starts as a `pending` marketplace listing.
+- `/auth/sign-up` includes host workspace onboarding (company/brand name and
+  optional tagline), creating a `pending` marketplace listing alongside the
+  user account. Signed-in users visiting `/auth/sign-in` or `/auth/sign-up`
+  redirect to `/admin/dashboard`.
 - `/properties` and `/properties/[slug]` browse the default workspace
   collection, room types, amenities, house rules, and property contact details.
 - `/search` compares room types for the selected dates and party size, including

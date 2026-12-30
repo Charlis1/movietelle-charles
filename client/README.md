@@ -19,7 +19,7 @@ flows.
 
 ## Layout
 
-- `app/(public)/` — booking website (`/`, `/properties`, `/search`, `/book/[roomId]`) and host onboarding (`/become-a-host`)
+- `app/(public)/` — booking website (`/`, `/properties`, `/search`, `/book/[roomId]`)
 - `app/(guest)/` — self check-in and check-out
 - `app/(admin)/` — staff workspace under `/admin/*` and the platform listing review desk (`/admin/platform/listings`)
 
