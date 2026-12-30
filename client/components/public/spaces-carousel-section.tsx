@@ -119,17 +119,20 @@ export function SpacesCarouselSection() {
       <section id="spaces" className="vertical-spaces-section" aria-busy="true">
         <div className="pub-container">
           <div className="vertical-spaces-grid">
-            <div className="space-y-4 py-8">
-              <p className="font-brand text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
-                Featured spaces
-              </p>
-              <h2 className="font-heading text-3xl font-normal text-ink sm:text-4xl">
-                Curated suites for every stay
+            <div className="spaces-dossier">
+              <p className="section-kicker">Inside the spaces</p>
+              <h2 className="dossier-heading">
+                <Skeleton>Oceanfront Plunge Pool Villa · Cebu</Skeleton>
               </h2>
-              <p className="max-w-md text-sm leading-relaxed">
+              <div className="dossier-meta-line">
+                <Skeleton>MovieTelle</Skeleton>
+                <span>·</span>
+                <Skeleton>From ₱2,400 / hour</Skeleton>
+              </div>
+              <p className="dossier-desc">
                 <Skeleton className="block">
-                  Explore thoughtfully designed rooms with seamless digital
-                  check-in and flexible booking windows.
+                  Thoughtfully prepared suite with self check-in and direct
+                  booking.
                 </Skeleton>
               </p>
             </div>
