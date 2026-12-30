@@ -12,6 +12,7 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { addDays } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
+import { isStrictInternationalPhone } from "@/lib/phone";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -54,8 +55,11 @@ const manualBookingSchema = z
     phone: z
       .string()
       .trim()
-      .min(4, "Enter a reachable phone number.")
-      .max(40, "Keep the phone number under 40 characters."),
+      .max(40, "Keep the phone number under 40 characters.")
+      .refine(
+        isStrictInternationalPhone,
+        "Enter a valid phone number using digits only (e.g. +63 917 000 0000).",
+      ),
     address: z.string().trim().max(300).optional().default(""),
     city: z.string().trim().max(100).optional().default(""),
     country: z.string().trim().max(100).optional().default("Philippines"),
@@ -127,7 +131,7 @@ export function ReservationCreateDialog({
       children: 0,
       fullName: "",
       email: "",
-      phone: "",
+      phone: "+63 ",
       address: "",
       city: "",
       country: "Philippines",

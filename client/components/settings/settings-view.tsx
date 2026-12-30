@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
+import { PH_PHONE_REGEX } from "@/lib/phone";
 import type { AppData } from "@/controllers/domain-types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState } from "react";
@@ -58,8 +59,8 @@ const settingsSchema = z
       .string()
       .trim()
       .refine(
-        (value) => value === "" || value.length >= 7,
-        "Enter a reachable support number (at least 7 characters).",
+        (value) => value === "" || PH_PHONE_REGEX.test(value),
+        "Use a valid +63 number with 10 digits (e.g. +63 917 555 0101).",
       ),
     requireIdUpload: z.boolean(),
     autoReleaseAccess: z.boolean(),

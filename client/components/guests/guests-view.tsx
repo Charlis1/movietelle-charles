@@ -25,6 +25,7 @@ import { userFacingError } from "@/lib/api-error";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatDate, formatShortDate } from "@/lib/dates";
 import { formatCurrency, formatNumber } from "@/lib/format";
+import { isStrictInternationalPhone } from "@/lib/phone";
 import {
   buildGuestDirectory,
   type GuestDirectoryEntry,
@@ -51,7 +52,13 @@ const guestTabs = [
 const guestSchema = z.object({
   fullName: z.string().trim().min(2, "Enter the guest's full name."),
   email: z.email("Enter a valid email address."),
-  phone: z.string().trim().min(7, "Enter a reachable phone number."),
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      isStrictInternationalPhone,
+      "Enter a valid phone number using digits only.",
+    ),
   address: z.string().trim().min(4, "Enter the guest's address."),
   city: z.string().trim().min(2, "Enter the guest's city."),
   country: z.string().trim().min(2, "Enter the guest's country."),

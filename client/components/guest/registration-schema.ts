@@ -3,6 +3,7 @@ import type {
   Registration,
   Reservation,
 } from "@/controllers/domain-types";
+import { isStrictInternationalPhone } from "@/lib/phone";
 import { z } from "zod";
 
 export const primaryGuestSchema = z.object({
@@ -19,8 +20,11 @@ export const primaryGuestSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(7, "Enter a phone number we can reach you on.")
-    .max(40, "Keep your phone number under 40 characters."),
+    .max(40, "Keep your phone number under 40 characters.")
+    .refine(
+      isStrictInternationalPhone,
+      "Enter a valid phone number using digits only (e.g. +63 917 000 1234).",
+    ),
   address: z
     .string()
     .trim()
@@ -39,8 +43,11 @@ export const primaryGuestSchema = z.object({
   emergencyContact: z
     .string()
     .trim()
-    .min(7, "Enter a number we can call in an emergency.")
-    .max(40, "Keep the emergency contact under 40 characters."),
+    .max(40, "Keep the emergency contact under 40 characters.")
+    .refine(
+      isStrictInternationalPhone,
+      "Enter a valid emergency phone number using digits only.",
+    ),
 });
 
 export const occupantSchema = z.object({

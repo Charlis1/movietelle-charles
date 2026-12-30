@@ -20,6 +20,7 @@ import { useToday } from "@/hooks/use-today";
 import { userFacingError } from "@/lib/api-error";
 import { addDays, formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
+import { isStrictInternationalPhone } from "@/lib/phone";
 import {
   calculateStayPricing,
   depositIsAvailable,
@@ -56,8 +57,10 @@ const checkoutSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(7, "Enter a contact number, including area code.")
-    .max(24, "Use 24 characters or fewer."),
+    .refine(
+      isStrictInternationalPhone,
+      "Enter a valid phone number using digits only (e.g. +63 917 000 0000).",
+    ),
   address: z.string().trim().min(4, "Enter a street address."),
   city: z.string().trim().min(2, "Enter a city or municipality."),
   country: z.string().trim().min(2, "Enter a country."),
@@ -117,7 +120,7 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     defaultValues: {
       fullName: "",
       email: "",
-      phone: "",
+      phone: "+63 ",
       address: "",
       city: "",
       country: "Philippines",
