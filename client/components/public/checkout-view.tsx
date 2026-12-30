@@ -11,9 +11,8 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { RadioCard } from "@/components/ui/radio";
 import { StayTimeFields } from "@/components/ui/stay-time-fields";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { formatCountdown, useHoldCountdown } from "@/hooks/use-hold-countdown";
@@ -34,7 +33,6 @@ import {
 } from "@/lib/phone";
 import {
   calculateStayPricing,
-  depositIsAvailable,
   snapshotStayUnits,
   validateStayWindow,
 } from "@/controllers/stay-pricing";
@@ -47,10 +45,8 @@ import {
   CircleCheck,
   Clock3,
   CreditCard,
-  Landmark,
   LockKeyhole,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -71,7 +67,7 @@ const checkoutSchema = z.object({
     .trim()
     .toLowerCase()
     .refine(
-      isStrictEmail,
+      (value) => !value || isStrictEmail(value),
       "Enter a valid email address (e.g. name@domain.com).",
     ),
   phone: z
@@ -81,11 +77,6 @@ const checkoutSchema = z.object({
       isStrictInternationalPhone,
       "Use country code + digits (e.g. +63 917 555 0101 or +1 415 555 0199).",
     ),
-  address: z.string().trim().min(4, "Enter a street address."),
-  city: z.string().trim().min(2, "Enter a city or municipality."),
-  country: z.string().trim().min(2, "Enter a country."),
-  additionalGuests: z.string().max(400, "Keep this under 400 characters."),
-  specialRequests: z.string().max(600, "Keep this under 600 characters."),
   paymentOption: z.enum(["full", "deposit"]),
   method: z.enum(["GCash", "QR Ph"]),
 });
@@ -146,21 +137,15 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
       fullName: "",
       email: "",
       phone: "",
-      address: "",
-      city: "",
-      country: "Philippines",
-      additionalGuests: "",
-      specialRequests: "",
       paymentOption: "full",
       method: "GCash",
     },
   });
 
-  const [watchedPaymentOption, watchedFullName, watchedEmail, watchedAddress] =
-    useWatch({
-      control: form.control,
-      name: ["paymentOption", "fullName", "email", "address"],
-    });
+  const [watchedPaymentOption, watchedFullName, watchedEmail] = useWatch({
+    control: form.control,
+    name: ["paymentOption", "fullName", "email"],
+  });
   const paymentOption: PaymentOption =
     watchedPaymentOption === "deposit" ? "deposit" : "full";
   const fullNameValid =
@@ -168,7 +153,6 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     isStrictPersonName(watchedFullName ?? "");
   const emailValid =
     Boolean(watchedEmail?.trim()) && isStrictEmail(watchedEmail ?? "");
-  const addressValid = (watchedAddress ?? "").trim().length >= 5;
 
   const roomType = data.roomTypes.find((item) => item.id === roomTypeId);
   const property = roomType
@@ -246,11 +230,6 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
       fullName: activeAttempt.guest.fullName,
       email: activeAttempt.guest.email,
       phone: activeAttempt.guest.phone,
-      address: activeAttempt.guest.address,
-      city: activeAttempt.guest.city,
-      country: activeAttempt.guest.country,
-      additionalGuests: activeAttempt.additionalGuests.join("\n"),
-      specialRequests: activeAttempt.specialRequests,
       paymentOption: activeAttempt.paymentOption,
       method: activeAttempt.method,
     });
@@ -337,7 +316,6 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
     paymentOption,
   });
   const displayedPricing = activeAttempt?.pricing ?? livePricing;
-  const canChooseDeposit = depositIsAvailable(livePricing.total, data.settings);
 
   const startOver = async () => {
     if (hold && holdState === "active") {
@@ -371,15 +349,12 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
           fullName: values.fullName,
           email: values.email,
           phone: values.phone,
-          address: values.address,
-          city: values.city,
-          country: values.country,
+          address: "",
+          city: "",
+          country: "",
         },
-        additionalGuests: values.additionalGuests
-          .split("\n")
-          .map((name) => name.trim())
-          .filter(Boolean),
-        specialRequests: values.specialRequests.trim(),
+        additionalGuests: [],
+        specialRequests: "",
         paymentOption: values.paymentOption,
         method: values.method,
       });
@@ -543,9 +518,8 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                     <Field
                       label="Email address"
                       htmlFor="checkout-email"
-                      required
                       error={form.formState.errors.email?.message}
-                      hint="Your confirmation and guest portal link go here."
+                      hint="Optional. Confirmation and guest portal link."
                     >
                       <Input
                         id="checkout-email"
@@ -577,140 +551,17 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                         )}
                       />
                     </Field>
-                    <Field
-                      label="Street address"
-                      htmlFor="checkout-address"
-                      required
-                      error={form.formState.errors.address?.message}
-                      className="sm:col-span-2"
-                    >
-                      <Input
-                        id="checkout-address"
-                        autoComplete="street-address"
-                        valid={addressValid}
-                        placeholder="House, street, barangay"
-                        invalid={Boolean(form.formState.errors.address)}
-                        {...form.register("address")}
-                      />
-                    </Field>
-                    <Field
-                      label="City / municipality"
-                      htmlFor="checkout-city"
-                      required
-                      error={form.formState.errors.city?.message}
-                    >
-                      <Input
-                        id="checkout-city"
-                        autoComplete="address-level2"
-                        placeholder="Makati"
-                        invalid={Boolean(form.formState.errors.city)}
-                        {...form.register("city")}
-                      />
-                    </Field>
-                    <Field
-                      label="Country"
-                      htmlFor="checkout-country"
-                      required
-                      error={form.formState.errors.country?.message}
-                    >
-                      <Input
-                        id="checkout-country"
-                        autoComplete="country-name"
-                        invalid={Boolean(form.formState.errors.country)}
-                        {...form.register("country")}
-                      />
-                    </Field>
-                    <Field
-                      label="Additional guest names"
-                      htmlFor="checkout-additional"
-                      error={form.formState.errors.additionalGuests?.message}
-                      hint="One name per line. Optional."
-                      className="sm:col-span-2"
-                    >
-                      <Textarea
-                        id="checkout-additional"
-                        rows={2}
-                        placeholder={"Jamie Santos\nAlex Cruz"}
-                        invalid={Boolean(
-                          form.formState.errors.additionalGuests,
-                        )}
-                        {...form.register("additionalGuests")}
-                      />
-                    </Field>
-                    <Field
-                      label="Special requests"
-                      htmlFor="checkout-requests"
-                      error={form.formState.errors.specialRequests?.message}
-                      hint="We will pass this to the property team. Requests are not guaranteed."
-                      className="sm:col-span-2"
-                    >
-                      <Textarea
-                        id="checkout-requests"
-                        placeholder="Late arrival, cot, quiet room…"
-                        invalid={Boolean(form.formState.errors.specialRequests)}
-                        {...form.register("specialRequests")}
-                      />
-                    </Field>
                   </CardBody>
                 </Card>
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Payment option</CardTitle>
+                    <CardTitle>Payment</CardTitle>
                     <Badge tone="primary">
                       <ShieldCheck className="size-3" aria-hidden /> Simulated
                     </Badge>
                   </CardHeader>
                   <CardBody className="space-y-4">
-                    <fieldset className="grid gap-3 sm:grid-cols-2">
-                      <legend className="sr-only">Payment option</legend>
-                      <RadioCard
-                        selected={paymentOption === "full"}
-                        label="Pay in full"
-                        description={`${formatCurrency(livePricing.total)} now. Nothing else to pay at the property.`}
-                        value="full"
-                        icon={
-                          <Sparkles
-                            className="size-4 text-primary"
-                            aria-hidden
-                          />
-                        }
-                        {...form.register("paymentOption")}
-                      />
-                      <RadioCard
-                        selected={paymentOption === "deposit"}
-                        label="Pay a deposit"
-                        description={
-                          canChooseDeposit ? (
-                            <>
-                              {formatCurrency(livePricing.depositAmount)} now,{" "}
-                              {formatCurrency(
-                                Math.max(
-                                  0,
-                                  livePricing.total - livePricing.depositAmount,
-                                ),
-                              )}{" "}
-                              later. {data.settings.depositValue}
-                              {data.settings.depositPolicy === "percentage"
-                                ? "%"
-                                : " PHP"}{" "}
-                              deposit policy.
-                            </>
-                          ) : (
-                            "A deposit is not available for this stay."
-                          )
-                        }
-                        value="deposit"
-                        disabled={!canChooseDeposit}
-                        icon={
-                          <Landmark
-                            className="size-4 text-primary"
-                            aria-hidden
-                          />
-                        }
-                        {...form.register("paymentOption")}
-                      />
-                    </fieldset>
                     <Field
                       label="Payment method"
                       htmlFor="checkout-method"
@@ -771,38 +622,11 @@ export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
                       Contact
                     </span>
                     <span className="text-ink">
-                      {activeAttempt.guest.email} · {activeAttempt.guest.phone}
+                      {[activeAttempt.guest.phone, activeAttempt.guest.email]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </p>
-                  <p className="sm:col-span-2">
-                    <span className="block text-[10px] tracking-widest uppercase">
-                      Address
-                    </span>
-                    <span className="text-ink">
-                      {activeAttempt.guest.address}, {activeAttempt.guest.city},{" "}
-                      {activeAttempt.guest.country}
-                    </span>
-                  </p>
-                  {activeAttempt.additionalGuests.length ? (
-                    <p className="sm:col-span-2">
-                      <span className="block text-[10px] tracking-widest uppercase">
-                        Additional guests
-                      </span>
-                      <span className="text-ink">
-                        {activeAttempt.additionalGuests.join(", ")}
-                      </span>
-                    </p>
-                  ) : null}
-                  {activeAttempt.specialRequests ? (
-                    <p className="sm:col-span-2">
-                      <span className="block text-[10px] tracking-widest uppercase">
-                        Special requests
-                      </span>
-                      <span className="text-ink">
-                        {activeAttempt.specialRequests}
-                      </span>
-                    </p>
-                  ) : null}
                 </CardBody>
               </Card>
 

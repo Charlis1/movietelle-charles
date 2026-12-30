@@ -49,12 +49,15 @@ function guestCount(value: unknown, minimum: number): number | null {
 function parseGuest(value: unknown): BookingGuestInput | null {
   const guest = asRecord(value);
   const fullName = boundedString(guest.fullName, 200, { required: true });
-  const email = boundedString(guest.email, 320, { required: true });
-  if (!fullName || !email || !EMAIL_PATTERN.test(email)) {
+  const phone = boundedString(guest.phone, 50, { required: true });
+  const email = boundedString(guest.email, 320);
+  if (!fullName || !phone || email === null) {
+    return null;
+  }
+  if (email && !EMAIL_PATTERN.test(email)) {
     return null;
   }
   const optional = {
-    phone: boundedString(guest.phone, 50),
     address: boundedString(guest.address, 300),
     city: boundedString(guest.city, 120),
     country: boundedString(guest.country, 120),
@@ -65,7 +68,7 @@ function parseGuest(value: unknown): BookingGuestInput | null {
   return {
     fullName,
     email,
-    phone: optional.phone ?? "",
+    phone,
     address: optional.address ?? "",
     city: optional.city ?? "",
     country: optional.country ?? "",
@@ -106,7 +109,7 @@ export function parseBeginBookingInput(body: unknown): BeginBookingInputResult {
   if (!guest) {
     return {
       ok: false,
-      message: "Enter a valid guest name and email address.",
+      message: "Enter a valid guest name and mobile number.",
     };
   }
 
