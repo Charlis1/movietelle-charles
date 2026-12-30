@@ -12,46 +12,54 @@ export interface CountryDialOption {
   dialCode: string;
   placeholder: string;
   maxDigits: number;
+  groups: readonly number[];
 }
 
 export const COUNTRY_DIAL_OPTIONS: readonly CountryDialOption[] = [
-  { iso: "PH", label: "Philippines", dialCode: "+63", placeholder: "917 555 0101", maxDigits: 10 },
-  { iso: "US", label: "United States / Canada", dialCode: "+1", placeholder: "415 555 0199", maxDigits: 10 },
-  { iso: "SG", label: "Singapore", dialCode: "+65", placeholder: "9123 4567", maxDigits: 8 },
-  { iso: "JP", label: "Japan", dialCode: "+81", placeholder: "90 1234 5678", maxDigits: 10 },
-  { iso: "KR", label: "South Korea", dialCode: "+82", placeholder: "10 1234 5678", maxDigits: 10 },
-  { iso: "AU", label: "Australia", dialCode: "+61", placeholder: "412 345 678", maxDigits: 9 },
-  { iso: "GB", label: "United Kingdom", dialCode: "+44", placeholder: "7700 900123", maxDigits: 10 },
-  { iso: "HK", label: "Hong Kong", dialCode: "+852", placeholder: "9123 4567", maxDigits: 8 },
-  { iso: "TW", label: "Taiwan", dialCode: "+886", placeholder: "912 345 678", maxDigits: 9 },
-  { iso: "MY", label: "Malaysia", dialCode: "+60", placeholder: "12 345 6789", maxDigits: 10 },
-  { iso: "TH", label: "Thailand", dialCode: "+66", placeholder: "81 234 5678", maxDigits: 9 },
-  { iso: "ID", label: "Indonesia", dialCode: "+62", placeholder: "812 3456 7890", maxDigits: 11 },
-  { iso: "VN", label: "Vietnam", dialCode: "+84", placeholder: "91 234 5678", maxDigits: 9 },
-  { iso: "IN", label: "India", dialCode: "+91", placeholder: "98765 43210", maxDigits: 10 },
-  { iso: "AE", label: "United Arab Emirates", dialCode: "+971", placeholder: "50 123 4567", maxDigits: 9 },
-  { iso: "DE", label: "Germany", dialCode: "+49", placeholder: "151 2345 6789", maxDigits: 11 },
-  { iso: "FR", label: "France", dialCode: "+33", placeholder: "6 12 34 56 78", maxDigits: 9 },
-  { iso: "ES", label: "Spain", dialCode: "+34", placeholder: "612 34 56 78", maxDigits: 9 },
-  { iso: "IT", label: "Italy", dialCode: "+39", placeholder: "312 345 6789", maxDigits: 10 },
-  { iso: "NZ", label: "New Zealand", dialCode: "+64", placeholder: "21 123 4567", maxDigits: 9 },
+  { iso: "PH", label: "Philippines", dialCode: "+63", placeholder: "917 555 0101", maxDigits: 10, groups: [3, 3, 4] },
+  { iso: "US", label: "United States / Canada", dialCode: "+1", placeholder: "415 555 0199", maxDigits: 10, groups: [3, 3, 4] },
+  { iso: "SG", label: "Singapore", dialCode: "+65", placeholder: "9123 4567", maxDigits: 8, groups: [4, 4] },
+  { iso: "JP", label: "Japan", dialCode: "+81", placeholder: "90 1234 5678", maxDigits: 10, groups: [2, 4, 4] },
+  { iso: "KR", label: "South Korea", dialCode: "+82", placeholder: "10 1234 5678", maxDigits: 10, groups: [2, 4, 4] },
+  { iso: "AU", label: "Australia", dialCode: "+61", placeholder: "412 345 678", maxDigits: 9, groups: [3, 3, 3] },
+  { iso: "GB", label: "United Kingdom", dialCode: "+44", placeholder: "7700 900123", maxDigits: 10, groups: [4, 6] },
+  { iso: "HK", label: "Hong Kong", dialCode: "+852", placeholder: "9123 4567", maxDigits: 8, groups: [4, 4] },
+  { iso: "TW", label: "Taiwan", dialCode: "+886", placeholder: "912 345 678", maxDigits: 9, groups: [3, 3, 3] },
+  { iso: "MY", label: "Malaysia", dialCode: "+60", placeholder: "12 345 6789", maxDigits: 10, groups: [2, 3, 5] },
+  { iso: "TH", label: "Thailand", dialCode: "+66", placeholder: "81 234 5678", maxDigits: 9, groups: [2, 3, 4] },
+  { iso: "ID", label: "Indonesia", dialCode: "+62", placeholder: "812 3456 7890", maxDigits: 11, groups: [3, 4, 4] },
+  { iso: "VN", label: "Vietnam", dialCode: "+84", placeholder: "91 234 5678", maxDigits: 9, groups: [2, 3, 4] },
+  { iso: "IN", label: "India", dialCode: "+91", placeholder: "98765 43210", maxDigits: 10, groups: [5, 5] },
+  { iso: "AE", label: "United Arab Emirates", dialCode: "+971", placeholder: "50 123 4567", maxDigits: 9, groups: [2, 3, 4] },
+  { iso: "DE", label: "Germany", dialCode: "+49", placeholder: "151 2345 6789", maxDigits: 11, groups: [3, 4, 4] },
+  { iso: "FR", label: "France", dialCode: "+33", placeholder: "6 12 34 56 78", maxDigits: 9, groups: [1, 2, 2, 2, 2] },
+  { iso: "ES", label: "Spain", dialCode: "+34", placeholder: "612 34 56 78", maxDigits: 9, groups: [3, 2, 2, 2] },
+  { iso: "IT", label: "Italy", dialCode: "+39", placeholder: "312 345 6789", maxDigits: 10, groups: [3, 3, 4] },
+  { iso: "NZ", label: "New Zealand", dialCode: "+64", placeholder: "21 123 4567", maxDigits: 9, groups: [2, 3, 4] },
 ];
 
-function clampLocalDigits(input: string, maxDigits: number): string {
-  let digits = 0;
-  let result = "";
-  for (const ch of input) {
-    if (ch >= "0" && ch <= "9") {
-      if (digits >= maxDigits) {
-        break;
-      }
-      digits += 1;
-      result += ch;
-    } else if (ch === " " || ch === "-") {
-      result += ch;
-    }
+function formatLocalDigits(
+  input: string,
+  maxDigits: number,
+  groups: readonly number[],
+): string {
+  const digitsOnly = input.replace(/\D/g, "").slice(0, maxDigits);
+  if (!digitsOnly) {
+    return "";
   }
-  return result.trimStart();
+  const parts: string[] = [];
+  let cursor = 0;
+  for (const size of groups) {
+    if (cursor >= digitsOnly.length) {
+      break;
+    }
+    parts.push(digitsOnly.slice(cursor, cursor + size));
+    cursor += size;
+  }
+  if (cursor < digitsOnly.length) {
+    parts.push(digitsOnly.slice(cursor));
+  }
+  return parts.join(" ");
 }
 
 const SORTED_BY_DIAL_LENGTH = COUNTRY_DIAL_OPTIONS.toSorted(
@@ -135,13 +143,21 @@ export function PhoneInput({
     const nextOption =
       COUNTRY_DIAL_OPTIONS.find((option) => option.dialCode === nextDial) ??
       COUNTRY_DIAL_OPTIONS[0];
-    const local = clampLocalDigits(parsed.local, nextOption.maxDigits).trim();
+    const local = formatLocalDigits(
+      parsed.local,
+      nextOption.maxDigits,
+      nextOption.groups,
+    );
     onChange(local ? `${nextDial} ${local}` : "");
   }
 
   function handleLocalChange(nextRaw: string) {
-    const clamped = clampLocalDigits(nextRaw, activeOption.maxDigits);
-    onChange(clamped.trim() ? `${activeDial} ${clamped}` : "");
+    const formatted = formatLocalDigits(
+      nextRaw,
+      activeOption.maxDigits,
+      activeOption.groups,
+    );
+    onChange(formatted ? `${activeDial} ${formatted}` : "");
   }
 
   return (
