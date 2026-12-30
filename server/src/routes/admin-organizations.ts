@@ -41,6 +41,14 @@ adminOrganizationsRouter.post(
         return res
           .status(409)
           .json(errorMessage("That host slug is already taken."));
+      case "workspace_limit_reached":
+        return res
+          .status(409)
+          .json(
+            errorMessage(
+              "Each account can only have one workspace. Add properties under your existing workspace instead.",
+            ),
+          );
     }
   }),
 );

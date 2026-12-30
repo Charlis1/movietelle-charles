@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   insertOrganizationWithSettingsAndOwner,
   organizationSlugExists,
+  userHasOrganization,
 } from "../repositories/tenancy-organizations.js";
 import { defaultWorkspaceSettings } from "../settings/workspace-defaults.js";
 import type { ListingStatus } from "./listing-status.js";
@@ -17,7 +18,8 @@ export type CreateOrganizationResult =
     }
   | { kind: "invalid_slug" }
   | { kind: "invalid_name" }
-  | { kind: "slug_taken" };
+  | { kind: "slug_taken" }
+  | { kind: "workspace_limit_reached" };
 
 export async function createOrganization(input: {
   slugRaw: string;
@@ -36,6 +38,13 @@ export async function createOrganization(input: {
   }
   if (!name) {
     return { kind: "invalid_name" };
+  }
+
+  if (input.creatorUserId && !input.creatorIsPlatformAdmin) {
+    const alreadyHasWorkspace = await userHasOrganization(input.creatorUserId);
+    if (alreadyHasWorkspace) {
+      return { kind: "workspace_limit_reached" };
+    }
   }
 
   const existing = await organizationSlugExists(slug);

@@ -19,6 +19,14 @@ export async function organizationSlugExists(slug: string): Promise<boolean> {
   return Boolean(result.rowCount);
 }
 
+export async function userHasOrganization(userId: string): Promise<boolean> {
+  const result = await pool.query(
+    "SELECT 1 FROM organization_members WHERE user_id = $1 LIMIT 1",
+    [userId],
+  );
+  return Boolean(result.rowCount);
+}
+
 export async function findOrganizationPayloadById(
   organizationId: string,
 ): Promise<{ payload: unknown } | null> {
