@@ -36,10 +36,8 @@ export function AdminNavigation({
     enabled: Boolean(userId),
   });
   const navSections = useMemo(() => {
-    const overviewHref = "/platform";
-    const listingsHref = deskBase
-      ? `${deskBase}/platform/listings`
-      : "/platform/listings";
+    const overviewHref = "/admin/platform";
+    const listingsHref = "/admin/platform/listings";
     const platformSection = {
       label: "Platform",
       items: [
@@ -113,7 +111,7 @@ export function AdminNavigation({
           >
             {section.items.map((item) => {
               const active =
-                item.href === "/platform"
+                item.href === "/admin/platform"
                   ? pathname === item.href
                   : pathname === item.href ||
                     pathname.startsWith(`${item.href}/`);

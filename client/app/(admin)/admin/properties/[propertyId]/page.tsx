@@ -1,28 +1,29 @@
-import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
+import { PropertyDetailView } from "@/components/properties/property-detail-view";
 import { PageSkeleton } from "@/components/ui/skeleton";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
-async function PropertyRedirect({
+export const metadata: Metadata = {
+  title: "Property details",
+};
+
+async function Content({
   params,
 }: {
   params: Promise<{ propertyId: string }>;
 }) {
   const { propertyId } = await params;
-  return (
-    <HostDeskRedirect
-      deskPath={`/admin/properties/${encodeURIComponent(propertyId)}`}
-    />
-  );
+  return <PropertyDetailView propertyId={propertyId} />;
 }
 
-export default function PropertyPage({
+export default function HostPropertyDetailPage({
   params,
 }: {
   params: Promise<{ propertyId: string }>;
 }) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <PropertyRedirect params={params} />
+      <Content params={params} />
     </Suspense>
   );
 }

@@ -1,7 +1,10 @@
 "use client";
 
+import { listHostMemberships } from "@/controllers/memberships-controller";
+import { authClient } from "@/lib/auth/client";
 import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
 import { setOrganizationSlugOverride } from "@/services/repositories/organization-headers";
+import { useQuery } from "@tanstack/react-query";
 import {
   createContext,
   useContext,
@@ -48,8 +51,17 @@ export function OrganizationScopeProvider({
 }
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
+  const { data: session } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
+  const memberships = useQuery({
+    queryKey: ["host-memberships", userId],
+    queryFn: listHostMemberships,
+    enabled: Boolean(userId),
+  });
+  const slug = memberships.data?.[0]?.slug ?? null;
+
   return (
-    <OrganizationScopeProvider hostSlug={null}>
+    <OrganizationScopeProvider hostSlug={slug}>
       {children}
     </OrganizationScopeProvider>
   );

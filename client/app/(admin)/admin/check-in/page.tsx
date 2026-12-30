@@ -1,5 +1,10 @@
-import { HostDeskRedirect } from "@/components/admin/host-desk-redirect";
+import { CheckInPageView } from "@/components/check-in/check-in-page-view";
+import type { Metadata } from "next";
 
-export default function CheckInPage() {
-  return <HostDeskRedirect deskPath="/admin/check-in" />;
+export const metadata: Metadata = {
+  title: "Check-in",
+};
+
+export default function HostCheckInPage() {
+  return <CheckInPageView />;
 }

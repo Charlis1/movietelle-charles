@@ -32,12 +32,14 @@ export function hostDeskBaseFromSlug(hostSlug: string | null): string {
 }
 
 export function hostDeskHref(
-  hostSlug: string | null,
+  _hostSlug: string | null,
   deskPath: string,
 ): string {
-  const base = hostDeskBaseFromSlug(hostSlug);
   const normalized = deskPath.startsWith("/") ? deskPath : `/${deskPath}`;
-  return `${base}${normalized}`;
+  if (normalized === "/admin" || normalized.startsWith("/admin/")) {
+    return normalized;
+  }
+  return `/admin${normalized}`;
 }
 
 export function isHostDeskPathname(pathname: string): boolean {
