@@ -152,10 +152,6 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
     <div className="flex flex-1 flex-col bg-canvas">
       <PageHeader
         variant="full-bleed"
-        breadcrumbs={[
-          { label: "Properties", href: deskHref("/admin/properties") },
-          { label: property.name },
-        ]}
         eyebrow={
           property.archived ? `${property.city} · Archived` : property.city
         }
@@ -170,7 +166,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
                 onClick={() => setEditing(true)}
               >
                 <SlidersHorizontal className="size-3.5" aria-hidden />
-                Edit settings
+                Edit property
               </Button>
               <Button
                 variant="outline"
@@ -264,7 +260,10 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         </div>
       </dl>
 
-      <PropertyPublicationPanel propertyId={property.id} />
+      <PropertyPublicationPanel
+        propertyId={property.id}
+        onEditProperty={isAdminOrOwner ? () => setEditing(true) : undefined}
+      />
 
       <div className="grid divide-y divide-line border-b border-line bg-surface lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         <section className="px-6 py-5 sm:px-7">

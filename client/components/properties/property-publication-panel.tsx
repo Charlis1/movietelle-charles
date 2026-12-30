@@ -3,6 +3,7 @@
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
+import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,8 @@ import { useToast } from "@/components/ui/toast";
 import { userFacingError } from "@/lib/api-error";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Circle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import Link from "next/link";
 import {
   fetchPropertyPublication,
   resubmitPropertyPublication,
@@ -49,14 +51,17 @@ function statusLabel(status: string): string {
 
 export function PropertyPublicationPanel({
   propertyId,
+  onEditProperty,
 }: {
   propertyId: string;
+  onEditProperty?: () => void;
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { refreshSnapshotFromApi } = useAppData();
   const { isAdminOrOwner } = useActiveOrganizationRole();
   const activeHostSlug = useActiveOrganizationSlug();
+  const deskHref = useHostDeskHref();
   const query = useQuery({
     queryKey: ["property-publication", activeHostSlug, propertyId],
     queryFn: () => fetchPropertyPublication(propertyId),
@@ -211,12 +216,41 @@ export function PropertyPublicationPanel({
               Before you can submit
             </p>
             <ul className="mt-2 space-y-1.5 text-xs text-muted">
-              {issues.map((issue) => (
-                <li key={issue} className="flex items-start gap-2">
-                  <Circle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                  <span>{issue}</span>
-                </li>
-              ))}
+              {issues.map((issue) => {
+                const isRoomIssue = /room/i.test(issue);
+                return (
+                  <li
+                    key={issue}
+                    className="flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <span className="flex items-start gap-2">
+                      <Circle
+                        className="mt-0.5 size-3.5 shrink-0"
+                        aria-hidden
+                      />
+                      <span>{issue}</span>
+                    </span>
+                    {isAdminOrOwner && isRoomIssue ? (
+                      <Link
+                        href={`${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(propertyId)}`}
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                      >
+                        Add room
+                        <ArrowRight className="size-3" aria-hidden />
+                      </Link>
+                    ) : isAdminOrOwner && onEditProperty ? (
+                      <button
+                        type="button"
+                        onClick={onEditProperty}
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                      >
+                        Edit property
+                        <ArrowRight className="size-3" aria-hidden />
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ) : (

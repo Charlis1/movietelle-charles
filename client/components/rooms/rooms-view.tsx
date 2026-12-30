@@ -1151,31 +1151,48 @@ export function RoomsViewFromLocation() {
   const { setSelectedPropertyId } = usePropertyFilter();
   // Capture deep-link params once so clearing the URL with router.replace()
   // does not remount RoomsView and immediately close the modal.
-  const [initialLaunch] = useState(() => ({
-    propertyId: searchParams.get("propertyId")?.trim() || undefined,
-    openCreate: searchParams.get("addRoom") === "1",
+  const paramPropertyId = searchParams.get("propertyId")?.trim() || undefined;
+  const paramOpenCreate = searchParams.get("addRoom") === "1";
+
+  const [launch, setLaunch] = useState(() => ({
+    propertyId: paramPropertyId,
+    openCreate: paramOpenCreate,
+    key: paramOpenCreate ? 1 : 0,
   }));
+  const [seenOpenParam, setSeenOpenParam] = useState(paramOpenCreate);
+
+  if (paramOpenCreate !== seenOpenParam) {
+    setSeenOpenParam(paramOpenCreate);
+    if (paramOpenCreate) {
+      setLaunch((prev) => ({
+        propertyId: paramPropertyId,
+        openCreate: true,
+        key: prev.key + 1,
+      }));
+    }
+  }
 
   useEffect(() => {
-    if (!initialLaunch.openCreate && !initialLaunch.propertyId) {
+    if (!paramOpenCreate && !paramPropertyId) {
       return;
     }
-    if (initialLaunch.propertyId) {
-      setSelectedPropertyId(initialLaunch.propertyId);
+    if (paramPropertyId) {
+      setSelectedPropertyId(paramPropertyId);
     }
     router.replace(deskHref("/rooms"), { scroll: false });
   }, [
     deskHref,
-    initialLaunch.openCreate,
-    initialLaunch.propertyId,
+    paramOpenCreate,
+    paramPropertyId,
     router,
     setSelectedPropertyId,
   ]);
 
   return (
     <RoomsView
-      initialPropertyId={initialLaunch.propertyId}
-      initialCreateOpen={initialLaunch.openCreate}
+      key={launch.key}
+      initialPropertyId={launch.propertyId}
+      initialCreateOpen={launch.openCreate}
     />
   );
 }
