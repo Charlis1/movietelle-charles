@@ -265,28 +265,19 @@ function StaffSignInForm() {
           temporary lock.
         </p>
       ) : null}
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={pending || (!email && !password && !error)}
-          onClick={() => {
-            setEmail("");
-            setPassword("");
-            setShowPassword(false);
-            setError(null);
-          }}
-        >
-          Clear
-        </Button>
-        <Button type="submit" className="flex-1" disabled={pending || locked}>
-          {locked
-            ? `Try again in ${formatCountdown(remainingSeconds)}`
-            : pending
-              ? "Signing in…"
-              : "Sign in"}
-        </Button>
-      </div>
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        disabled={pending || locked}
+      >
+        {locked
+          ? `Try again in ${formatCountdown(remainingSeconds)}`
+          : pending
+            ? "Signing in…"
+            : "Sign in"}
+      </Button>
     </form>
   );
 }
