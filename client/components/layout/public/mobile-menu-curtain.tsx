@@ -27,19 +27,6 @@ const MOBILE_NAV_GROUPS = [
         scoped: true,
       },
       {
-        href: "/explore/search",
-        label: "Marketplace",
-        meta: "Search all hosts",
-        matches: ["/explore/search"],
-        exact: false,
-        scoped: false,
-      },
-    ],
-  },
-  {
-    label: "Guest Portal",
-    items: [
-      {
         href: "/check-in",
         label: "Check-in",
         meta: "Pre-arrival & PIN",
@@ -60,14 +47,6 @@ const MOBILE_NAV_GROUPS = [
   {
     label: "Hosts",
     items: [
-      {
-        href: "/explore",
-        label: "Host Directory",
-        meta: "Independent portfolios",
-        matches: ["/explore"],
-        exact: true,
-        scoped: false,
-      },
       {
         href: "/become-a-host",
         label: "Become a Host",

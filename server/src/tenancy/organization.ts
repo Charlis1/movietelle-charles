@@ -1,5 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
-import { findOrganizationBySlug } from "../repositories/tenancy-organizations.js";
+import {
+  findOrganizationBySlug,
+  findOrganizationForUser,
+} from "../repositories/tenancy-organizations.js";
 
 export type Organization = {
   id: string;
@@ -53,7 +56,11 @@ export function requireOrganization(options?: OrganizationMiddlewareOptions) {
     next: NextFunction,
   ): Promise<void> => {
     const slug = organizationSlugFromRequest(req);
-    const organization = await resolveOrganizationBySlug(slug);
+    const organization = slug
+      ? await resolveOrganizationBySlug(slug)
+      : req.adminUser?.userId
+        ? await findOrganizationForUser(req.adminUser.userId)
+        : null;
     if (!organization) {
       if (required) {
         res.status(404).json({ error: { message: "Organization not found." } });

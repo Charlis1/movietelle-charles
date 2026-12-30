@@ -130,7 +130,7 @@ export function BecomeAHostView() {
             href={hostDeskHref(existing.slug, "/dashboard")}
             className={buttonStyles({ variant: "primary", size: "md" })}
           >
-            Go to {existing.name}
+            Go to Admin Dashboard
           </Link>
         </div>
       </PublicContainer>

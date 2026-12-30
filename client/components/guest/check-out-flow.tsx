@@ -228,7 +228,7 @@ export function CheckOutFlow({ token }: { token: string }) {
                 Back to guest portal
               </Link>
               <Link
-                href="/explore"
+                href="/search"
                 className={buttonStyles({
                   variant: "secondary",
                   size: "sm",

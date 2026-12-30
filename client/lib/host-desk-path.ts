@@ -24,11 +24,8 @@ export function parseHostSlugFromPathname(pathname: string): string | null {
   }
 }
 
-export function hostDeskBaseFromSlug(hostSlug: string | null): string {
-  if (!hostSlug) {
-    return "";
-  }
-  return `/hosts/${encodeURIComponent(hostSlug)}`;
+export function hostDeskBaseFromSlug(_hostSlug: string | null): string {
+  return "";
 }
 
 export function hostDeskHref(

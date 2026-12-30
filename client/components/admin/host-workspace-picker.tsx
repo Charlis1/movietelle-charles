@@ -61,7 +61,7 @@ export function HostWorkspacePicker({
         >
           List your properties
         </Link>
-        <Link href="/explore" className={buttonStyles({ variant: "ghost" })}>
+        <Link href="/search" className={buttonStyles({ variant: "ghost" })}>
           Browse marketplace
         </Link>
       </div>

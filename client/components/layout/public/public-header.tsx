@@ -51,13 +51,11 @@ const NAV_PREVIEWS: Record<PreviewKey, NavPreview> = {
     ],
   },
   Host: {
-    kicker: "Marketplace",
-    headline: "Stays from independent hosts",
-    description: "Browse verified hosts and book direct on each storefront.",
-    href: "/explore",
+    kicker: "Hosts",
+    headline: "Manage your properties",
+    description: "List your properties and manage bookings from one workspace.",
+    href: "/become-a-host",
     links: [
-      { label: "Marketplace", href: "/explore" },
-      { label: "Stays across all hosts", href: "/explore/search" },
       { label: "Become a host", href: "/become-a-host" },
       { label: "Host sign in", href: "/auth/sign-in" },
     ],
@@ -317,7 +315,7 @@ function PublicHeaderInner({
                   <ChevronSvg />
                 </Link>
                 <Link
-                  href="/explore"
+                  href="/become-a-host"
                   onMouseEnter={() => setHoveredPreview("Host")}
                   onClick={() => setHoveredPreview(null)}
                   className={cn(
@@ -327,7 +325,7 @@ function PublicHeaderInner({
                     hoveredPreview === "Host" && "is-hovered",
                   )}
                 >
-                  <span>Marketplace</span>
+                  <span>Become a host</span>
                   <ChevronSvg />
                 </Link>
               </nav>

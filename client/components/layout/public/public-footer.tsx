@@ -201,10 +201,7 @@ export function PublicFooter() {
               <p className="footer-col-kicker">Marketplace &amp; Hosts</p>
               <ul className="footer-nav-list">
                 <li>
-                  <Link href="/explore">Marketplace</Link>
-                </li>
-                <li>
-                  <Link href="/explore/search">Stays across all hosts</Link>
+                  <Link href="/search">Stays</Link>
                 </li>
                 <li>
                   <Link href="/become-a-host">Become a host</Link>

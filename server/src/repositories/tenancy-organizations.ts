@@ -27,6 +27,21 @@ export async function userHasOrganization(userId: string): Promise<boolean> {
   return Boolean(result.rowCount);
 }
 
+export async function findOrganizationForUser(
+  userId: string,
+): Promise<{ id: string; slug: string } | null> {
+  const result = await pool.query<{ id: string; slug: string }>(
+    `SELECT o.id, o.slug
+     FROM organizations o
+     INNER JOIN organization_members m ON m.organization_id = o.id
+     WHERE m.user_id = $1
+     ORDER BY m.created_at ASC
+     LIMIT 1`,
+    [userId],
+  );
+  return result.rows[0] ?? null;
+}
+
 export async function findOrganizationPayloadById(
   organizationId: string,
 ): Promise<{ payload: unknown } | null> {
