@@ -2,7 +2,8 @@
 
 import { useFieldContext } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { ChevronDown } from "lucide-react";
+import { isStrictInternationalPhone } from "@/lib/phone";
+import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 export interface CountryDialOption {
@@ -121,6 +122,8 @@ export function PhoneInput({
   const activeOption =
     COUNTRY_DIAL_OPTIONS.find((option) => option.dialCode === activeDial) ??
     COUNTRY_DIAL_OPTIONS[0];
+  const isValid =
+    !isInvalid && Boolean(value?.trim()) && isStrictInternationalPhone(value);
 
   const describedBy =
     ariaDescribedBy && field.describedBy
@@ -186,6 +189,14 @@ export function PhoneInput({
         aria-describedby={describedBy}
         className="h-full min-w-0 flex-1 bg-transparent px-3 text-base text-ink placeholder:text-muted/70 focus:outline-none disabled:cursor-not-allowed sm:text-sm"
       />
+      {isValid ? (
+        <span
+          aria-label="Valid phone number"
+          className="flex shrink-0 items-center pr-2.5 text-success"
+        >
+          <Check className="size-3.5" aria-hidden />
+        </span>
+      ) : null}
     </div>
   );
 }

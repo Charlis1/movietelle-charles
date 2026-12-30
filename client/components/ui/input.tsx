@@ -2,7 +2,7 @@
 
 import { useFieldContext } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 
 const controlBase =
   "w-full rounded-control border border-line bg-surface px-3 text-base sm:text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/20 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted";
@@ -20,22 +20,26 @@ function mergeDescribedBy(
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
   invalid?: boolean;
+  valid?: boolean;
 }
 
 export function Input({
   invalid,
+  valid,
   className,
   "aria-describedby": ariaDescribedBy,
   ...props
 }: InputProps) {
   const field = useFieldContext();
   const isInvalid = invalid ?? field.invalid;
+  const showValid = Boolean(valid) && !isInvalid;
 
-  return (
+  const inputEl = (
     <input
       className={cn(
         controlBase,
         "h-9",
+        showValid && "pr-8",
         isInvalid && "border-danger focus:border-danger focus:ring-danger/15",
         className,
       )}
@@ -43,6 +47,20 @@ export function Input({
       aria-describedby={mergeDescribedBy(ariaDescribedBy, field.describedBy)}
       {...props}
     />
+  );
+
+  if (!showValid) {
+    return inputEl;
+  }
+
+  return (
+    <div className="relative">
+      {inputEl}
+      <Check
+        className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-success"
+        aria-hidden
+      />
+    </div>
   );
 }
 

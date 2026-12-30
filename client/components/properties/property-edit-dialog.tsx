@@ -39,8 +39,14 @@ const propertySchema = z.object({
   city: z.string().trim().min(2, "Enter the city."),
   province: z.string().trim().optional().default(""),
   address: z.string().trim().min(4, "Enter the street address."),
-  description: z.string().trim().optional().default(""),
-  amenities: z.array(z.string()).default([]),
+  description: z
+    .string()
+    .trim()
+    .min(12, "Add a guest-facing description (at least 12 characters)."),
+  amenities: z
+    .array(z.string())
+    .min(1, "Select at least one amenity.")
+    .default([]),
   accessLabel: z.string().trim().optional().default(""),
   accessDetails: z.string().trim().optional().default(""),
   managerName: z
