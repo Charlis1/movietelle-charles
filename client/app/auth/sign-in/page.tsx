@@ -10,6 +10,7 @@ import { authClient } from "@/lib/auth/client";
 import { friendlyAuthMessage, isValidEmail } from "@/lib/email";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { useQueryClient } from "@tanstack/react-query";
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useCallback, useEffect, useState } from "react";
@@ -31,6 +32,7 @@ function StaffSignInForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [rateLimit, setRateLimit] = useState<RateLimitSnapshot | null>(null);
@@ -219,15 +221,32 @@ function StaffSignInForm() {
         />
       </Field>
       <Field label="Password" htmlFor="password" required>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          disabled={locked}
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            className="pr-10"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            disabled={locked}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            disabled={locked}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            className="absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center text-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {showPassword ? (
+              <EyeOff className="size-4" aria-hidden />
+            ) : (
+              <Eye className="size-4" aria-hidden />
+            )}
+          </button>
+        </div>
       </Field>
       {!locked &&
       currentLimit &&
@@ -239,13 +258,28 @@ function StaffSignInForm() {
           temporary lock.
         </p>
       ) : null}
-      <Button type="submit" className="w-full" disabled={pending || locked}>
-        {locked
-          ? `Try again in ${formatCountdown(remainingSeconds)}`
-          : pending
-            ? "Signing in…"
-            : "Sign in"}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={pending || (!email && !password && !error)}
+          onClick={() => {
+            setEmail("");
+            setPassword("");
+            setShowPassword(false);
+            setError(null);
+          }}
+        >
+          Clear
+        </Button>
+        <Button type="submit" className="flex-1" disabled={pending || locked}>
+          {locked
+            ? `Try again in ${formatCountdown(remainingSeconds)}`
+            : pending
+              ? "Signing in…"
+              : "Sign in"}
+        </Button>
+      </div>
     </form>
   );
 }
