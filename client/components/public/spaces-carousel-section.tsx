@@ -120,9 +120,18 @@ export function SpacesCarouselSection() {
         <div className="pub-container">
           <div className="vertical-spaces-grid">
             <div className="space-y-4 py-8">
-              <Skeleton className="h-3 w-28 rounded-control" />
-              <Skeleton className="h-9 w-72 rounded-control" />
-              <Skeleton className="h-20 w-full max-w-md rounded-control" />
+              <p className="font-brand text-[11px] font-semibold tracking-[0.16em] uppercase">
+                <Skeleton>Featured spaces</Skeleton>
+              </p>
+              <h2 className="font-heading text-3xl font-normal sm:text-4xl">
+                <Skeleton>Curated suites for every stay</Skeleton>
+              </h2>
+              <p className="max-w-md text-sm leading-relaxed">
+                <Skeleton className="block">
+                  Explore thoughtfully designed rooms with seamless digital
+                  check-in and flexible booking windows.
+                </Skeleton>
+              </p>
             </div>
             <Skeleton className="h-[440px] w-full rounded-card" />
           </div>

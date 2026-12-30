@@ -46,25 +46,67 @@ function PropertyDetailSkeleton() {
       aria-label="Loading property details"
     >
       <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
-        <Skeleton className="h-3 w-28 rounded-control" />
-        <Skeleton className="mt-2 h-7 w-56 rounded-control" />
+        <p className="font-mono text-[11px] tracking-[0.06em] uppercase">
+          <Skeleton>Portfolio · Property</Skeleton>
+        </p>
+        <h1 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
+          <Skeleton>The Heritage Suites Makati</Skeleton>
+        </h1>
       </div>
       <div className="grid grid-cols-2 divide-y divide-line border-b border-line bg-surface lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-        {Array.from({ length: 4 }, (_, index) => (
+        {["12", "84%", "₱185,400", "4.9"].map((value, index) => (
           <div key={index} className="px-6 py-5 sm:px-7">
-            <Skeleton className="h-8 w-20 rounded-control" />
-            <Skeleton className="mt-2 h-3 w-24 rounded-control" />
+            <div className="font-heading text-2xl font-normal tabular-nums sm:text-[28px]">
+              <Skeleton>{value}</Skeleton>
+            </div>
+            <p className="mt-1 text-xs">
+              <Skeleton>Property metric</Skeleton>
+            </p>
           </div>
         ))}
       </div>
       <div className="grid divide-y divide-line border-b border-line bg-surface lg:grid-cols-2 lg:divide-x lg:divide-y-0">
         <div className="space-y-3 px-6 py-5 sm:px-7">
-          <Skeleton className="h-4 w-32 rounded-control" />
-          <Skeleton className="h-24 w-full rounded-control" />
+          <h2 className="text-xs font-semibold tracking-[0.06em] uppercase">
+            <Skeleton>Property details</Skeleton>
+          </h2>
+          <div className="divide-y divide-line">
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-4"
+              >
+                <span className="text-xs">
+                  <Skeleton>Location</Skeleton>
+                </span>
+                <span className="text-[13px] leading-5">
+                  <Skeleton>
+                    123 Ayala Avenue, Makati City, Metro Manila
+                  </Skeleton>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
         <div className="space-y-3 px-6 py-5 sm:px-7">
-          <Skeleton className="h-4 w-44 rounded-control" />
-          <Skeleton className="h-24 w-full rounded-control" />
+          <h2 className="text-xs font-semibold tracking-[0.06em] uppercase">
+            <Skeleton>Publication & rooms</Skeleton>
+          </h2>
+          <div className="divide-y divide-line">
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-4"
+              >
+                <span className="text-xs">
+                  <Skeleton>Status</Skeleton>
+                </span>
+                <span className="text-[13px] leading-5">
+                  <Skeleton>Published on Movietelle marketplace</Skeleton>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

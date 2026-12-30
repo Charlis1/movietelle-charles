@@ -423,3 +423,62 @@
     cursor: pointer;
   }
 }
+
+/* Zero-CLS intrinsic skeleton loaders (self-wrapping & bone-on-element) */
+@keyframes mt-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@layer components {
+  .skeleton-shimmer {
+    background-color: color-mix(in srgb, var(--m-line) 72%, transparent);
+    animation: mt-skeleton-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .skeleton-wrap {
+    position: relative;
+    display: inline-block;
+    border-radius: var(--m-radius-control, 6px);
+    background-color: color-mix(in srgb, var(--m-line) 72%, transparent);
+    color: transparent !important;
+    user-select: none;
+    pointer-events: none;
+    animation: mt-skeleton-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .skeleton-wrap > * {
+    visibility: hidden !important;
+  }
+
+  .skeleton-bone {
+    border-radius: var(--m-radius-control, 6px);
+    background-color: color-mix(
+      in srgb,
+      var(--m-line) 72%,
+      transparent
+    ) !important;
+    border-color: transparent !important;
+    color: transparent !important;
+    user-select: none;
+    pointer-events: none;
+    animation: mt-skeleton-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .skeleton-bone > * {
+    visibility: hidden !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer,
+  .skeleton-wrap,
+  .skeleton-bone {
+    animation: none;
+  }
+}

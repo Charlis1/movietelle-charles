@@ -66,17 +66,33 @@ function CalendarSkeleton() {
       aria-label="Loading calendar"
     >
       <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
-        <Skeleton className="h-3 w-20 rounded-control" />
-        <Skeleton className="mt-2 h-7 w-32 rounded-control" />
+        <p className="font-mono text-[11px] tracking-[0.06em] uppercase">
+          <Skeleton>Schedule</Skeleton>
+        </p>
+        <h1 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
+          <Skeleton>Calendar</Skeleton>
+        </h1>
       </div>
       <div className="flex items-center justify-between gap-4 border-b border-line bg-surface px-6 py-3 sm:px-7">
-        <Skeleton className="h-8 w-52 rounded-control" />
-        <Skeleton className="h-8 w-64 rounded-control" />
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Skeleton>January 2026</Skeleton>
+          <Skeleton>Today</Skeleton>
+        </div>
+        <div className="h-9 w-64 max-w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm">
+          <Skeleton>Search guest or room...</Skeleton>
+        </div>
       </div>
       <div className="grid grid-cols-7 gap-px border-b border-line bg-line">
         {Array.from({ length: 14 }, (_, index) => (
-          <div key={index} className="h-28 bg-surface p-2">
-            <Skeleton className="h-4 w-6 rounded-control" />
+          <div key={index} className="min-h-28 bg-surface p-2">
+            <span className="text-xs font-medium tabular-nums">
+              <Skeleton>{index + 1}</Skeleton>
+            </span>
+            {index % 3 === 0 ? (
+              <div className="mt-2 truncate px-1.5 py-0.5 text-[11px]">
+                <Skeleton className="block w-full">Guest Stay</Skeleton>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>

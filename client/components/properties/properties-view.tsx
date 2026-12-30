@@ -63,20 +63,48 @@ function PropertiesSkeleton() {
       aria-label="Loading properties"
     >
       <div className="border-b border-line bg-canvas px-6 py-4 sm:px-7">
-        <Skeleton className="h-3 w-20 rounded-control" />
-        <Skeleton className="mt-2 h-7 w-36 rounded-control" />
+        <p className="font-mono text-[11px] tracking-[0.06em] uppercase">
+          <Skeleton>Portfolio</Skeleton>
+        </p>
+        <h1 className="mt-1 font-sans text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
+          <Skeleton>Properties</Skeleton>
+        </h1>
       </div>
       <div className="flex items-center justify-between gap-4 border-b border-line bg-surface px-6 py-3 sm:px-7">
-        <Skeleton className="h-4 w-40 rounded-control" />
-        <Skeleton className="h-8 w-64 rounded-control" />
+        <p className="text-xs">
+          <Skeleton>2 properties · 12 rooms</Skeleton>
+        </p>
+        <div className="h-9 w-64 max-w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm">
+          <Skeleton>Search properties...</Skeleton>
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-2">
         {[0, 1].map((item) => (
           <div key={item} className="bg-surface p-6 sm:p-7">
-            <Skeleton className="h-6 w-52 rounded-control" />
-            <Skeleton className="mt-2 h-3 w-40 rounded-control" />
-            <Skeleton className="mt-5 h-16 w-full rounded-control" />
-            <Skeleton className="mt-5 h-4 w-64 rounded-control" />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-heading text-xl font-normal">
+                  <Skeleton>The Heritage Suites Makati</Skeleton>
+                </h2>
+                <p className="mt-1 text-xs">
+                  <Skeleton>Makati City, Metro Manila</Skeleton>
+                </p>
+              </div>
+              <span className="text-xs font-medium">
+                <Skeleton>Published</Skeleton>
+              </span>
+            </div>
+            <p className="mt-4 text-sm leading-relaxed">
+              <Skeleton as="div" className="block">
+                Boutique short-term rental suites with self check-in and curated
+                in-room amenities.
+              </Skeleton>
+            </p>
+            <div className="mt-5 flex items-center gap-4 text-xs">
+              <Skeleton>6 rooms</Skeleton>
+              <Skeleton>Check-in 14:00</Skeleton>
+              <Skeleton>Check-out 12:00</Skeleton>
+            </div>
           </div>
         ))}
       </div>

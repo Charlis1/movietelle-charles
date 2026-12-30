@@ -17,65 +17,13 @@ import { formatCurrency, formatPercent } from "@/lib/format";
 import { isOccupiedOn } from "@/controllers/app-data-queries";
 import { useMemo } from "react";
 
-function OverviewSkeleton() {
-  return (
-    <div
-      className="flex flex-1 flex-col border-b border-line bg-surface"
-      aria-busy="true"
-      aria-label="Loading workspace overview"
-    >
-      <div className="grid flex-1 grid-cols-1 xl:grid-cols-[1.38fr_1fr]">
-        <div className="border-b border-line xl:border-r xl:border-b-0">
-          <div className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
-            <Skeleton className="h-3 w-28 rounded-control" />
-            <Skeleton className="mt-3 h-7 w-44 rounded-control" />
-          </div>
-          <div className="divide-y divide-line">
-            {Array.from({ length: 4 }, (_, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between gap-4 px-6 py-4 sm:px-7"
-              >
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-40 rounded-control" />
-                  <Skeleton className="h-3 w-56 rounded-control" />
-                </div>
-                <Skeleton className="h-5 w-20 rounded-control" />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div>
-          <div className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
-            <Skeleton className="h-3 w-32 rounded-control" />
-            <Skeleton className="mt-2 h-6 w-36 rounded-control" />
-          </div>
-          <div className="grid grid-cols-2 border-b border-line">
-            <div className="border-r border-line px-6 py-5">
-              <Skeleton className="h-3 w-20 rounded-control" />
-              <Skeleton className="mt-3 h-8 w-20 rounded-control" />
-            </div>
-            <div className="px-6 py-5">
-              <Skeleton className="h-3 w-24 rounded-control" />
-              <Skeleton className="mt-3 h-8 w-32 rounded-control" />
-            </div>
-          </div>
-          <div className="px-6 py-5">
-            <Skeleton className="h-48 w-full rounded-control" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function DashboardView() {
   const { data, ready } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const todayValue = useToday();
   const { isStaffOnly } = useActiveOrganizationRole();
-  const today = todayValue || "2000-01-01";
-  const dateReady = todayValue.length > 0;
+  const today = todayValue || "2026-01-15";
+  const isLoading = !ready || todayValue.length === 0;
 
   const scoped = useMemo(() => {
     const reservations = data.reservations.filter(
@@ -98,11 +46,7 @@ export function DashboardView() {
     };
   }, [data, selectedPropertyId]);
 
-  if (!ready || !dateReady) {
-    return <OverviewSkeleton />;
-  }
-
-  if (data.properties.length === 0) {
+  if (!isLoading && data.properties.length === 0) {
     return <OverviewEmptyState />;
   }
 
@@ -136,21 +80,27 @@ export function DashboardView() {
       ? null
       : data.properties.find((property) => property.id === selectedPropertyId);
 
-  const scopeLabel = selectedProperty
-    ? selectedProperty.name
-    : `${data.properties.length} ${data.properties.length === 1 ? "property" : "properties"}`;
+  const scopeLabel = isLoading
+    ? "3 properties"
+    : selectedProperty
+      ? selectedProperty.name
+      : `${data.properties.length} ${data.properties.length === 1 ? "property" : "properties"}`;
 
   const monthLabel = formatMonthYear(today);
 
   return (
-    <div className="flex flex-1 flex-col border-b border-line bg-surface">
-      <OverviewSetupRibbon />
+    <div
+      className="flex flex-1 flex-col border-b border-line bg-surface"
+      aria-busy={isLoading || undefined}
+      aria-label={isLoading ? "Loading workspace overview" : undefined}
+    >
+      {!isLoading ? <OverviewSetupRibbon /> : null}
 
       <div className="grid flex-1 grid-cols-1 xl:grid-cols-[1.38fr_1fr]">
         <div className="min-w-0 border-b border-line xl:border-r xl:border-b-0">
           <section className="border-b border-line bg-canvas px-6 py-6 sm:px-7">
             <p className="font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
-              {formatDate(today)}
+              <Skeleton loading={isLoading}>{formatDate(today)}</Skeleton>
             </p>
             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-4">
               <h1 className="font-sans text-2xl font-semibold tracking-[-0.02em] text-ink sm:text-[28px]">
@@ -158,56 +108,118 @@ export function DashboardView() {
                 <span className="font-heading font-normal italic">shift</span>
               </h1>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
-                <span className="text-ink">
-                  <span className="font-semibold">{arrivals.length}</span>{" "}
-                  <span className="text-muted">
-                    {arrivals.length === 1 ? "Arrival" : "Arrivals"}
+                <Skeleton loading={isLoading}>
+                  <span className="text-ink">
+                    <span className="font-semibold">
+                      {isLoading ? 4 : arrivals.length}
+                    </span>{" "}
+                    <span className="text-muted">
+                      {arrivals.length === 1 && !isLoading
+                        ? "Arrival"
+                        : "Arrivals"}
+                    </span>
                   </span>
-                </span>
+                </Skeleton>
                 <span className="text-muted/60" aria-hidden>
                   ·
                 </span>
-                <span className="text-ink">
-                  <span className="font-semibold">{departures.length}</span>{" "}
-                  <span className="text-muted">
-                    {departures.length === 1 ? "Departure" : "Departures"}
+                <Skeleton loading={isLoading}>
+                  <span className="text-ink">
+                    <span className="font-semibold">
+                      {isLoading ? 2 : departures.length}
+                    </span>{" "}
+                    <span className="text-muted">
+                      {departures.length === 1 && !isLoading
+                        ? "Departure"
+                        : "Departures"}
+                    </span>
                   </span>
-                </span>
+                </Skeleton>
                 <span className="text-muted/60" aria-hidden>
                   ·
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={
-                      needsReview > 0
-                        ? "size-1.5 bg-danger"
-                        : "size-1.5 bg-muted/40"
-                    }
-                    aria-hidden
-                  />
-                  <span
-                    className={
-                      needsReview > 0
-                        ? "font-semibold text-danger"
-                        : "font-medium text-muted"
-                    }
-                  >
-                    {needsReview} Needs review
+                <Skeleton loading={isLoading}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span
+                      className={
+                        needsReview > 0
+                          ? "size-1.5 bg-danger"
+                          : "size-1.5 bg-muted/40"
+                      }
+                      aria-hidden
+                    />
+                    <span
+                      className={
+                        needsReview > 0
+                          ? "font-semibold text-danger"
+                          : "font-medium text-muted"
+                      }
+                    >
+                      {isLoading ? 1 : needsReview} Needs review
+                    </span>
                   </span>
-                </span>
+                </Skeleton>
               </div>
             </div>
           </section>
 
           <div className="border-b border-line">
-            <OverviewCheckInQueue />
+            {isLoading ? (
+              <div className="divide-y divide-line px-6 py-4 sm:px-7">
+                {[0, 1, 2].map((row) => (
+                  <div
+                    key={row}
+                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium leading-snug">
+                        <Skeleton>Guest Check-in Queue</Skeleton>
+                      </p>
+                      <p className="text-xs leading-snug">
+                        <Skeleton>
+                          RES-2026-0001 · Suite 101 · ID pending
+                        </Skeleton>
+                      </p>
+                    </div>
+                    <span className="text-xs font-medium">
+                      <Skeleton>Needs review</Skeleton>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <OverviewCheckInQueue />
+            )}
           </div>
 
           <div className="border-b border-line">
-            <ArrivalDeparturePanel />
+            {isLoading ? (
+              <div className="divide-y divide-line px-6 py-4 sm:px-7">
+                {[0, 1].map((row) => (
+                  <div
+                    key={row}
+                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium leading-snug">
+                        <Skeleton>Arrival & Departure</Skeleton>
+                      </p>
+                      <p className="text-xs leading-snug">
+                        <Skeleton>Deluxe Suite · Check-in 2:00 PM</Skeleton>
+                      </p>
+                    </div>
+                    <span className="text-xs font-medium">
+                      <Skeleton>Confirmed</Skeleton>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ArrivalDeparturePanel />
+            )}
           </div>
 
-          <StaffOperations />
+          {isLoading ? null : <StaffOperations />}
         </div>
 
         <aside className="min-w-0 bg-surface">
@@ -220,7 +232,9 @@ export function DashboardView() {
                 Business pulse
               </h2>
               <p className="min-w-0 max-w-full truncate text-xs text-muted">
-                {monthLabel} · {scopeLabel}
+                <Skeleton loading={isLoading}>
+                  {monthLabel} · {scopeLabel}
+                </Skeleton>
               </p>
             </div>
           </section>
@@ -241,11 +255,17 @@ export function DashboardView() {
             >
               <dt className="text-xs text-muted">Occupancy</dt>
               <dd className="mt-1.5 font-heading text-3xl font-normal tabular-nums text-ink sm:text-[34px]">
-                {formatPercent(occupancy)}
+                <Skeleton loading={isLoading}>
+                  {formatPercent(isLoading ? 72 : occupancy)}
+                </Skeleton>
               </dd>
               <p className="mt-1 text-xs tabular-nums text-muted">
-                {occupied} of {scoped.rooms.length}{" "}
-                {scoped.rooms.length === 1 ? "room" : "rooms"} occupied
+                <Skeleton loading={isLoading}>
+                  {isLoading ? 6 : occupied} of{" "}
+                  {isLoading ? 8 : scoped.rooms.length}{" "}
+                  {scoped.rooms.length === 1 && !isLoading ? "room" : "rooms"}{" "}
+                  occupied
+                </Skeleton>
               </p>
             </div>
 
@@ -253,18 +273,49 @@ export function DashboardView() {
               <div className="min-w-0 px-6 py-5 sm:px-7">
                 <dt className="text-xs text-muted">Month revenue</dt>
                 <dd className="mt-1.5 break-words font-heading text-2xl font-normal tabular-nums text-ink sm:text-[34px]">
-                  {formatCurrency(revenue)}
+                  <Skeleton loading={isLoading}>
+                    {formatCurrency(isLoading ? 124500 : revenue)}
+                  </Skeleton>
                 </dd>
-                <p className="mt-1 truncate text-xs text-muted">{scopeLabel}</p>
+                <p className="mt-1 truncate text-xs text-muted">
+                  <Skeleton loading={isLoading}>{scopeLabel}</Skeleton>
+                </p>
               </div>
             ) : null}
           </dl>
 
           <div className="border-b border-line">
-            <OccupancyChart />
+            {isLoading ? (
+              <div className="space-y-3 px-6 py-5 sm:px-7">
+                <p className="text-xs font-medium">
+                  <Skeleton>Occupancy trend</Skeleton>
+                </p>
+                <Skeleton className="h-40 w-full rounded-control" />
+              </div>
+            ) : (
+              <OccupancyChart />
+            )}
           </div>
 
-          <ActivityFeed activities={scoped.activities} />
+          {isLoading ? (
+            <div className="divide-y divide-line px-6 py-4 sm:px-7">
+              {[0, 1, 2].map((row) => (
+                <div
+                  key={row}
+                  className="space-y-1 py-2.5 first:pt-0 last:pb-0"
+                >
+                  <p className="text-xs font-medium">
+                    <Skeleton>Reservation status updated</Skeleton>
+                  </p>
+                  <p className="text-[11px]">
+                    <Skeleton>Just now · Front desk</Skeleton>
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ActivityFeed activities={scoped.activities} />
+          )}
         </aside>
       </div>
     </div>

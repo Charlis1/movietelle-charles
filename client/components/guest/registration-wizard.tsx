@@ -64,11 +64,57 @@ function draftKey(token: string) {
 function WizardSkeleton() {
   return (
     <GuestContainer>
-      <Skeleton className="mx-auto h-8 w-full max-w-80 rounded-full bg-surface" />
-      <Skeleton className="mt-8 h-20 rounded-card bg-surface" />
+      <div
+        className="mx-auto flex max-w-80 items-center justify-center gap-3 rounded-full border border-line bg-surface px-4 py-2 text-xs"
+        aria-busy="true"
+        aria-label="Loading check-in registration"
+      >
+        <Skeleton>Step 1</Skeleton>
+        <Skeleton>Step 2</Skeleton>
+        <Skeleton>Step 3</Skeleton>
+      </div>
+      <div className="mt-8 rounded-card border border-line bg-surface px-6 py-5">
+        <p className="font-mono text-[11px] tracking-[0.06em] uppercase">
+          <Skeleton>Guest pre-arrival check-in</Skeleton>
+        </p>
+        <h1 className="mt-1 font-heading text-2xl font-normal">
+          <Skeleton>Complete your registration</Skeleton>
+        </h1>
+      </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <Skeleton className="h-96 rounded-card bg-surface" />
-        <Skeleton className="h-96 rounded-card bg-surface" />
+        <div className="space-y-4 rounded-card border border-line bg-surface p-6">
+          <h2 className="font-heading text-lg font-normal">
+            <Skeleton>Guest information</Skeleton>
+          </h2>
+          <div className="space-y-3">
+            {[0, 1, 2, 3].map((row) => (
+              <div key={row} className="space-y-1.5">
+                <p className="text-xs font-medium">
+                  <Skeleton>Field label</Skeleton>
+                </p>
+                <div className="h-10 w-full rounded-control border border-line bg-canvas px-3 py-2 text-sm">
+                  <Skeleton>Placeholder value</Skeleton>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-4 rounded-card border border-line bg-surface p-6">
+          <h2 className="font-heading text-lg font-normal">
+            <Skeleton>Stay summary</Skeleton>
+          </h2>
+          <div className="space-y-2.5 text-sm">
+            <Skeleton as="div" className="block">
+              Deluxe Suite · 2 nights
+            </Skeleton>
+            <Skeleton as="div" className="block">
+              Check-in Jan 15, 2026 · 14:00
+            </Skeleton>
+            <Skeleton as="div" className="block">
+              Check-out Jan 17, 2026 · 12:00
+            </Skeleton>
+          </div>
+        </div>
       </div>
     </GuestContainer>
   );
