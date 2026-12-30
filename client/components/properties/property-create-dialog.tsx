@@ -44,10 +44,7 @@ const propertyCreateSchema = z.object({
   city: z.string().trim().min(2, "Enter a city."),
   province: z.string().trim().optional().default(""),
   address: z.string().trim().min(4, "Enter the street address."),
-  description: z
-    .string()
-    .trim()
-    .min(1, "Add a guest-facing description."),
+  description: z.string().trim().min(1, "Add a guest-facing description."),
   amenities: z
     .array(z.string())
     .min(1, "Select at least one amenity.")
@@ -306,12 +303,13 @@ export function PropertyCreateDialog({
       };
       await upsertProperty(property);
       toast.success("Property saved", {
-        description: `Now add your first room for ${property.name} to unlock marketplace submission.`,
+        description: `Add your first room for ${property.name} to unlock marketplace submission.`,
       });
       reset(defaultValues);
       onClose();
-      const roomsUrl = `${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(property.id)}`;
-      router.push(roomsUrl);
+      router.push(
+        deskHref(`/admin/properties/${encodeURIComponent(property.id)}`),
+      );
     } catch (error) {
       toast.error("Could not create property", {
         description: userFacingError(error, "Check the form and try again."),

@@ -52,9 +52,11 @@ function statusLabel(status: string): string {
 export function PropertyPublicationPanel({
   propertyId,
   onEditProperty,
+  onAddRoom,
 }: {
   propertyId: string;
   onEditProperty?: () => void;
+  onAddRoom?: () => void;
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -231,13 +233,24 @@ export function PropertyPublicationPanel({
                       <span>{issue}</span>
                     </span>
                     {isAdminOrOwner && isRoomIssue ? (
-                      <Link
-                        href={`${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(propertyId)}`}
-                        className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
-                      >
-                        Add room
-                        <ArrowRight className="size-3" aria-hidden />
-                      </Link>
+                      onAddRoom ? (
+                        <button
+                          type="button"
+                          onClick={onAddRoom}
+                          className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          Add room
+                          <ArrowRight className="size-3" aria-hidden />
+                        </button>
+                      ) : (
+                        <Link
+                          href={`${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(propertyId)}`}
+                          className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          Add room
+                          <ArrowRight className="size-3" aria-hidden />
+                        </Link>
+                      )
                     ) : isAdminOrOwner && onEditProperty ? (
                       <button
                         type="button"

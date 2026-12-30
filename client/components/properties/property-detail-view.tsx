@@ -3,6 +3,7 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { PropertyEditDialog } from "@/components/properties/property-edit-dialog";
 import { PropertyPublicationPanel } from "@/components/properties/property-publication-panel";
+import { RoomCreateDialog } from "@/components/rooms/room-create-dialog";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -13,10 +14,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
+import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate } from "@/lib/dates";
 import { formatCurrency, humanize } from "@/lib/format";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
@@ -25,6 +28,7 @@ import {
   ChevronRight,
   KeyRound,
   MapPin,
+  Plus,
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
@@ -86,10 +90,13 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   const { data, ready, upsertProperty, deleteProperty } = useAppData();
   const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
   const { isAdminOrOwner } = useActiveOrganizationRole();
+  const activeHostSlug = useActiveOrganizationSlug();
+  const queryClient = useQueryClient();
   const deskHref = useHostDeskHref();
   const router = useRouter();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
+  const [addingRoom, setAddingRoom] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -263,6 +270,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
       <PropertyPublicationPanel
         propertyId={property.id}
         onEditProperty={isAdminOrOwner ? () => setEditing(true) : undefined}
+        onAddRoom={isAdminOrOwner ? () => setAddingRoom(true) : undefined}
       />
 
       <div className="grid divide-y divide-line border-b border-line bg-surface lg:grid-cols-2 lg:divide-x lg:divide-y-0">
@@ -383,13 +391,26 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
               {rooms.length}
             </span>
           </div>
-          <Link
-            href={`${deskHref("/rooms")}?propertyId=${encodeURIComponent(property.id)}`}
-            className="inline-flex items-center gap-0.5 text-xs font-medium text-primary transition-colors hover:text-primary-hover"
-          >
-            Manage rooms
-            <ChevronRight className="size-3.5" aria-hidden />
-          </Link>
+          <div className="flex items-center gap-3">
+            {isAdminOrOwner ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAddingRoom(true)}
+                className="text-xs"
+              >
+                <Plus className="size-3.5" aria-hidden />
+                Add room
+              </Button>
+            ) : null}
+            <Link
+              href={`${deskHref("/rooms")}?propertyId=${encodeURIComponent(property.id)}`}
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-primary transition-colors hover:text-primary-hover"
+            >
+              Manage rooms
+              <ChevronRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
         </div>
         {rooms.length ? (
           <>
@@ -439,12 +460,13 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
               description="Add at least one room so guests can search availability and book this property."
               action={
                 isAdminOrOwner ? (
-                  <Link
-                    href={`${deskHref("/rooms")}?addRoom=1&propertyId=${encodeURIComponent(property.id)}`}
-                    className={buttonStyles({ variant: "primary", size: "sm" })}
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setAddingRoom(true)}
                   >
                     Add room
-                  </Link>
+                  </Button>
                 ) : undefined
               }
             />
@@ -547,6 +569,17 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         property={property}
         open={editing}
         onClose={() => setEditing(false)}
+      />
+
+      <RoomCreateDialog
+        open={addingRoom}
+        onClose={() => setAddingRoom(false)}
+        defaultPropertyId={property.id}
+        onCreated={() => {
+          void queryClient.invalidateQueries({
+            queryKey: ["property-publication", activeHostSlug, property.id],
+          });
+        }}
       />
 
       <ConfirmationDialog

@@ -117,10 +117,12 @@ export function RoomCreateDialog({
   open,
   onClose,
   defaultPropertyId,
+  onCreated,
 }: {
   open: boolean;
   onClose: () => void;
   defaultPropertyId: string;
+  onCreated?: () => void;
 }) {
   const { data, upsertRoom, upsertRoomType } = useAppData();
   const { toast } = useToast();
@@ -188,6 +190,7 @@ export function RoomCreateDialog({
       toast.success("Room added", {
         description: `${room.name} is listed and ready for bookings.`,
       });
+      onCreated?.();
       onClose();
     } catch (error) {
       toast.error("Could not add room", {
