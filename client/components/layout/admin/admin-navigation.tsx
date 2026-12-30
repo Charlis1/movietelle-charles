@@ -8,10 +8,7 @@ import { useOrganizationScope } from "@/components/providers/organization-provid
 import { fetchPlatformSession } from "@/controllers/platform-controller";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { authClient } from "@/lib/auth/client";
-import {
-  hostDeskBaseFromSlug,
-  isPlatformOnlyDeskPathname,
-} from "@/lib/host-desk-path";
+import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
@@ -38,7 +35,6 @@ export function AdminNavigation({
     queryFn: fetchPlatformSession,
     enabled: Boolean(userId),
   });
-  const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
   const navSections = useMemo(() => {
     const overviewHref = "/platform";
     const listingsHref = deskBase
@@ -59,9 +55,6 @@ export function AdminNavigation({
         },
       ],
     };
-    if (platformOnlyDesk) {
-      return [platformSection];
-    }
     const baseSections = adminNavSectionsForBase(deskBase);
     const sections = isStaffOnly
       ? baseSections
@@ -79,12 +72,7 @@ export function AdminNavigation({
       return sections;
     }
     return [...sections, platformSection];
-  }, [
-    deskBase,
-    isStaffOnly,
-    platformOnlyDesk,
-    platformSession.data?.platformAdmin,
-  ]);
+  }, [deskBase, isStaffOnly, platformSession.data?.platformAdmin]);
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const pendingCount = filterReservations(data, {

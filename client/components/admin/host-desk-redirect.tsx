@@ -38,10 +38,6 @@ function HostDeskRedirectInner({ deskPath }: { deskPath: string }) {
   });
 
   useEffect(() => {
-    if (platformQuery.data?.platformAdmin && deskPath === "/dashboard") {
-      router.replace("/platform");
-      return;
-    }
     if (memberships && memberships.length === 1) {
       router.replace(hostDeskHref(memberships[0].slug, deskPathWithQuery));
       return;
@@ -50,7 +46,6 @@ function HostDeskRedirectInner({ deskPath }: { deskPath: string }) {
       router.replace("/platform");
     }
   }, [
-    deskPath,
     memberships,
     noMemberships,
     platformQuery.data?.platformAdmin,
