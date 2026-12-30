@@ -2,11 +2,15 @@
 
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
+import { TaskCreateDialog } from "@/components/dashboard/task-create-dialog";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import type { StaffTask } from "@/controllers/domain-types";
+import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { userFacingError } from "@/lib/api-error";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Plus } from "lucide-react";
+import { useState } from "react";
 
 const taskStatusMeta: Record<
   StaffTask["status"],
@@ -26,7 +30,9 @@ const taskStatusOrder: Record<StaffTask["status"], number> = {
 export function StaffOperations() {
   const { data, updateTask } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
+  const { isAdminOrOwner } = useActiveOrganizationRole();
   const { toast } = useToast();
+  const [createOpen, setCreateOpen] = useState(false);
 
   const scopedRooms = data.rooms.filter(
     (room) =>
@@ -53,10 +59,24 @@ export function StaffOperations() {
         >
           Room &amp; staff readiness
         </h2>
-        <p className="font-mono text-xs tabular-nums text-muted">
-          {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"} ·{" "}
-          {readyRooms} {readyRooms === 1 ? "room" : "rooms"} ready
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="font-mono text-xs tabular-nums text-muted">
+            {openTasks.length} open {openTasks.length === 1 ? "task" : "tasks"}{" "}
+            · {readyRooms} {readyRooms === 1 ? "room" : "rooms"} ready
+          </p>
+          {isAdminOrOwner ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs"
+              disabled={!scopedRooms.length}
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              New task
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {scopedTasks.length > 0 ? (
@@ -144,8 +164,27 @@ export function StaffOperations() {
           <p className="mt-1 text-xs text-muted">
             Housekeeping and maintenance assignments will appear here.
           </p>
+          {isAdminOrOwner && scopedRooms.length > 0 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4 text-xs"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              New task
+            </Button>
+          ) : null}
         </div>
       )}
+
+      {createOpen ? (
+        <TaskCreateDialog
+          open={createOpen}
+          defaultPropertyId={selectedPropertyId}
+          onClose={() => setCreateOpen(false)}
+        />
+      ) : null}
     </section>
   );
 }
