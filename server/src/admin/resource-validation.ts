@@ -74,6 +74,9 @@ export function validateRoomUpsert(
   ) {
     return "Readiness note must be under 300 characters.";
   }
+  if (room.archived !== undefined && typeof room.archived !== "boolean") {
+    return "Room archived flag must be a boolean.";
+  }
   return null;
 }
 
@@ -108,6 +111,12 @@ export function validatePropertyUpsert(
       !property.photos.every((item) => typeof item === "string"))
   ) {
     return "Property photos must be a list of strings.";
+  }
+  if (
+    property.archived !== undefined &&
+    typeof property.archived !== "boolean"
+  ) {
+    return "Property archived flag must be a boolean.";
   }
   return null;
 }
@@ -167,5 +176,145 @@ export function validateTaskPatch(
   return {
     ok: true,
     status: typeof patch.status === "string" ? patch.status : undefined,
+  };
+}
+
+const ALLOWED_CREATE_PAYMENT_METHODS = new Set([
+  "GCash",
+  "Maya",
+  "Bank transfer",
+  "Card",
+  "Cash",
+]);
+
+const ALLOWED_CREATE_PAYMENT_STATUSES = new Set([
+  "paid",
+  "partial",
+  "pending",
+  "overdue",
+]);
+
+const ALLOWED_TASK_TYPES = new Set([
+  "housekeeping",
+  "maintenance",
+  "assistance",
+]);
+
+export interface PaymentCreateValues {
+  reservationId: string;
+  amount: number;
+  method: "GCash" | "Maya" | "Bank transfer" | "Card" | "Cash";
+  status: "paid" | "partial" | "pending" | "overdue";
+  reference: string;
+  paidAt: string;
+}
+
+export function validatePaymentCreate(
+  body: Record<string, unknown>,
+): { ok: true; value: PaymentCreateValues } | { ok: false; message: string } {
+  const reservationId =
+    typeof body.reservationId === "string" ? body.reservationId.trim() : "";
+  if (!reservationId) {
+    return { ok: false, message: "Select a reservation for this payment." };
+  }
+  const amount = body.amount;
+  if (
+    typeof amount !== "number" ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    amount > 100_000_000
+  ) {
+    return { ok: false, message: "Enter a payment amount greater than zero." };
+  }
+  const method = typeof body.method === "string" ? body.method : "Cash";
+  if (!ALLOWED_CREATE_PAYMENT_METHODS.has(method)) {
+    return {
+      ok: false,
+      message:
+        "Payment method must be GCash, Maya, Bank transfer, Card, or Cash.",
+    };
+  }
+  const status = typeof body.status === "string" ? body.status : "paid";
+  if (!ALLOWED_CREATE_PAYMENT_STATUSES.has(status)) {
+    return {
+      ok: false,
+      message: "Payment status must be paid, partial, pending, or overdue.",
+    };
+  }
+  const reference =
+    typeof body.reference === "string" ? body.reference.trim() : "";
+  if (reference.length > 160) {
+    return {
+      ok: false,
+      message: "Payment reference must be under 160 characters.",
+    };
+  }
+  const paidAt =
+    typeof body.paidAt === "string" && body.paidAt.trim()
+      ? body.paidAt.trim()
+      : new Date().toISOString();
+  if (paidAt.length > 64) {
+    return { ok: false, message: "Invalid payment date." };
+  }
+  return {
+    ok: true,
+    value: {
+      reservationId,
+      amount: Math.round(amount),
+      method: method as PaymentCreateValues["method"],
+      status: status as PaymentCreateValues["status"],
+      reference,
+      paidAt,
+    },
+  };
+}
+
+export interface TaskCreateValues {
+  title: string;
+  roomId: string;
+  type: "housekeeping" | "maintenance" | "assistance";
+  assignee: string;
+  dueAt: string;
+}
+
+export function validateTaskCreate(
+  body: Record<string, unknown>,
+): { ok: true; value: TaskCreateValues } | { ok: false; message: string } {
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  if (title.length < 2 || title.length > 160) {
+    return { ok: false, message: "Task title must be 2 to 160 characters." };
+  }
+  const roomId = typeof body.roomId === "string" ? body.roomId.trim() : "";
+  if (!roomId) {
+    return { ok: false, message: "Select a room for this task." };
+  }
+  const type = typeof body.type === "string" ? body.type : "housekeeping";
+  if (!ALLOWED_TASK_TYPES.has(type)) {
+    return {
+      ok: false,
+      message: "Task type must be housekeeping, maintenance, or assistance.",
+    };
+  }
+  const assignee =
+    typeof body.assignee === "string" ? body.assignee.trim() : "";
+  if (assignee.length < 2 || assignee.length > 100) {
+    return { ok: false, message: "Assignee must be 2 to 100 characters." };
+  }
+  const dueAt =
+    typeof body.dueAt === "string" && body.dueAt.trim()
+      ? body.dueAt.trim()
+      : new Date().toISOString();
+  if (dueAt.length > 64) {
+    return { ok: false, message: "Invalid due date." };
+  }
+  return {
+    ok: true,
+    value: {
+      title,
+      roomId,
+      type: type as TaskCreateValues["type"],
+      assignee,
+      dueAt,
+    },
   };
 }

@@ -24,8 +24,10 @@ import { bookingId } from "../booking/records.js";
 import { paymentSummary } from "../admin/payment-summary.js";
 import {
   validateGuestUpsert,
+  validatePaymentCreate,
   validatePropertyUpsert,
   validateRoomUpsert,
+  validateTaskCreate,
   validateTaskPatch,
 } from "../admin/resource-validation.js";
 import { asRecord } from "../lib/unknown.js";
@@ -357,6 +359,95 @@ adminResourcesRouter.delete(
   }),
 );
 
+adminResourcesRouter.post(
+  "/payments",
+  requireOrganizationRole("admin"),
+  asyncRoute(async (req, res) => {
+    const validated = validatePaymentCreate(asRecord(req.body));
+    if (!validated.ok) {
+      return res.status(400).json(errorMessage(validated.message));
+    }
+    const { reservationId, amount, method, status, paidAt } = validated.value;
+    const organizationId = req.organization!.id;
+    try {
+      const inOrg = await reservationBelongsToOrganization(
+        reservationId,
+        organizationId,
+      );
+      if (!inOrg) {
+        return res
+          .status(404)
+          .json(errorMessage("Reservation not found in this host workspace."));
+      }
+      const data = await buildAppSnapshot(organizationId);
+      const found = data.reservations.find(
+        (item) => asRecord(item).id === reservationId,
+      );
+      if (!found) {
+        return res
+          .status(404)
+          .json(errorMessage("Reservation not found in this host workspace."));
+      }
+      const paymentId = bookingId("pay");
+      const reference =
+        validated.value.reference ||
+        `DESK-${paymentId.slice(-6).toUpperCase()}`;
+      const payment = {
+        id: paymentId,
+        reservationId,
+        amount,
+        method,
+        status,
+        paidAt,
+        reference,
+        refundedAmount: 0,
+      };
+      const total = Number(asRecord(found).totalAmount ?? 0);
+      const reservationPayments = [
+        ...data.payments
+          .map((item) => asRecord(item))
+          .filter((item) => item.reservationId === reservationId),
+        payment,
+      ];
+      const summary = paymentSummary(total, reservationPayments, status);
+      const reservation = {
+        ...asRecord(found),
+        paymentStatus: summary.paymentStatus,
+        balance: summary.balance,
+      };
+      const transaction =
+        status === "paid" || status === "partial"
+          ? {
+              id: bookingId("txn"),
+              attemptId: null,
+              reservationId,
+              kind: "charge",
+              state: "SUCCEEDED",
+              amount,
+              method,
+              reference,
+              createdAt: paidAt,
+              note: "Payment recorded from the admin desk.",
+            }
+          : null;
+
+      await persistPaymentUpdate({
+        paymentId,
+        reservationId,
+        payment,
+        reservation,
+        transaction,
+        organizationId,
+      });
+
+      return res.status(201).json({ payment, reservation, transaction });
+    } catch (err) {
+      console.error("payment create failed", err);
+      return res.status(500).json(errorMessage("Unable to record payment."));
+    }
+  }),
+);
+
 adminResourcesRouter.patch(
   "/payments/:id",
   requireOrganizationRole("admin"),
@@ -450,6 +541,43 @@ adminResourcesRouter.patch(
     } catch (err) {
       console.error("payment update failed", err);
       return res.status(500).json(errorMessage("Unable to update payment."));
+    }
+  }),
+);
+
+adminResourcesRouter.post(
+  "/tasks",
+  requireOrganizationRole("admin"),
+  asyncRoute(async (req, res) => {
+    const validated = validateTaskCreate(asRecord(req.body));
+    if (!validated.ok) {
+      return res.status(400).json(errorMessage(validated.message));
+    }
+    const organizationId = req.organization!.id;
+    try {
+      const inOrg = await roomBelongsToOrganization(
+        validated.value.roomId,
+        organizationId,
+      );
+      if (!inOrg) {
+        return res
+          .status(404)
+          .json(errorMessage("Room not found in this host workspace."));
+      }
+      const task = {
+        id: bookingId("tsk"),
+        title: validated.value.title,
+        type: validated.value.type,
+        status: "pending",
+        assignee: validated.value.assignee,
+        roomId: validated.value.roomId,
+        dueAt: validated.value.dueAt,
+      };
+      await upsertTaskRow({ id: task.id, payload: task });
+      return res.status(201).json({ task });
+    } catch (err) {
+      console.error("task create failed", err);
+      return res.status(500).json(errorMessage("Unable to create task."));
     }
   }),
 );

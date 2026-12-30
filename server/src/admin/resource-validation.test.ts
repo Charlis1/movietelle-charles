@@ -6,8 +6,10 @@ import { mergePaymentPatch } from "../tenancy/payment-patch.js";
 import {
   STAFF_READINESS_STATUSES,
   validateGuestUpsert,
+  validatePaymentCreate,
   validatePropertyUpsert,
   validateRoomUpsert,
+  validateTaskCreate,
   validateTaskPatch,
 } from "./resource-validation.js";
 
@@ -176,6 +178,63 @@ describe("depositIsAvailable and workspace settings validation", () => {
         depositValue: 50,
       }),
       null,
+    );
+  });
+});
+
+describe("validatePaymentCreate and validateTaskCreate", () => {
+  it("validates manual payment creation inputs", () => {
+    const ok = validatePaymentCreate({
+      reservationId: "res-1",
+      amount: 2500,
+      method: "GCash",
+      status: "paid",
+      reference: "GCASH-1234",
+    });
+    assert.equal(ok.ok, true);
+    assert.equal(
+      validatePaymentCreate({ reservationId: "", amount: 1000 }).ok,
+      false,
+    );
+    assert.equal(
+      validatePaymentCreate({ reservationId: "res-1", amount: 0 }).ok,
+      false,
+    );
+    assert.equal(
+      validatePaymentCreate({
+        reservationId: "res-1",
+        amount: 500,
+        method: "Crypto",
+      }).ok,
+      false,
+    );
+  });
+
+  it("validates manual staff task creation inputs", () => {
+    const ok = validateTaskCreate({
+      title: "Turnover clean",
+      roomId: "room-1",
+      type: "housekeeping",
+      assignee: "Housekeeping team",
+    });
+    assert.equal(ok.ok, true);
+    assert.equal(
+      validateTaskCreate({
+        title: "A",
+        roomId: "room-1",
+        type: "housekeeping",
+        assignee: "Alex",
+      }).ok,
+      false,
+    );
+    assert.equal(
+      validateTaskCreate({
+        title: "Fix AC",
+        roomId: "room-1",
+        type: "invalid",
+        assignee: "Alex",
+      }).ok,
+      false,
     );
   });
 });
