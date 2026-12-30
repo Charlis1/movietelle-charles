@@ -330,6 +330,12 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setReady(false);
       setWorkspaceAccessError(null);
       dispatch({ type: "hydrate", data: emptyAppData() });
+      if (
+        hydrationMode === "admin-snapshot" &&
+        (!activeHostSlug || !sessionUserId)
+      ) {
+        return;
+      }
       try {
         const result = await loadWorkspaceData();
         if (!cancelled && gen === requestGenRef.current) {
@@ -358,7 +364,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [hydrationMode, loadWorkspaceData]);
+  }, [activeHostSlug, hydrationMode, loadWorkspaceData, sessionUserId]);
 
   useEffect(() => {
     const expire = () =>
