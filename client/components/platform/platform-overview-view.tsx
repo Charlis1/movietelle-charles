@@ -264,7 +264,7 @@ export function PlatformOverviewView() {
             </p>
           </div>
           <Link
-            href="/platform/listings"
+            href="/admin/platform/listings"
             className={buttonStyles({ variant: "primary", size: "sm" })}
           >
             Review queue
@@ -327,7 +327,7 @@ export function PlatformOverviewView() {
             title={`${totalPendingReviews} ${totalPendingReviews === 1 ? "submission needs" : "submissions need"} review`}
             action={
               <Link
-                href="/platform/listings"
+                href="/admin/platform/listings"
                 className={buttonStyles({ variant: "outline", size: "sm" })}
               >
                 Open review queue

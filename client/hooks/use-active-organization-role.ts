@@ -15,19 +15,20 @@ export function useActiveOrganizationRole(): {
   isStaffOnly: boolean;
 } {
   const activeSlug = useActiveOrganizationSlug();
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const userId = session?.user?.id ?? null;
   const membershipsQuery = useQuery({
     queryKey: ["host-memberships", userId],
     queryFn: listHostMemberships,
-    enabled: Boolean(activeSlug && userId),
+    enabled: Boolean(userId),
     staleTime: 60_000,
     retry: false,
   });
 
-  const rawRole = membershipsQuery.data?.find(
-    (entry) => entry.slug === activeSlug,
-  )?.role;
+  const matched = activeSlug
+    ? membershipsQuery.data?.find((entry) => entry.slug === activeSlug)
+    : membershipsQuery.data?.[0];
+  const rawRole = matched?.role;
   const role: ActiveWorkspaceRole | null =
     rawRole === "owner" || rawRole === "admin" || rawRole === "staff"
       ? rawRole
@@ -35,7 +36,8 @@ export function useActiveOrganizationRole(): {
 
   return {
     role,
-    isLoading: Boolean(activeSlug) && membershipsQuery.isPending,
+    isLoading:
+      sessionPending || (Boolean(userId) && membershipsQuery.isPending),
     isOwner: role === "owner",
     isAdminOrOwner: role === "owner" || role === "admin",
     isStaffOnly: role === "staff",
