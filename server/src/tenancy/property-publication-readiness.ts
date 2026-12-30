@@ -33,9 +33,6 @@ export function assessPropertyPublicationReadiness(input: {
   if (asTrimmedString(property.city).length < 2) {
     issues.push("Add the property city.");
   }
-  if (asTrimmedString(property.province).length < 2) {
-    issues.push("Add the province or region.");
-  }
   if (asTrimmedString(property.address).length < 4) {
     issues.push("Add the street address.");
   }

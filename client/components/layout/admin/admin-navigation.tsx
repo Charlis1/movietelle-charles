@@ -125,7 +125,10 @@ export function AdminNavigation({
           >
             {section.items.map((item) => {
               const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
+                item.href === "/platform"
+                  ? pathname === item.href
+                  : pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
               const showCount =
                 item.href.endsWith("/admin/check-in") && pendingCount > 0;

@@ -4,7 +4,6 @@ export type PlatformOrgRow = {
   id: string;
   slug: string;
   payload: unknown;
-  created_at: Date;
   property_count: string;
   live_property_count: string;
   pending_property_count: string;
@@ -21,7 +20,6 @@ export async function findPlatformHostDirectoryRows(): Promise<
       o.id,
       o.slug,
       o.payload,
-      o.created_at,
       COALESCE(p.property_count, 0)::text AS property_count,
       COALESCE(p.live_property_count, 0)::text AS live_property_count,
       COALESCE(p.pending_property_count, 0)::text AS pending_property_count,
@@ -32,7 +30,9 @@ export async function findPlatformHostDirectoryRows(): Promise<
     LEFT JOIN (
       SELECT
         organization_id,
-        COUNT(*) FILTER (WHERE COALESCE((payload->>'archived')::boolean, false) = false) AS property_count,
+        COUNT(*) FILTER (
+          WHERE COALESCE((payload->>'archived')::boolean, false) = false
+        ) AS property_count,
         COUNT(*) FILTER (
           WHERE payload->>'listingStatus' = 'approved'
             AND COALESCE((payload->>'archived')::boolean, false) = false
@@ -45,35 +45,39 @@ export async function findPlatformHostDirectoryRows(): Promise<
       GROUP BY organization_id
     ) p ON p.organization_id = o.id
     LEFT JOIN (
-      SELECT organization_id, COUNT(*) AS room_count
-      FROM rooms
-      GROUP BY organization_id
+      SELECT pr.organization_id, COUNT(*) AS room_count
+      FROM rooms rm
+      JOIN properties pr ON pr.id = rm.property_id
+      GROUP BY pr.organization_id
     ) r ON r.organization_id = o.id
     LEFT JOIN (
       SELECT
-        organization_id,
+        pr.organization_id,
         COUNT(*) FILTER (
-          WHERE COALESCE(payload->>'bookingStatus', '') <> 'cancelled'
-            AND COALESCE(payload->>'operationalStatus', '') <> 'cancelled'
+          WHERE res.booking_status <> 'cancelled'
+            AND res.operational_status <> 'cancelled'
         ) AS reservation_count
-      FROM reservations
-      GROUP BY organization_id
+      FROM reservations res
+      JOIN properties pr ON pr.id = res.property_id
+      GROUP BY pr.organization_id
     ) res ON res.organization_id = o.id
     LEFT JOIN (
       SELECT
-        organization_id,
+        pr.organization_id,
         SUM(
           CASE
-            WHEN payload->>'status' IN ('paid', 'settled', 'completed')
-              AND (payload->>'amount') ~ '^[0-9]+(\\.[0-9]+)?$'
-            THEN (payload->>'amount')::numeric
+            WHEN pay.payload->>'status' IN ('paid', 'settled', 'completed')
+              AND (pay.payload->>'amount') ~ '^[0-9]+(\\.[0-9]+)?$'
+            THEN (pay.payload->>'amount')::numeric
             ELSE 0
           END
         ) AS collected_revenue
-      FROM payments
-      GROUP BY organization_id
+      FROM payments pay
+      JOIN reservations res ON res.id = pay.reservation_id
+      JOIN properties pr ON pr.id = res.property_id
+      GROUP BY pr.organization_id
     ) pay ON pay.organization_id = o.id
-    ORDER BY o.created_at DESC
+    ORDER BY o.slug ASC
   `);
   return result.rows;
 }

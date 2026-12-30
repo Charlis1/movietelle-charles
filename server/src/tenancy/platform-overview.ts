@@ -60,9 +60,7 @@ export async function getPlatformOverview(): Promise<PlatformOverview> {
       reservationCount: Number(row.reservation_count) || 0,
       collectedRevenue: Number(row.collected_revenue) || 0,
       createdAt:
-        row.created_at instanceof Date
-          ? row.created_at.toISOString()
-          : String(row.created_at ?? ""),
+        typeof payload.createdAt === "string" ? payload.createdAt : "",
     };
   });
 

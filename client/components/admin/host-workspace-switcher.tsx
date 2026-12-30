@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth/client";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { formatOrganizationRole } from "@/lib/organization-role";
 import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Shield } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { listHostMemberships } from "@/controllers/memberships-controller";
 
@@ -34,13 +34,36 @@ export function HostWorkspaceSwitcher() {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const { hostSlug } = useOrganizationScope();
+  const isPlatformConsole =
+    pathname === "/platform" || pathname.startsWith("/platform/");
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id ?? null;
   const query = useQuery({
     queryKey: ["host-memberships", userId],
     queryFn: listHostMemberships,
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && !isPlatformConsole,
   });
+
+  if (isPlatformConsole) {
+    return (
+      <div className="flex min-w-0 items-center gap-2.5 px-1.5 py-1.5">
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 select-none items-center justify-center rounded-control bg-ink text-surface"
+        >
+          <Shield className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-semibold text-ink">
+            Movietelle
+          </span>
+          <span className="block truncate text-[11px] font-normal text-muted">
+            Platform admin
+          </span>
+        </span>
+      </div>
+    );
+  }
 
   const memberships = query.data ?? [];
   const current = hostSlug
