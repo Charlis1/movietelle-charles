@@ -3,10 +3,73 @@
 import { PublicContainer } from "@/components/layout/public/public-container";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { PropertyCard } from "@/components/public/property-card";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePublicHref } from "@/hooks/use-public-href";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BedDouble, MapPin } from "lucide-react";
 import Link from "next/link";
+
+function PropertyCardSkeleton() {
+  return (
+    <article
+      className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-subtle"
+      aria-busy="true"
+      aria-label="Loading property"
+    >
+      <Skeleton className="h-52 w-full shrink-0 rounded-none" />
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold tracking-[-0.01em] text-ink">
+              <Skeleton>The Courtyard Makati</Skeleton>
+            </h3>
+            <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted">
+              <MapPin className="size-3.5 shrink-0" aria-hidden />
+              <Skeleton>Makati, Metro Manila</Skeleton>
+            </p>
+          </div>
+          <Badge tone="primary" className="shrink-0">
+            <BedDouble className="size-3" aria-hidden />
+            <Skeleton>3 room types</Skeleton>
+          </Badge>
+        </div>
+        <p className="mt-3 line-clamp-2 min-h-[3rem] text-xs leading-6 text-muted">
+          <Skeleton className="block">
+            Thoughtfully kept suites with flexible hourly stays and seamless
+            digital check-in.
+          </Skeleton>
+        </p>
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          <Badge tone="neutral">
+            <Skeleton>Fast Wi-Fi</Skeleton>
+          </Badge>
+          <Badge tone="neutral">
+            <Skeleton>Smart lock</Skeleton>
+          </Badge>
+          <Badge tone="neutral">
+            <Skeleton>Air conditioning</Skeleton>
+          </Badge>
+        </div>
+        <div className="mt-auto pt-5">
+          <div className="flex items-end justify-between gap-3 border-t border-line pt-4">
+            <div>
+              <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
+                From
+              </p>
+              <p className="text-lg font-semibold text-ink tabular-nums">
+                <Skeleton>₱1,500</Skeleton>
+                <span className="text-xs font-normal text-muted"> / hour</span>
+              </p>
+            </div>
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-xs font-medium text-muted">
+              View property <ArrowRight className="size-3.5" aria-hidden />
+            </span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export function FeaturedProperties() {
   const { data, ready } = useAppData();
@@ -59,8 +122,8 @@ export function FeaturedProperties() {
 
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {!ready
-            ? Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton key={index} className="h-72 w-full rounded-card" />
+            ? Array.from({ length: 3 }, (_, index) => (
+                <PropertyCardSkeleton key={index} />
               ))
             : featured.map((property) => {
                 const typeCount = data.roomTypes.filter(

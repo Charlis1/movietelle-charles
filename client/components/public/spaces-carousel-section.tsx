@@ -120,11 +120,11 @@ export function SpacesCarouselSection() {
         <div className="pub-container">
           <div className="vertical-spaces-grid">
             <div className="space-y-4 py-8">
-              <p className="font-brand text-[11px] font-semibold tracking-[0.16em] uppercase">
-                <Skeleton>Featured spaces</Skeleton>
+              <p className="font-brand text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">
+                Featured spaces
               </p>
-              <h2 className="font-heading text-3xl font-normal sm:text-4xl">
-                <Skeleton>Curated suites for every stay</Skeleton>
+              <h2 className="font-heading text-3xl font-normal text-ink sm:text-4xl">
+                Curated suites for every stay
               </h2>
               <p className="max-w-md text-sm leading-relaxed">
                 <Skeleton className="block">

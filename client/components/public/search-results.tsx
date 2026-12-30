@@ -12,7 +12,7 @@ import { RoomTypeCard } from "@/components/public/room-type-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/hooks/use-now";
 import { useToday } from "@/hooks/use-today";
 import {
@@ -28,10 +28,90 @@ import {
   searchAvailability,
   validateStayWindow,
 } from "@/controllers/stay-pricing";
-import { CalendarDays, Search, SlidersHorizontal, Users } from "lucide-react";
+import {
+  BedDouble,
+  CalendarDays,
+  Expand,
+  Search,
+  SlidersHorizontal,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+
+function SearchRoomTypeSkeleton() {
+  return (
+    <article
+      className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-subtle"
+      aria-busy="true"
+      aria-label="Loading available room"
+    >
+      <Skeleton className="h-40 w-full shrink-0 rounded-none" />
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-base font-semibold tracking-[-0.01em] text-ink">
+              <Skeleton>Deluxe Queen Suite</Skeleton>
+            </h3>
+            <p className="mt-1 text-xs text-muted">
+              <Skeleton>The Courtyard Makati · Makati</Skeleton>
+            </p>
+          </div>
+          <Badge tone="success">
+            <Skeleton>2 available</Skeleton>
+          </Badge>
+        </div>
+        <p className="mt-3 line-clamp-2 min-h-[3rem] text-xs leading-6 text-muted">
+          <Skeleton className="block">
+            Quiet corner suite with blackout curtains, work desk, and smart
+            lock entry.
+          </Skeleton>
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2 text-[11px] text-muted">
+          <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
+            <Users className="size-3.5" aria-hidden />
+            <Skeleton>Sleeps 2</Skeleton>
+          </span>
+          <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
+            <BedDouble className="size-3.5" aria-hidden />
+            <Skeleton>1 Queen Bed</Skeleton>
+          </span>
+          <span className="flex items-center gap-1.5 rounded-control bg-canvas px-2 py-1">
+            <Expand className="size-3.5" aria-hidden />
+            <Skeleton>28 m²</Skeleton>
+          </span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <Badge tone="neutral">
+            <Skeleton>Wi-Fi</Skeleton>
+          </Badge>
+          <Badge tone="neutral">
+            <Skeleton>Smart TV</Skeleton>
+          </Badge>
+        </div>
+        <div className="mt-auto pt-5">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
+            <div>
+              <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
+                Per hour
+              </p>
+              <p className="text-lg font-semibold text-ink tabular-nums">
+                <Skeleton>₱1,500</Skeleton>
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+                <Skeleton>₱6,000 total stay</Skeleton>
+              </p>
+            </div>
+            <span className="inline-flex h-8 items-center rounded-control border border-line bg-surface px-3 text-xs font-medium text-muted">
+              Reserve
+            </span>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export function SearchResultsView() {
   const params = useSearchParams();
@@ -97,9 +177,7 @@ export function SearchResultsView() {
     ? (matchedProperty?.name ?? "Selected property")
     : "All properties";
 
-  if (!ready || !today) {
-    return <PageSkeleton contentClassName="h-[620px]" />;
-  }
+  const isLoading = !ready || !today;
 
   const depositAmount = (total: number) =>
     configuredDepositAmount(total, data.settings);
@@ -110,14 +188,22 @@ export function SearchResultsView() {
         eyebrow="Availability"
         title="Rooms for your dates"
         description={
-          <>
-            {propertyName} ·{" "}
-            {validation.valid && <>{formatStayWindow(checkIn, checkOut)} · </>}
-            {adults} {adults === 1 ? "adult" : "adults"}
-            {children
-              ? `, ${children} ${children === 1 ? "child" : "children"}`
-              : ""}
-          </>
+          <Skeleton loading={isLoading}>
+            {isLoading ? (
+              "All properties · Dec 30, 2:00 PM – 6:00 PM · 2 adults"
+            ) : (
+              <>
+                {propertyName} ·{" "}
+                {validation.valid && (
+                  <>{formatStayWindow(checkIn, checkOut)} · </>
+                )}
+                {adults} {adults === 1 ? "adult" : "adults"}
+                {children
+                  ? `, ${children} ${children === 1 ? "child" : "children"}`
+                  : ""}
+              </>
+            )}
+          </Skeleton>
         }
         actions={
           <PublicActionLink
@@ -142,7 +228,27 @@ export function SearchResultsView() {
         />
       </div>
 
-      {!validation.valid ? (
+      {isLoading ? (
+        <div className="mt-8" aria-busy="true" aria-label="Loading availability">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-sm font-medium text-ink">
+              <SlidersHorizontal className="size-4 text-primary" aria-hidden />
+              <Skeleton>4 room types available</Skeleton>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone="success">Instant confirmation</Badge>
+              <Badge tone="neutral">
+                <Skeleton>4 hours</Skeleton>
+              </Badge>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <SearchRoomTypeSkeleton key={index} />
+            ))}
+          </div>
+        </div>
+      ) : !validation.valid ? (
         <div className="mt-6 rounded-card border border-danger/20 bg-danger/6">
           <EmptyState
             icon={<CalendarDays className="size-4 text-danger" aria-hidden />}

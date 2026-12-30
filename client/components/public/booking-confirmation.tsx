@@ -54,9 +54,179 @@ type ConfirmationDetails = {
 
 function ConfirmationLoading() {
   return (
-    <PublicContainer width="compact" className="space-y-4 pb-12">
-      <Skeleton className="h-32 w-full" />
-      <Skeleton className="h-64 w-full" />
+    <PublicContainer aria-busy="true" aria-label="Loading booking confirmation">
+      <div className="rounded-card border border-success/25 bg-success/8 p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success text-white">
+              <Check className="size-6" aria-hidden />
+            </span>
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-success uppercase">
+                Payment successful
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-[-0.035em] text-ink sm:text-3xl">
+                Your stay is confirmed
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                A confirmation is ready for{" "}
+                <Skeleton>Jamie Santos</Skeleton> at{" "}
+                <Skeleton>The Courtyard Makati</Skeleton>. Keep this page and
+                your guest portal link handy for arrival.
+              </p>
+            </div>
+          </div>
+          <div className="rounded-card border border-line bg-surface px-4 py-3 text-right shadow-subtle">
+            <p className="text-[10px] tracking-[0.12em] text-muted uppercase">
+              Booking reference
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold text-ink">
+              <Skeleton>RES-2026-0001</Skeleton>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
+        <div className="space-y-5">
+          <Card>
+            <CardHeader>
+              <CardTitle>Your stay</CardTitle>
+              <Badge tone="success">
+                <CircleCheck className="size-3" aria-hidden /> Confirmed
+              </Badge>
+            </CardHeader>
+            <CardBody className="grid gap-5 text-xs leading-6 text-muted sm:grid-cols-2">
+              <div>
+                <p className="flex items-center gap-1.5 font-semibold text-ink">
+                  <MapPin className="size-3.5 text-primary" aria-hidden />
+                  <Skeleton>The Courtyard Makati</Skeleton>
+                </p>
+                <p className="mt-1">
+                  <Skeleton>123 Ayala Avenue, Legazpi Village</Skeleton>
+                  <br />
+                  <Skeleton>Makati, Metro Manila</Skeleton>
+                </p>
+                <p className="mt-2 flex items-center gap-1.5">
+                  <Phone className="size-3.5" aria-hidden />
+                  <Skeleton>Alex Rivera · +63 917 555 0101</Skeleton>
+                </p>
+              </div>
+              <div>
+                <p className="flex items-center gap-1.5 font-semibold text-ink">
+                  <CalendarDays className="size-3.5 text-primary" aria-hidden />
+                  <Skeleton>Dec 30, 2026 → Dec 30, 2026</Skeleton>
+                </p>
+                <p className="mt-1">
+                  <Skeleton>4 hours · check-in from 14:00, check-out by 18:00</Skeleton>
+                </p>
+                <p className="mt-2 flex items-center gap-1.5">
+                  <Users className="size-3.5" aria-hidden />
+                  <Skeleton>2 adults</Skeleton>
+                </p>
+                <p className="mt-1 flex items-center gap-1.5">
+                  <BedDouble className="size-3.5" aria-hidden />
+                  Room <Skeleton>Suite 301</Skeleton>
+                </p>
+              </div>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Guest details</CardTitle>
+              <Badge tone="neutral">
+                <Skeleton>guest@example.com</Skeleton>
+              </Badge>
+            </CardHeader>
+            <CardBody>
+              <DetailList>
+                <DetailRow
+                  label="Lead guest"
+                  value={<Skeleton>Jamie Santos</Skeleton>}
+                />
+                <DetailRow
+                  label="Phone"
+                  value={<Skeleton>+63 917 555 0101</Skeleton>}
+                />
+                <DetailRow
+                  label="Address"
+                  value={<Skeleton>Makati, Metro Manila, Philippines</Skeleton>}
+                />
+              </DetailList>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Payment</CardTitle>
+              <Badge tone="neutral">
+                <Skeleton>Paid</Skeleton>
+              </Badge>
+            </CardHeader>
+            <CardBody>
+              <DetailList>
+                <DetailRow
+                  label="Method"
+                  value={<Skeleton>GCash</Skeleton>}
+                />
+                <DetailRow
+                  label="Reference"
+                  value={
+                    <span className="font-mono">
+                      <Skeleton>PAY-2026-0001</Skeleton>
+                    </span>
+                  }
+                />
+                <DetailRow
+                  label="Paid now"
+                  value={<Skeleton>₱6,720.00</Skeleton>}
+                />
+                <DetailRow
+                  label="Remaining balance"
+                  value={<Skeleton>₱0.00</Skeleton>}
+                />
+              </DetailList>
+            </CardBody>
+          </Card>
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <Card>
+            <CardHeader>
+              <CardTitle>Price summary</CardTitle>
+              <Badge tone="neutral">
+                <Skeleton>4 hours</Skeleton>
+              </Badge>
+            </CardHeader>
+            <CardBody className="space-y-2.5 text-xs text-muted">
+              <div className="flex items-center justify-between">
+                <span>Room subtotal</span>
+                <Skeleton className="tabular-nums">₱6,000.00</Skeleton>
+              </div>
+              <div className="flex items-center justify-between border-t border-line pt-2.5 text-sm font-semibold text-ink">
+                <span>Total</span>
+                <Skeleton className="tabular-nums">₱6,720.00</Skeleton>
+              </div>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Guest portal</CardTitle>
+              <LockKeyhole className="size-3.5 text-muted" aria-hidden />
+            </CardHeader>
+            <CardBody className="space-y-3">
+              <p className="text-xs leading-5 text-muted">
+                Use this private link for arrival details and self check-in.
+              </p>
+              <code className="block break-all rounded-control bg-canvas px-3 py-2 font-mono text-[11px] text-ink">
+                <Skeleton>/check-in/loading-guest-portal-token</Skeleton>
+              </code>
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
     </PublicContainer>
   );
 }
