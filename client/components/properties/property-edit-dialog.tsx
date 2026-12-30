@@ -9,7 +9,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
-import { Input, Textarea } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import type { Property } from "@/controllers/domain-types";
@@ -36,8 +36,8 @@ const PROPERTY_AMENITY_OPTIONS = [
 
 const propertySchema = z.object({
   name: z.string().trim().min(2, "Enter a property name."),
-  city: z.string().trim().min(2, "Enter the city."),
-  province: z.string().trim().optional().default(""),
+  city: z.string().trim().min(1, "Select a city."),
+  province: z.string().trim().min(1, "Select a province / region."),
   address: z.string().trim().min(4, "Enter the street address."),
   description: z.string().trim().min(1, "Add a guest-facing description."),
   amenities: z
@@ -282,23 +282,31 @@ export function PropertyEditDialog({
                 required
                 error={errors.city?.message}
               >
-                <Input
+                <Select
                   id="property-city"
                   invalid={Boolean(errors.city)}
                   {...register("city")}
-                />
+                >
+                  <option value="">Select city</option>
+                  <option value="Cebu City">Cebu City</option>
+                  <option value="Mandaue City">Mandaue City</option>
+                  <option value="Lapu-Lapu City">Lapu-Lapu City</option>
+                </Select>
               </Field>
               <Field
                 label="Province / region"
                 htmlFor="property-province"
-                hint="Required to publish on marketplace"
+                required
                 error={errors.province?.message}
               >
-                <Input
+                <Select
                   id="property-province"
                   invalid={Boolean(errors.province)}
                   {...register("province")}
-                />
+                >
+                  <option value="">Select province / region</option>
+                  <option value="Cebu">Cebu</option>
+                </Select>
               </Field>
               <Field
                 label="Street address"

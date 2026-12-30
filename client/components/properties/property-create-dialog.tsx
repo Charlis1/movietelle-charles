@@ -13,7 +13,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/form-controls";
-import { Input, Textarea } from "@/components/ui/input";
+import { Input, Select, Textarea } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import type { Property, Room } from "@/controllers/domain-types";
@@ -50,8 +50,8 @@ const DEFAULT_PROPERTY_ACCENT = "#5c1a26";
 
 const propertyCreateSchema = z.object({
   name: z.string().trim().min(2, "Enter a property name."),
-  city: z.string().trim().min(2, "Enter a city."),
-  province: z.string().trim().optional().default(""),
+  city: z.string().trim().min(1, "Select a city."),
+  province: z.string().trim().min(1, "Select a province / region."),
   address: z.string().trim().min(4, "Enter the street address."),
   description: z.string().trim().min(1, "Add a guest-facing description."),
   amenities: z
@@ -724,26 +724,31 @@ export function PropertyCreateDialog({
                         required
                         error={errors.city?.message}
                       >
-                        <Input
+                        <Select
                           id="create-property-city"
-                          placeholder="Manila"
                           invalid={Boolean(errors.city)}
-                          valid={watchedCity.trim().length >= 2}
                           {...register("city")}
-                        />
+                        >
+                          <option value="">Select city</option>
+                          <option value="Cebu City">Cebu City</option>
+                          <option value="Mandaue City">Mandaue City</option>
+                          <option value="Lapu-Lapu City">Lapu-Lapu City</option>
+                        </Select>
                       </Field>
                       <Field
                         label="Province / region"
                         htmlFor="create-property-province"
-                        hint="Optional"
+                        required
                         error={errors.province?.message}
                       >
-                        <Input
+                        <Select
                           id="create-property-province"
-                          placeholder="Metro Manila"
                           invalid={Boolean(errors.province)}
                           {...register("province")}
-                        />
+                        >
+                          <option value="">Select province / region</option>
+                          <option value="Cebu">Cebu</option>
+                        </Select>
                       </Field>
                       <Field
                         label="Address"
