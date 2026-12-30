@@ -92,7 +92,10 @@ export function filterReservations(
     ) {
       return false;
     }
-    if (options.arrivalDate && reservation.checkIn !== options.arrivalDate) {
+    if (
+      options.arrivalDate &&
+      datePart(reservation.checkIn) !== datePart(options.arrivalDate)
+    ) {
       return false;
     }
     if (!term) {
@@ -202,11 +205,15 @@ export function buildOperationsSeries(
   const rooms = data.rooms.length || 1;
   return Array.from({ length: days }, (_, index) => {
     const date = addDays(today, index - (days - 1));
-    const occupied = data.reservations.filter(
-      (reservation) =>
-        isOccupiedOn(reservation, date) &&
-        !["cancelled", "expired"].includes(reservation.operationalStatus),
-    ).length;
+    const occupied = new Set(
+      data.reservations
+        .filter(
+          (reservation) =>
+            isOccupiedOn(reservation, date) &&
+            !["cancelled", "expired"].includes(reservation.operationalStatus),
+        )
+        .map((reservation) => reservation.roomId),
+    ).size;
     const revenue = data.payments
       .filter(
         (payment) =>

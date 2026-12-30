@@ -5,6 +5,7 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToday } from "@/hooks/use-today";
 import { cn } from "@/lib/cn";
+import { datePart } from "@/lib/dates";
 import { CalendarDays, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -44,10 +45,10 @@ export function ArrivalDeparturePanel() {
       !["cancelled", "expired"].includes(reservation.operationalStatus),
   );
   const arrivalsList = active.filter(
-    (reservation) => reservation.checkIn === today,
+    (reservation) => datePart(reservation.checkIn) === today,
   );
   const departuresList = active.filter(
-    (reservation) => reservation.checkOut === today,
+    (reservation) => datePart(reservation.checkOut) === today,
   );
   const reservations = tab === "arrivals" ? arrivalsList : departuresList;
 

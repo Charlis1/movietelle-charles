@@ -13,7 +13,12 @@ import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { useToday } from "@/hooks/use-today";
-import { formatDate, formatMonthYear, manilaDateOf } from "@/lib/dates";
+import {
+  datePart,
+  formatDate,
+  formatMonthYear,
+  manilaDateOf,
+} from "@/lib/dates";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { isOccupiedOn } from "@/controllers/app-data-queries";
 import { useMemo } from "react";
@@ -93,13 +98,17 @@ export function DashboardView() {
   const activeReservations = scoped.reservations.filter(
     (item) => !["cancelled", "expired"].includes(item.operationalStatus),
   );
-  const arrivals = activeReservations.filter((item) => item.checkIn === today);
-  const departures = activeReservations.filter(
-    (item) => item.checkOut === today,
+  const arrivals = activeReservations.filter(
+    (item) => datePart(item.checkIn) === today,
   );
-  const occupied = activeReservations.filter((item) =>
-    isOccupiedOn(item, today),
-  ).length;
+  const departures = activeReservations.filter(
+    (item) => datePart(item.checkOut) === today,
+  );
+  const occupied = new Set(
+    activeReservations
+      .filter((item) => isOccupiedOn(item, today))
+      .map((item) => item.roomId),
+  ).size;
   const occupancy = scoped.rooms.length
     ? Math.round((occupied / scoped.rooms.length) * 100)
     : 0;
