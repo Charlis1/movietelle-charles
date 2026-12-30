@@ -1,3 +1,4 @@
+import { checkAuthRouteRateLimit } from "@/lib/auth/route-rate-limit";
 import { getNeonAuth } from "@/lib/auth/server";
 import { finishSignIn, reserveSignIn } from "@/lib/auth/sign-in-rate-limit";
 import { isValidEmail } from "@/lib/email";
@@ -56,7 +57,18 @@ export async function POST(request: Request, context: AuthRouteContext) {
   }
 
   const { path } = await context.params;
-  if (path.join("/") !== "sign-in/email") {
+  const routePath = path.join("/");
+  if (routePath !== "sign-in/email") {
+    const isSensitiveAuthRoute =
+      routePath === "sign-up/email" ||
+      routePath.includes("password") ||
+      routePath.includes("verification");
+    if (isSensitiveAuthRoute) {
+      const limit = checkAuthRouteRateLimit(request, `auth:${routePath}`, 15);
+      if (!limit.allowed) {
+        return rateLimited(limit.retryAfterSeconds);
+      }
+    }
     return handler(request, context);
   }
 

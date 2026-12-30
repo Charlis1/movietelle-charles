@@ -13,10 +13,14 @@ import { adminRealtimeRouter } from "./routes/admin-realtime.js";
 import { envInt } from "./lib/env-int.js";
 import { requireAdminAuth } from "./middleware/admin-auth.js";
 import {
+  adminApiRateLimit,
   bookingBeginRateLimit,
   bookingRateLimit,
   guestGuessRateLimit,
   guestRateLimit,
+  guestUploadRateLimit,
+  hitpayRateLimit,
+  neonDiagnosticsRateLimit,
   publicBrowseRateLimit,
 } from "./middleware/public-rate-limit.js";
 import { requirePlatformAdmin } from "./middleware/require-platform-admin.js";
@@ -32,17 +36,44 @@ import { staffReservationsRouter } from "./routes/staff-reservations.js";
 import { authConfig, runNeonSmokeTests } from "./neon-services.js";
 
 const app = express();
+app.disable("x-powered-by");
 
 // Per-IP limits use req.ip. Only trust X-Forwarded-For from known proxies, or
 // a visitor could send a new fake address with every request.
 app.set("trust proxy", envInt("TRUST_PROXY_HOPS", 0, 0));
+
+const securityHeaders: express.RequestHandler = (_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()",
+  );
+  res.setHeader("X-Frame-Options", "DENY");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains",
+    );
+  }
+  next();
+};
+app.use(securityHeaders);
 
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
   }),
 );
-app.use(express.json());
+app.use(
+  express.json({
+    limit: "100kb",
+    verify: (req, _res, buf) => {
+      (req as express.Request & { rawBody?: string }).rawBody =
+        buf.toString("utf8");
+    },
+  }),
+);
 
 // Prevent browsers or proxies from caching authenticated or tenant-scoped
 // responses across accounts or organizations.
@@ -59,16 +90,20 @@ app.use(
 
 app.use("/api/internal/auth-rate-limit", internalAuthRateLimitRouter);
 app.use("/api/guest", guestRateLimit(), guestGuessRateLimit());
+app.post("/api/guest/check-in/:token/id-upload", guestUploadRateLimit());
 app.use("/api/guest", guestCheckInRouter);
 app.use("/api/guest", guestBookingsRouter);
 app.use("/api/public/catalog", publicBrowseRateLimit());
 app.use("/api/public/marketplace", publicBrowseRateLimit());
 app.use("/api/public/booking", bookingRateLimit());
 app.use("/api/public/booking/confirmation", guestGuessRateLimit());
+app.post("/api/public/booking/holds/:holdId/release", guestGuessRateLimit());
 app.post("/api/public/booking/begin", bookingBeginRateLimit());
 app.use("/api/public", publicBookingRouter);
-app.use("/api/public/payments/hitpay", publicHitpayRouter);
+app.use("/api/public/payments/hitpay", hitpayRateLimit(), publicHitpayRouter);
 app.use("/api/public", publicMarketplaceRouter);
+app.use(["/api/admin", "/api/staff", "/api/snapshot"], adminApiRateLimit());
+app.use("/api/neon", neonDiagnosticsRateLimit());
 app.use("/api/admin/memberships", adminMembershipsRouter);
 app.use("/api/admin/organization", adminOrganizationListingRouter);
 app.use("/api/admin/organization", adminOrganizationMembersRouter);
@@ -92,13 +127,18 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-app.get("/api/neon/config", requireAdminAuth, (_req, res) => {
-  res.json({
-    auth: authConfig(),
-    uploadsBucket: "uploads",
-    realtimeUrl: process.env.NEON_REALTIME_URL,
-  });
-});
+app.get(
+  "/api/neon/config",
+  requireAdminAuth,
+  requirePlatformAdmin(),
+  (_req, res) => {
+    res.json({
+      auth: authConfig(),
+      uploadsBucket: "uploads",
+      realtimeUrl: process.env.NEON_REALTIME_URL,
+    });
+  },
+);
 
 app.get(
   "/api/neon/smoke",

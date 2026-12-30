@@ -8,6 +8,7 @@ import { insertHostReview } from "../public/host-reviews.js";
 import { propertyForGuest } from "../public/property-access.js";
 import {
   createRegistrationUploadUrl,
+  MAX_REGISTRATION_UPLOAD_BYTES,
   registrationDocumentKey,
 } from "../storage.js";
 import {
@@ -290,6 +291,8 @@ export async function prepareIdUpload(
     const uploadBody = (body ?? {}) as {
       contentType?: string;
       fileName?: string;
+      contentLength?: unknown;
+      sizeBytes?: unknown;
     };
     const contentType =
       typeof uploadBody.contentType === "string"
@@ -297,6 +300,24 @@ export async function prepareIdUpload(
         : "";
     const fileName =
       typeof uploadBody.fileName === "string" ? uploadBody.fileName.trim() : "";
+
+    const rawLength = uploadBody.contentLength ?? uploadBody.sizeBytes;
+    let contentLength: number | undefined;
+    if (rawLength !== undefined && rawLength !== null) {
+      const parsedLength = Number(rawLength);
+      if (
+        !Number.isSafeInteger(parsedLength) ||
+        parsedLength <= 0 ||
+        parsedLength > MAX_REGISTRATION_UPLOAD_BYTES
+      ) {
+        return failure(
+          400,
+          "invalid",
+          "ID file must be between 1 byte and 10 MB.",
+        );
+      }
+      contentLength = parsedLength;
+    }
 
     if (!fileName) {
       return failure(400, "invalid", "Please choose an ID file to upload.");
@@ -321,7 +342,11 @@ export async function prepareIdUpload(
     }
 
     const key = registrationDocumentKey(token, fileName);
-    const uploadUrl = await createRegistrationUploadUrl({ key, contentType });
+    const uploadUrl = await createRegistrationUploadUrl({
+      key,
+      contentType,
+      contentLength,
+    });
 
     return {
       ok: true,

@@ -59,3 +59,52 @@ export function guestGuessRateLimit() {
     requestWasSuccessful: (_req, res) => res.statusCode !== 404,
   });
 }
+
+/** Stricter limit for presigned ID document upload URL generation. */
+export function guestUploadRateLimit() {
+  return rateLimit({
+    ...shared,
+    limit: () => envInt("GUEST_UPLOAD_LIMIT_PER_IP", 15),
+    message: errorMessage(
+      "Too many upload requests. Try again in a few minutes.",
+    ),
+  });
+}
+
+/** HitPay payment request creation, lookup, and webhook endpoints. */
+export function hitpayRateLimit() {
+  return rateLimit({
+    ...shared,
+    limit: () => envInt("HITPAY_LIMIT_PER_IP", 60),
+  });
+}
+
+/** Authenticated admin, staff, and snapshot endpoints. */
+export function adminApiRateLimit() {
+  return rateLimit({
+    ...shared,
+    limit: () => envInt("ADMIN_API_LIMIT_PER_IP", 600),
+  });
+}
+
+/** Neon diagnostics endpoints. */
+export function neonDiagnosticsRateLimit() {
+  return rateLimit({
+    ...shared,
+    limit: () => envInt("NEON_DIAGNOSTICS_LIMIT_PER_IP", 30),
+  });
+}
+
+/** Per-user rate limit for organization creation. */
+export function adminOrgCreateRateLimit() {
+  return rateLimit({
+    windowMs: 60 * 60_000,
+    keyGenerator: (req) => req.adminUser?.userId ?? clientIpKey(req),
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    limit: () => envInt("ADMIN_ORG_CREATE_LIMIT_PER_HOUR", 10),
+    message: errorMessage(
+      "Too many host workspaces created recently. Try again later.",
+    ),
+  });
+}

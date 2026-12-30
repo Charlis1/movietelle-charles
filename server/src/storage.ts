@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 
 const BUCKET = "uploads";
 const PRESIGN_SECONDS = 15 * 60;
+export const MAX_REGISTRATION_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 const s3 = new S3Client({ forcePathStyle: true });
 
@@ -65,6 +66,7 @@ export async function createRegistrationDownloadUrl(
 export async function createRegistrationUploadUrl(input: {
   key: string;
   contentType: string;
+  contentLength?: number;
 }): Promise<string> {
   if (!ALLOWED_UPLOAD_TYPES.has(input.contentType)) {
     throw new Error("Unsupported content type for ID upload.");
@@ -72,10 +74,22 @@ export async function createRegistrationUploadUrl(input: {
   if (!isRegistrationDocumentKey(input.key)) {
     throw new Error("Invalid registration document key.");
   }
+  if (input.contentLength !== undefined) {
+    if (
+      !Number.isSafeInteger(input.contentLength) ||
+      input.contentLength <= 0 ||
+      input.contentLength > MAX_REGISTRATION_UPLOAD_BYTES
+    ) {
+      throw new Error("Upload file size exceeds the allowed limit.");
+    }
+  }
   const command = new PutObjectCommand({
     Bucket: BUCKET,
     Key: input.key,
     ContentType: input.contentType,
+    ...(input.contentLength !== undefined
+      ? { ContentLength: input.contentLength }
+      : {}),
   });
   return getSignedUrl(s3, command, { expiresIn: PRESIGN_SECONDS });
 }

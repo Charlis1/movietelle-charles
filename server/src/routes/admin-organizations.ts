@@ -2,6 +2,7 @@ import { Router } from "express";
 import { asyncRoute } from "../async-route.js";
 import { errorMessage } from "../http-error.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
+import { adminOrgCreateRateLimit } from "../middleware/public-rate-limit.js";
 import { createOrganization } from "../tenancy/organizations.js";
 import { isPlatformAdminUser } from "../tenancy/platform-admin.js";
 import { asRecord } from "../lib/unknown.js";
@@ -12,6 +13,7 @@ adminOrganizationsRouter.use(requireAdminAuth);
 
 adminOrganizationsRouter.post(
   "/",
+  adminOrgCreateRateLimit(),
   asyncRoute(async (req, res) => {
     const body = asRecord(req.body);
     const result = await createOrganization({
