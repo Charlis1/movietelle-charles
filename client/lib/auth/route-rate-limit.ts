@@ -31,6 +31,14 @@ function pruneExpired(now: number): void {
       buckets.delete(key);
     }
   }
+  if (buckets.size >= MAX_TRACKED_KEYS) {
+    for (const key of buckets.keys()) {
+      buckets.delete(key);
+      if (buckets.size < MAX_TRACKED_KEYS) {
+        break;
+      }
+    }
+  }
 }
 
 export function checkAuthRouteRateLimit(

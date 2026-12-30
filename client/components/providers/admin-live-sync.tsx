@@ -102,15 +102,17 @@ export function AdminLiveSync() {
             void (async () => {
               try {
                 const replacement = await sealForProperty();
-                if (!cancelled && subscription) {
-                  await subscription.renew(replacement);
+                if (!cancelled && subscription === sub) {
+                  await sub.renew(replacement);
                   retryAttempts = 0;
                 }
               } catch {
-                stopListener?.();
-                subscription?.unsubscribe();
-                subscription = null;
-                scheduleRestart();
+                if (!cancelled && subscription === sub) {
+                  stopListener?.();
+                  sub.unsubscribe();
+                  subscription = null;
+                  scheduleRestart();
+                }
               } finally {
                 renewing = false;
               }
