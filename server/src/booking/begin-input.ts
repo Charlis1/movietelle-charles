@@ -7,13 +7,7 @@ import type {
 import { asRecord } from "../lib/unknown.js";
 
 const PAYMENT_OPTIONS = new Set<PaymentOption>(["full", "deposit"]);
-const PAYMENT_METHODS = new Set<PaymentMethod>([
-  "GCash",
-  "Maya",
-  "Bank transfer",
-  "Card",
-  "Cash",
-]);
+const PAYMENT_METHODS = new Set<PaymentMethod>(["GCash", "QR Ph"]);
 
 const MAX_GUESTS = 20;
 const MAX_ADDITIONAL_GUESTS = 10;

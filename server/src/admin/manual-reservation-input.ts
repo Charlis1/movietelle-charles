@@ -3,13 +3,7 @@ import { todayISO } from "../lib/dates.js";
 import { asRecord } from "../lib/unknown.js";
 
 const ALLOWED_PAYMENT_STATUSES = new Set(["pending", "partial", "paid"]);
-const ALLOWED_PAYMENT_METHODS = new Set([
-  "GCash",
-  "Maya",
-  "Bank transfer",
-  "Card",
-  "Cash",
-]);
+const ALLOWED_PAYMENT_METHODS = new Set(["GCash", "QR Ph"]);
 
 export interface ManualReservationInput {
   roomId: string;
@@ -26,7 +20,7 @@ export interface ManualReservationInput {
     country: string;
   };
   paymentStatus: "pending" | "partial" | "paid";
-  paymentMethod: "GCash" | "Maya" | "Bank transfer" | "Card" | "Cash";
+  paymentMethod: "GCash" | "QR Ph";
   amountPaid?: number;
   specialRequests: string;
   notes: string;

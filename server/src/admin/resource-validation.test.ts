@@ -103,13 +103,13 @@ describe("mergePaymentPatch", () => {
 
   it("accepts canonical PaymentMethod and PaymentStatus values", () => {
     const result = mergePaymentPatch(basePayment, {
-      method: "Bank transfer",
+      method: "QR Ph",
       status: "partial",
       refundedAmount: 1000,
     });
     assert.equal(result.ok, true);
     if (result.ok) {
-      assert.equal(result.payment.method, "Bank transfer");
+      assert.equal(result.payment.method, "QR Ph");
       assert.equal(result.payment.status, "partial");
       assert.equal(result.payment.refundedAmount, 1000);
     }

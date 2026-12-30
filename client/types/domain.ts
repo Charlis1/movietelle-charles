@@ -40,12 +40,7 @@ export type PaymentState =
 
 export type PaymentOption = "full" | "deposit";
 
-export type PaymentMethod =
-  | "GCash"
-  | "Maya"
-  | "Bank transfer"
-  | "Card"
-  | "Cash";
+export type PaymentMethod = "GCash" | "QR Ph";
 
 export type BookingAttemptStatus =
   | "PENDING_PAYMENT"

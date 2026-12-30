@@ -87,18 +87,12 @@ const checkoutSchema = z.object({
   additionalGuests: z.string().max(400, "Keep this under 400 characters."),
   specialRequests: z.string().max(600, "Keep this under 600 characters."),
   paymentOption: z.enum(["full", "deposit"]),
-  method: z.enum(["GCash", "Maya", "Bank transfer", "Card", "Cash"]),
+  method: z.enum(["GCash", "QR Ph"]),
 });
 
 type CheckoutValues = z.infer<typeof checkoutSchema>;
 
-const paymentMethods: PaymentMethod[] = [
-  "GCash",
-  "Maya",
-  "Bank transfer",
-  "Card",
-  "Cash",
-];
+const paymentMethods: PaymentMethod[] = ["GCash", "QR Ph"];
 
 export function CheckoutView({ roomTypeId }: { roomTypeId: string }) {
   const router = useRouter();

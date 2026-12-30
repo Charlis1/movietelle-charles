@@ -187,13 +187,7 @@ export function validateTaskPatch(
   };
 }
 
-const ALLOWED_CREATE_PAYMENT_METHODS = new Set([
-  "GCash",
-  "Maya",
-  "Bank transfer",
-  "Card",
-  "Cash",
-]);
+const ALLOWED_CREATE_PAYMENT_METHODS = new Set(["GCash", "QR Ph"]);
 
 const ALLOWED_CREATE_PAYMENT_STATUSES = new Set([
   "paid",
@@ -211,7 +205,7 @@ const ALLOWED_TASK_TYPES = new Set([
 export interface PaymentCreateValues {
   reservationId: string;
   amount: number;
-  method: "GCash" | "Maya" | "Bank transfer" | "Card" | "Cash";
+  method: "GCash" | "QR Ph";
   status: "paid" | "partial" | "pending" | "overdue";
   reference: string;
   paidAt: string;

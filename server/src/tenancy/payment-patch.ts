@@ -6,13 +6,7 @@ const ALLOWED_PAYMENT_STATUSES = new Set([
   "refunded",
 ]);
 
-const ALLOWED_PAYMENT_METHODS = new Set([
-  "GCash",
-  "Maya",
-  "Bank transfer",
-  "Card",
-  "Cash",
-]);
+const ALLOWED_PAYMENT_METHODS = new Set(["GCash", "QR Ph"]);
 
 const PATCHABLE_PAYMENT_KEYS = new Set([
   "amount",

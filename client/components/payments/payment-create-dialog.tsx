@@ -16,13 +16,7 @@ import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
-const METHODS: PaymentMethod[] = [
-  "Cash",
-  "GCash",
-  "Maya",
-  "Bank transfer",
-  "Card",
-];
+const METHODS: PaymentMethod[] = ["GCash", "QR Ph"];
 
 const recordPaymentSchema = z.object({
   reservationId: z.string().min(1, "Select a reservation."),
@@ -30,7 +24,7 @@ const recordPaymentSchema = z.object({
     .number({ error: "Enter a payment amount." })
     .min(1, "Amount must be at least ₱1.")
     .max(100_000_000, "Amount is too large."),
-  method: z.enum(["Cash", "GCash", "Maya", "Bank transfer", "Card"]),
+  method: z.enum(["GCash", "QR Ph"]),
   status: z.enum(["paid", "partial", "pending", "overdue"]),
   reference: z
     .string()
@@ -94,7 +88,7 @@ export function PaymentCreateDialog({
         initialReservation && initialReservation.balance > 0
           ? initialReservation.balance
           : (initialReservation?.totalAmount ?? 0),
-      method: "Cash",
+      method: "GCash",
       status: "paid",
       reference: "",
       paidDate: today || "",

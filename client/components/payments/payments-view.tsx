@@ -49,7 +49,7 @@ const paymentSchema = z
     amount: z
       .number({ error: "Enter a payment amount." })
       .min(0, "Amount cannot be negative."),
-    method: z.enum(["GCash", "Maya", "Bank transfer", "Card", "Cash"]),
+    method: z.enum(["GCash", "QR Ph"]),
     status: z.enum(["paid", "partial", "pending", "overdue", "refunded"]),
     paidAt: z.string().min(10, "Choose a payment date."),
     refundedAmount: z
@@ -217,10 +217,7 @@ function PaymentEditDialog({
                 {...register("method")}
               >
                 <option value="GCash">GCash</option>
-                <option value="Maya">Maya</option>
-                <option value="Bank transfer">Bank transfer</option>
-                <option value="Card">Card</option>
-                <option value="Cash">Cash</option>
+                <option value="QR Ph">QR Ph</option>
               </Select>
             </Field>
             <Field
@@ -551,10 +548,7 @@ export function PaymentsView() {
           >
             <option value="all">All methods</option>
             <option value="GCash">GCash</option>
-            <option value="Maya">Maya</option>
-            <option value="Bank transfer">Bank transfer</option>
-            <option value="Card">Card</option>
-            <option value="Cash">Cash</option>
+            <option value="QR Ph">QR Ph</option>
           </Select>
         </div>
         <SearchInput

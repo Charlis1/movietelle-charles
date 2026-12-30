@@ -24,13 +24,7 @@ import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
-const PAYMENT_METHODS: PaymentMethod[] = [
-  "Cash",
-  "GCash",
-  "Maya",
-  "Bank transfer",
-  "Card",
-];
+const PAYMENT_METHODS: PaymentMethod[] = ["GCash", "QR Ph"];
 
 const manualBookingSchema = z
   .object({
@@ -75,7 +69,7 @@ const manualBookingSchema = z
     city: z.string().trim().max(100).optional().default(""),
     country: z.string().trim().max(100).optional().default("Philippines"),
     paymentStatus: z.enum(["pending", "partial", "paid"]),
-    paymentMethod: z.enum(["Cash", "GCash", "Maya", "Bank transfer", "Card"]),
+    paymentMethod: z.enum(["GCash", "QR Ph"]),
     amountPaid: z
       .number({ error: "Enter a valid amount." })
       .min(0, "Cannot be negative.")
@@ -147,7 +141,7 @@ export function ReservationCreateDialog({
       city: "",
       country: "Philippines",
       paymentStatus: "pending",
-      paymentMethod: "Cash",
+      paymentMethod: "GCash",
       amountPaid: undefined,
       specialRequests: "",
       notes: "",
