@@ -6,7 +6,7 @@ const HELPFUL_LINKS = [
   { href: "/properties", label: "Browse properties" },
   { href: "/auth/sign-in", label: "Host sign-in" },
   { href: "/check-in", label: "Guest check-in" },
-  { href: "/become-a-host", label: "Become a host" },
+  { href: "/auth/sign-up", label: "Host sign-up" },
 ] as const;
 
 function MovieTelleMarkSvg() {
