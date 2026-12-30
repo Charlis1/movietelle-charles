@@ -21,16 +21,13 @@ import {
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 export function BecomeAHostView() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const searchParams = useSearchParams();
-  // The workspace switcher links here with ?new=1 to add another host.
-  const creatingNew = searchParams.get("new") === "1";
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const mounted = useMounted();
   const [name, setName] = useState("");
@@ -48,27 +45,13 @@ export function BecomeAHostView() {
     enabled: Boolean(userId),
   });
 
-  useEffect(() => {
-    if (creatingNew) {
-      return;
-    }
-    if (!membershipsQuery.isSuccess || membershipsQuery.data.length === 0) {
-      return;
-    }
-    if (membershipsQuery.data.length === 1) {
-      router.replace(hostDeskHref(membershipsQuery.data[0].slug, "/dashboard"));
-      return;
-    }
-    router.replace("/dashboard");
-  }, [creatingNew, membershipsQuery.data, membershipsQuery.isSuccess, router]);
-
   async function redirectIfMemberOfSlug(
     preferredSlug: string,
   ): Promise<boolean> {
     try {
       const memberships = await listHostMemberships();
       const match = memberships.find((entry) => entry.slug === preferredSlug);
-      const target = match ?? (creatingNew ? undefined : memberships[0]);
+      const target = match ?? memberships[0];
       if (!target) {
         return false;
       }
@@ -120,11 +103,9 @@ export function BecomeAHostView() {
   }
 
   const needsSignIn = !sessionPending && !session;
-  const authRedirectTo = encodeURIComponent(
-    creatingNew ? "/become-a-host?new=1" : "/become-a-host",
-  );
+  const authRedirectTo = encodeURIComponent("/become-a-host");
 
-  if (!mounted) {
+  if (!mounted || (session?.user && membershipsQuery.isPending)) {
     return (
       <PublicContainer padding={false} className="py-16">
         <PageSkeleton contentClassName="h-64" />
@@ -133,14 +114,25 @@ export function BecomeAHostView() {
   }
 
   if (
-    !creatingNew &&
     session?.user &&
-    (membershipsQuery.isPending ||
-      (membershipsQuery.isSuccess && membershipsQuery.data.length > 0))
+    membershipsQuery.isSuccess &&
+    membershipsQuery.data.length > 0
   ) {
+    const existing = membershipsQuery.data[0];
     return (
       <PublicContainer padding={false} className="py-16">
-        <PageSkeleton contentClassName="h-64" />
+        <PublicPageHeading
+          title="You’re already a host"
+          description="Each account can have one workspace. You can add multiple properties and rooms under your existing workspace."
+        />
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link
+            href={hostDeskHref(existing.slug, "/dashboard")}
+            className={buttonStyles({ variant: "primary", size: "md" })}
+          >
+            Go to {existing.name}
+          </Link>
+        </div>
       </PublicContainer>
     );
   }
