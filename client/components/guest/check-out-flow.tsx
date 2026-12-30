@@ -123,8 +123,75 @@ export function CheckOutFlow({ token }: { token: string }) {
   // Token-scoped context only: don't gate on the public catalog fetch.
   if (contextQuery.isPending) {
     return (
-      <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
-        <Skeleton className="h-96 rounded-card bg-surface" />
+      <div
+        className="mx-auto max-w-5xl px-5 py-12 sm:px-8"
+        aria-busy="true"
+        aria-label="Loading express check-out"
+      >
+        <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr]">
+          <Card className="p-6 sm:p-8 space-y-6">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+                Express check-out
+              </p>
+              <h1 className="mt-2 font-heading text-2xl font-normal text-ink">
+                <Skeleton>Confirm your departure</Skeleton>
+              </h1>
+              <p className="mt-1.5 text-sm text-muted">
+                <Skeleton className="block">
+                  Complete the quick departure checklist so our team can verify
+                  your unit and close out your stay.
+                </Skeleton>
+              </p>
+            </div>
+            <div className="space-y-4 border-t border-line pt-5">
+              <div className="text-sm">
+                <Skeleton className="block">
+                  I have taken all personal belongings from the unit
+                </Skeleton>
+              </div>
+              <div className="text-sm">
+                <Skeleton className="block">
+                  The unit is left in reasonable condition and doors are locked
+                </Skeleton>
+              </div>
+            </div>
+            <div className="flex justify-end border-t border-line pt-5">
+              <Skeleton className="rounded-control px-4 py-2 text-sm font-medium">
+                Confirm check-out
+              </Skeleton>
+            </div>
+          </Card>
+
+          <Card className="p-6 space-y-4 h-fit">
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
+              Stay summary
+            </p>
+            <h2 className="font-heading text-lg font-normal text-ink">
+              <Skeleton>The Heritage Suites Makati</Skeleton>
+            </h2>
+            <dl className="space-y-2.5 border-t border-line pt-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Guest</dt>
+                <dd>
+                  <Skeleton>Alex Rivera</Skeleton>
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Room</dt>
+                <dd>
+                  <Skeleton>Deluxe Suite 204</Skeleton>
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted">Check-out</dt>
+                <dd>
+                  <Skeleton>Dec 30, 2026 · 12:00 PM</Skeleton>
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        </div>
       </div>
     );
   }
