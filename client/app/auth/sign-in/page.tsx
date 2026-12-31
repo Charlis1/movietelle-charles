@@ -258,6 +258,14 @@ function StaffSignInForm() {
           </button>
         </div>
       </Field>
+      <p className="text-right text-xs">
+        <Link
+          href="/auth/forgot-password"
+          className="font-medium text-ink underline-offset-2 hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </p>
       {!locked &&
       currentLimit &&
       currentLimit.attemptsRemaining < 3 &&
