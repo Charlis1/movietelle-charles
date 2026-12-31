@@ -282,6 +282,6 @@ export function beginBookingBody(
     additionalGuests: [],
     specialRequests: "",
     paymentOption: "full" as const,
-    method: "Card" as const,
+    method: "GCash" as const,
   };
 }

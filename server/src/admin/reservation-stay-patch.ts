@@ -360,30 +360,6 @@ export async function mergeReservationStayPatch(
             .join(" "),
   };
 
-  if (
-    previousRow &&
-    (operationalStatus === "cancelled" || operationalStatus === "expired")
-  ) {
-    const ttlockClient = getTtlockClient();
-    const lockId = parseTtlockLockId(previousRow.room_payload?.ttlockLockId);
-    const keyboardPwdId = previousRow.reservation_payload.accessPasscodeId;
-    if (
-      ttlockClient &&
-      lockId !== null &&
-      typeof keyboardPwdId === "number" &&
-      Number.isInteger(keyboardPwdId) &&
-      keyboardPwdId > 0
-    ) {
-      try {
-        await ttlockClient.deletePasscode(lockId, keyboardPwdId);
-      } catch (error) {
-        console.error(
-          "ttlock passcode revocation failed on admin cancel/expire",
-          error,
-        );
-      }
-    }
-  }
   return { ok: true, reservation };
 }
 
@@ -481,7 +457,7 @@ export async function persistReservationStayUpdate(input: {
       keyboardPwdId > 0
     ) {
       try {
-        await ttlockClient.deletePasscode(lockId, keyboardPwdId);
+        await ttlockClient.deletePasscode({ lockId, keyboardPwdId });
       } catch (error) {
         console.error(
           "ttlock passcode revocation failed on admin cancel/expire",

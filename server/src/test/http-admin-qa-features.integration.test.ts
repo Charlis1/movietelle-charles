@@ -152,7 +152,7 @@ if (!databaseUrl) {
             phone: "+63 917 555 1234",
           },
           paymentStatus: "paid",
-          paymentMethod: "Cash",
+          paymentMethod: "GCash",
           notes: "Desk booking QA",
         },
       });

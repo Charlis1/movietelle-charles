@@ -20,7 +20,7 @@ function validBody(): Record<string, unknown> {
     additionalGuests: [],
     specialRequests: "",
     paymentOption: "full",
-    method: "Card",
+    method: "GCash",
   };
 }
 

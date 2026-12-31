@@ -15,7 +15,7 @@ describe("parseManualReservationInput", () => {
       phone: "+63 917 555 0101",
     },
     paymentStatus: "partial",
-    paymentMethod: "Cash",
+    paymentMethod: "GCash",
     amountPaid: 1500,
     specialRequests: "Late check-in",
   };
