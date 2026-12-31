@@ -60,7 +60,7 @@ refreshes `GET /api/snapshot` when the sealed query changes.
 - `npm run format` / `npm run format:check` — format or check with Biome
 - `npm run typecheck` — type-check all workspaces
 - `npm run migrate` — apply pending Postgres migrations without starting HTTP
-- `npm test` — server unit tests plus DB integration tests (needs `DATABASE_URL`)
+- `npm test` — client and server unit tests plus DB integration tests (needs `DATABASE_URL`)
 - `npm run check` — lint, check formatting, type-check, and test
 
 ## Frontend architecture

@@ -1,3 +1,4 @@
+import { authRoutePath } from "@/lib/auth/route-path";
 import { checkAuthRouteRateLimit } from "@/lib/auth/route-rate-limit";
 import { getNeonAuth } from "@/lib/auth/server";
 import { finishSignIn, reserveSignIn } from "@/lib/auth/sign-in-rate-limit";
@@ -7,6 +8,13 @@ function notConfigured() {
   return Response.json(
     { error: "Neon Auth is not configured." },
     { status: 503 },
+  );
+}
+
+function notFound() {
+  return Response.json(
+    { error: { code: "NOT_FOUND", message: "Not found.", status: 404 } },
+    { status: 404, headers: { "Cache-Control": "no-store" } },
   );
 }
 
@@ -48,7 +56,18 @@ type AuthRouteContext = { params: Promise<{ path: string[] }> };
 const auth = getNeonAuth();
 const handlers = auth?.handler();
 
-export const GET = handlers?.GET ?? notConfigured;
+function guarded(method: "GET" | "PUT" | "DELETE" | "PATCH") {
+  return async (request: Request, context: AuthRouteContext) => {
+    const handler = handlers?.[method];
+    if (!handler) {
+      return notConfigured();
+    }
+    const { path } = await context.params;
+    return authRoutePath(path) ? handler(request, context) : notFound();
+  };
+}
+
+export const GET = guarded("GET");
 
 export async function POST(request: Request, context: AuthRouteContext) {
   const handler = handlers?.POST;
@@ -57,7 +76,10 @@ export async function POST(request: Request, context: AuthRouteContext) {
   }
 
   const { path } = await context.params;
-  const routePath = path.join("/");
+  const routePath = authRoutePath(path);
+  if (!routePath) {
+    return notFound();
+  }
   if (routePath !== "sign-in/email") {
     const isSensitiveAuthRoute =
       routePath === "sign-up/email" ||
@@ -121,6 +143,6 @@ export async function POST(request: Request, context: AuthRouteContext) {
   }
 }
 
-export const PUT = handlers?.PUT ?? notConfigured;
-export const DELETE = handlers?.DELETE ?? notConfigured;
-export const PATCH = handlers?.PATCH ?? notConfigured;
+export const PUT = guarded("PUT");
+export const DELETE = guarded("DELETE");
+export const PATCH = guarded("PATCH");

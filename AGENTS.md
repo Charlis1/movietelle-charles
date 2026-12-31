@@ -69,7 +69,7 @@ npm run lint             # oxlint per workspace
 npm run typecheck
 npm run format           # biome write (root)
 npm run format:check
-npm test                 # server unit + DB integration tests (needs DATABASE_URL)
+npm test                 # client + server unit tests, DB integration tests (needs DATABASE_URL)
 npm run check            # lint + format:check + typecheck + test
 ```
 
@@ -124,7 +124,7 @@ curl http://localhost:3001/api/neon/smoke
 | ----------------- | -------------- | -------------------------------------------------------------------- |
 | Type safety       | `tsc --noEmit` | Both workspaces                                                      |
 | Lint              | oxlint         | Both workspaces                                                      |
-| Unit tests        | `node --test`  | Server (`src/**/*.test.ts`)                                          |
+| Unit tests        | `node --test`  | Client (`lib/**/*.test.ts`), server (`src/**/*.test.ts`)             |
 | Integration tests | `node --test`  | Server HTTP/DB suites (`*.integration.test.ts`); need `DATABASE_URL` |
 | API smoke         | Manual / curl  | `GET /api/neon/smoke`, guest/staff routes with server running        |
 
