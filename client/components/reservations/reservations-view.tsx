@@ -139,8 +139,8 @@ function ReservationStayEditDialog({
     (room) => room.propertyId === reservation.propertyId,
   );
   const isDirty =
-    checkIn !== reservation.checkIn ||
-    checkOut !== reservation.checkOut ||
+    checkIn !== normalizeStayTimestamp(reservation.checkIn) ||
+    checkOut !== normalizeStayTimestamp(reservation.checkOut) ||
     roomId !== reservation.roomId;
 
   const rateForRoom = (room: Room) => {
@@ -812,7 +812,7 @@ export function ReservationsView({
                     label="Pricing snapshot"
                     value={
                       <span className="tabular-nums">
-                        {selected.reservation.pricingSnapshot.nights} nights ·{" "}
+                        {selected.reservation.pricingSnapshot.hours} hours ·{" "}
                         {formatCurrency(
                           selected.reservation.pricingSnapshot.total,
                         )}{" "}

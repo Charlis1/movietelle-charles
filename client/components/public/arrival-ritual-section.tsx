@@ -44,7 +44,7 @@ export function ArrivalRitualSection() {
     const urls: string[] = [];
     const seen = new Set<string>();
     for (const rt of data.roomTypes) {
-      for (const photo of rt.photos) {
+      for (const photo of rt.photos ?? []) {
         const safe = safeImageUrl(photo);
         if (safe && !seen.has(safe)) {
           seen.add(safe);
@@ -54,7 +54,7 @@ export function ArrivalRitualSection() {
       }
     }
     for (const prop of data.properties) {
-      for (const photo of prop.photos) {
+      for (const photo of prop.photos ?? []) {
         const safe = safeImageUrl(photo);
         if (safe && !seen.has(safe)) {
           seen.add(safe);

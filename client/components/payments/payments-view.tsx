@@ -346,16 +346,40 @@ export function PaymentsView() {
     selectedPropertyId,
   });
 
+  const scopedReservationIds = useMemo(
+    () =>
+      new Set(
+        data.reservations
+          .filter(
+            (reservation) =>
+              selectedPropertyId === "all" ||
+              reservation.propertyId === selectedPropertyId,
+          )
+          .map((item) => item.id),
+      ),
+    [data.reservations, selectedPropertyId],
+  );
+
+  const scopedTransactions = useMemo(
+    () =>
+      selectedPropertyId === "all"
+        ? data.paymentTransactions
+        : data.paymentTransactions.filter(
+            (transaction) =>
+              transaction.reservationId !== null &&
+              scopedReservationIds.has(transaction.reservationId),
+          ),
+    [data.paymentTransactions, scopedReservationIds, selectedPropertyId],
+  );
+
   const summary = useMemo(() => {
-    const reservations = data.reservations.filter(
+    const activeReservations = data.reservations.filter(
       (reservation) =>
-        (selectedPropertyId === "all" ||
-          reservation.propertyId === selectedPropertyId) &&
+        scopedReservationIds.has(reservation.id) &&
         !["cancelled", "expired"].includes(reservation.operationalStatus),
     );
-    const reservationIds = new Set(reservations.map((item) => item.id));
     const payments = data.payments.filter((payment) =>
-      reservationIds.has(payment.reservationId),
+      scopedReservationIds.has(payment.reservationId),
     );
     return {
       collected: payments
@@ -368,7 +392,7 @@ export function PaymentsView() {
             total + Math.max(0, payment.amount - payment.refundedAmount),
           0,
         ),
-      outstanding: reservations.reduce(
+      outstanding: activeReservations.reduce(
         (total, reservation) => total + reservation.balance,
         0,
       ),
@@ -379,7 +403,7 @@ export function PaymentsView() {
         0,
       ),
     };
-  }, [data, selectedPropertyId]);
+  }, [data, scopedReservationIds]);
 
   const editingEntry = useMemo(() => {
     if (!editingId) {
@@ -822,12 +846,12 @@ export function PaymentsView() {
             </p>
           </div>
           <span className="text-xs whitespace-nowrap text-muted tabular-nums">
-            {formatNumber(data.paymentTransactions.length)} records
+            {formatNumber(scopedTransactions.length)} records
           </span>
         </div>
-        {data.paymentTransactions.length ? (
+        {scopedTransactions.length ? (
           <ul className="divide-y divide-line">
-            {data.paymentTransactions
+            {scopedTransactions
               .toSorted((first, second) =>
                 second.createdAt.localeCompare(first.createdAt),
               )
