@@ -14,7 +14,9 @@ export function safeRedirectPath(
   }
   try {
     const url = new URL(value, BASE);
-    if (url.origin !== BASE) {
+    // Parsing collapses dot segments, so `/.//evil.example` only becomes
+    // protocol-relative here.
+    if (url.origin !== BASE || url.pathname.startsWith("//")) {
       return fallback;
     }
     return `${url.pathname}${url.search}${url.hash}`;
